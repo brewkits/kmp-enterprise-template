@@ -1,0 +1,70 @@
+name: Deploy to Store
+
+on:
+  push:
+    branches:
+      - release
+  workflow_dispatch: # Cho phép trigger bằng tay trên Github UI
+
+jobs:
+  deploy_android:
+    name: Build & Deploy Android (Play Store)
+    runs-on: ubuntu-latest # Android chỉ cần Linux (tiết kiệm chi phí)
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true # Tự động cài Gemfile
+
+      # Giải mã file Keystore (jks) từ Secret
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > composeApp/release.keystore
+
+      - name: Deploy to Play Store Beta
+        run: bundle exec fastlane android beta
+        env:
+          # Các biến môi trường lấy từ Github Secrets
+          SUPPLY_JSON_KEY: ${{ secrets.PLAY_STORE_JSON }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          # Mật khẩu ký app
+          ORG_GRADLE_PROJECT_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          ORG_GRADLE_PROJECT_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+  deploy_ios:
+    name: Build & Deploy iOS (TestFlight)
+    runs-on: macos-latest # iOS BẮT BUỘC phải dùng macOS
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+
+      - name: Install Apple Certificate (Match)
+        run: bundle exec fastlane match appstore --readonly
+        env:
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }} # Mật khẩu giải mã chứng chỉ
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_TOKEN }} # Quyền truy cập repo chứa chứng chỉ
+
+      - name: Deploy to TestFlight
+        run: bundle exec fastlane ios beta
+        env:
+          APPLE_APP_ID: ${{ secrets.APPLE_APP_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          # App Store Connect API Key để chứng thực tự động (không cần OTP 2FA)
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_KEY_CONTENT }}

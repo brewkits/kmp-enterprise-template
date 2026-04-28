@@ -1,0 +1,127 @@
+package com.kmp.base.feature.settings.presentation
+
+import androidx.compose.runtime.Immutable
+import com.kmp.base.core.common.mvi.BaseMviViewModel
+import com.kmp.base.core.common.util.SessionManager
+import com.kmp.base.core.storage.AesCrypto
+import com.kmp.base.feature.settings.data.model.AppLanguage
+import com.kmp.base.feature.settings.data.model.AppTheme
+import com.kmp.base.feature.settings.data.repository.SettingRepository
+
+@Immutable
+data class SettingState(
+    val version: String = "",
+    val isLoading: Boolean = false,
+    val currentTheme: AppTheme = AppTheme.LIGHT,
+    val currentLanguage: AppLanguage = AppLanguage.ENGLISH,
+    val secureMemo: String = "This is a highly sensitive demo memo.",
+    val decryptedMemo: String = "",
+    val isMemoVisible: Boolean = false
+)
+
+sealed class SettingSideEffect {
+    data object LogoutSuccess : SettingSideEffect()
+
+    data class ShowError(val message: String) : SettingSideEffect()
+
+    data object NavigateToEmailSignature : SettingSideEffect()
+
+    data object NavigateToNotificationSetting : SettingSideEffect()
+
+    data object NavigateToRateApp : SettingSideEffect()
+
+    data class ShowToast(val message: String) : SettingSideEffect()
+}
+
+@OptIn(com.kmp.base.core.common.mvi.UnsafeMviApi::class)
+class SettingViewModel(
+    private val sessionManager: SessionManager,
+    private val settingRepository: SettingRepository,
+    private val aesCrypto: AesCrypto,
+    backgroundDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default
+) : BaseMviViewModel<SettingState, SettingSideEffect>(
+        initialState = SettingState(),
+        backgroundDispatcher = backgroundDispatcher
+    ) {
+    init {
+        // Use launchEffect so these collectors run on the shared viewModelScope (KMP-safe)
+        // instead of importing platform-specific viewModelScope directly.
+        launchEffect {
+            settingRepository.appTheme.collect { theme ->
+                reduceState { copy(currentTheme = theme) }
+            }
+        }
+        launchEffect {
+            settingRepository.appLanguage.collect { language ->
+                reduceState { copy(currentLanguage = language) }
+            }
+        }
+    }
+
+    fun onSecureMemoChanged(text: String) =
+        execute {
+            reduce { copy(secureMemo = text) }
+        }
+
+    fun encryptAndSaveMemo() =
+        execute {
+            if (state.secureMemo.isBlank()) return@execute
+            try {
+                val encrypted = aesCrypto.encrypt(state.secureMemo)
+                postSideEffect(SettingSideEffect.ShowToast("Encrypted with AES-256: ${encrypted.take(10)}..."))
+                reduce { copy(isMemoVisible = false, decryptedMemo = "") }
+            } catch (e: Exception) {
+                postSideEffect(SettingSideEffect.ShowError("Encryption failed"))
+            }
+        }
+
+    fun decryptAndShowMemo() =
+        execute {
+            try {
+                val encrypted = aesCrypto.encrypt(state.secureMemo)
+                val decrypted = aesCrypto.decrypt(encrypted)
+                reduce { copy(decryptedMemo = decrypted, isMemoVisible = true) }
+            } catch (e: Exception) {
+                postSideEffect(SettingSideEffect.ShowError("Decryption failed: Secure key might be invalid"))
+            }
+        }
+
+    fun hideMemo() =
+        execute {
+            reduce { copy(isMemoVisible = false, decryptedMemo = "") }
+        }
+
+    fun logout() =
+        execute {
+            reduce { copy(isLoading = true) }
+            try {
+                sessionManager.logout()
+                postSideEffect(SettingSideEffect.LogoutSuccess)
+            } catch (e: Exception) {
+                postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error"))
+            } finally {
+                reduce { copy(isLoading = false) }
+            }
+        }
+
+    fun onChangeLanguageClick() =
+        execute {
+            val currentLang = settingRepository.appLanguage.value
+            val newLang = when (currentLang) {
+                AppLanguage.JAPANESE -> AppLanguage.ENGLISH
+                AppLanguage.ENGLISH -> AppLanguage.VIETNAMESE
+                AppLanguage.VIETNAMESE -> AppLanguage.JAPANESE
+            }
+            settingRepository.changeLanguage(newLang)
+        }
+
+    fun onChangeThemeClick() =
+        execute {
+            val currentTheme = settingRepository.appTheme.value
+            val newTheme = when (currentTheme) {
+                AppTheme.LIGHT -> AppTheme.DARK
+                AppTheme.DARK -> AppTheme.LIGHT
+            }
+            settingRepository.changeTheme(newTheme)
+        }
+}

@@ -1,0 +1,116 @@
+package com.kmp.base.di
+
+import org.koin.android.ext.koin.androidContext
+import org.koin.dsl.module
+import com.kmp.base.core.storage.SecureStorage
+import com.kmp.base.core.storage.createSecureStorage
+import com.kmp.base.core.database.AndroidRoomDatabaseFactory
+import com.kmp.base.core.database.RoomDatabaseFactory
+import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.core.logger.BuildConfiguration
+import com.kmp.base.core.logger.DebugTree
+import com.kmp.base.logger.FirebaseCrashlyticsTree
+import com.kmp.base.core.logger.DefaultBuildConfiguration
+import com.kmp.base.core.logger.PiiRedactingTree
+import com.kmp.base.core.common.util.ConnectivityObserver
+import com.kmp.base.core.common.util.AndroidConnectivityObserver
+import com.kmp.base.core.common.auth.BiometricAuthManager
+import com.kmp.base.core.common.auth.AndroidBiometricAuthManager
+import com.kmp.base.core.common.util.AndroidLanguageManager
+import com.kmp.base.core.common.util.LanguageManager
+import com.kmp.base.core.common.metrics.StateSizeReporter
+import com.kmp.base.core.common.security.DeviceAttestor
+import com.kmp.base.core.common.security.SecurityChecker
+import com.kmp.base.core.feature.RemoteConfigProvider
+import com.kmp.base.feature.FirebaseRemoteConfigProvider
+import com.kmp.base.metrics.CrashlyticsStateSizeReporter
+import dev.brewkits.kmpworkmanager.background.domain.*
+
+/**
+ * Android-specific dependencies
+ * Provides platform-specific implementations that require Android Context
+ */
+val androidModule = module {
+    // Language Management
+    single<LanguageManager> {
+        AndroidLanguageManager()
+    }
+
+    // Build configuration
+    single<BuildConfiguration> {
+        DefaultBuildConfiguration(
+            isDebug = com.kmp.base.BuildConfig.DEBUG,
+            versionName = "1.0.0",
+            buildNumber = "1"
+        )
+    }
+
+    // Logging trees — planted once at app start.
+    single(createdAtStart = true) {
+        val buildConfig = get<BuildConfiguration>()
+        AppLogger.plant(DebugTree(buildConfig))
+        AppLogger.plant(PiiRedactingTree(delegate = FirebaseCrashlyticsTree(), isDebug = buildConfig.isDebug))
+    }
+
+    // Core storage
+    single<SecureStorage> {
+        createSecureStorage(androidContext())
+    }
+
+    // Database Factory
+    single<RoomDatabaseFactory> {
+        AndroidRoomDatabaseFactory(androidContext())
+    }
+
+    // Connectivity
+    single<ConnectivityObserver> {
+        AndroidConnectivityObserver(androidContext())
+    }
+
+    // Biometrics
+    single<BiometricAuthManager> {
+        AndroidBiometricAuthManager(androidContext())
+    }
+
+    // Device security checks and attestation
+    single { SecurityChecker() }
+    single { DeviceAttestor() }
+
+    // In-App Update & Review
+    single<com.kmp.base.core.common.update.InAppUpdateManager> {
+        com.kmp.base.core.common.update.AndroidInAppUpdateManager(
+            context = androidContext(),
+            activityProvider = { 
+                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity 
+            }
+        )
+    }
+    
+    single<com.kmp.base.core.common.review.InAppReviewManager> {
+        com.kmp.base.core.common.review.AndroidInAppReviewManager(
+            context = androidContext(),
+            activityProvider = { 
+                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity 
+            }
+        )
+    }
+
+    // Remote Config — Firebase implementation for Android
+    single<RemoteConfigProvider> { FirebaseRemoteConfigProvider() }
+
+    // A/B exposure logging: Connect RemoteFeatureToggleService.exposureLogger with
+    // an AnalyticsTracker when a Firebase Analytics adapter is available.
+    // Pattern: single(named("exposureLogger")) { { feature, variant -> tracker.track(...) } }
+
+    // State size reporting to Crashlytics
+    single(createdAtStart = true) {
+        StateSizeReporter.configure(CrashlyticsStateSizeReporter())
+    }
+
+    // Background Scheduler
+    /* Temporarily disabled: unresolved reference on Android target
+    single<BackgroundTaskScheduler> {
+        KmpWorkManager.getScheduler()
+    }
+     */
+}

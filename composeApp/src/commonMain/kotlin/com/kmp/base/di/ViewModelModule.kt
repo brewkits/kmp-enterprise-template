@@ -1,0 +1,31 @@
+package com.kmp.base.di
+
+import org.koin.core.module.dsl.viewModelOf
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+import com.kmp.base.app.AppViewModel
+import com.kmp.base.debug.DebugFeatureViewModel
+import com.kmp.base.ui.home.HomeViewModel
+
+val viewModelModule = module {
+    viewModelOf(::HomeViewModel)
+
+    // 🚩 BUG FIX: ViewModel MUST NOT be a singleton (single).
+    // It must be a ViewModel type to respect lifecycle onCleared()
+    viewModel { 
+        AppViewModel(
+            databaseManager = get(),
+            biometricAuthManager = get(),
+            settingRepository = get(),
+            securityChecker = get(),
+            deviceAttestor = get(),
+            featureToggleService = get(),
+            appLockManager = get(),
+            performanceMonitor = get(),
+            buildConfiguration = get(),
+            inAppUpdateManager = getOrNull()
+        ) 
+    }
+
+    viewModelOf(::DebugFeatureViewModel)
+}

@@ -1,0 +1,108 @@
+package com.kmp.base.feature.settings.presentation
+
+import com.kmp.base.core.common.util.SessionManager
+import com.kmp.base.core.storage.AesCrypto
+import com.kmp.base.feature.settings.data.model.AppLanguage
+import com.kmp.base.feature.settings.data.model.AppTheme
+import com.kmp.base.feature.settings.data.repository.SettingRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class SettingViewModelTest {
+    private val testDispatcher = StandardTestDispatcher()
+
+    private class FakeSessionManager : SessionManager {
+        override val isLoggedIn: Boolean = true
+        override val userId: String? = null
+
+        override fun onLoginSuccess(userId: String?) {}
+
+        override suspend fun logout() { }
+    }
+
+    private class FakeSettingRepository : SettingRepository {
+        override val appTheme = MutableStateFlow(AppTheme.LIGHT)
+        override val appLanguage = MutableStateFlow(AppLanguage.ENGLISH)
+
+        override suspend fun changeTheme(theme: AppTheme) {
+            appTheme.value = theme
+        }
+
+        override suspend fun changeLanguage(language: AppLanguage) {
+            appLanguage.value = language
+        }
+
+        override suspend fun getLanguage(): AppLanguage? = appLanguage.value
+
+        override suspend fun getTheme(): AppTheme? = appTheme.value
+    }
+
+    private class FakeAesCrypto : AesCrypto {
+        override suspend fun encrypt(plainText: String): String = "enc_$plainText"
+
+        override suspend fun decrypt(encryptedText: String): String = encryptedText.removePrefix("enc_")
+    }
+
+    private lateinit var sessionManager: FakeSessionManager
+    private lateinit var settingRepository: FakeSettingRepository
+    private lateinit var aesCrypto: FakeAesCrypto
+    private lateinit var viewModel: SettingViewModel
+
+    @BeforeTest
+    internal fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        sessionManager = FakeSessionManager()
+        settingRepository = FakeSettingRepository()
+        aesCrypto = FakeAesCrypto()
+        viewModel = SettingViewModel(sessionManager, settingRepository, aesCrypto, testDispatcher)
+    }
+
+    @AfterTest
+    internal fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    internal fun `changes theme correctly`() =
+        runTest(testDispatcher) {
+            viewModel.onChangeThemeClick()
+            advanceUntilIdle()
+            assertEquals(AppTheme.DARK, viewModel.state.value.currentTheme)
+
+            viewModel.onChangeThemeClick()
+            advanceUntilIdle()
+            assertEquals(AppTheme.LIGHT, viewModel.state.value.currentTheme)
+        }
+
+    @Test
+    internal fun `changes language correctly`() =
+        runTest(testDispatcher) {
+            viewModel.onChangeLanguageClick()
+            advanceUntilIdle()
+            assertEquals(AppLanguage.VIETNAMESE, viewModel.state.value.currentLanguage)
+
+            viewModel.onChangeLanguageClick()
+            advanceUntilIdle()
+            assertEquals(AppLanguage.JAPANESE, viewModel.state.value.currentLanguage)
+        }
+
+    @Test
+    internal fun `decrypts and shows memo`() =
+        runTest(testDispatcher) {
+            viewModel.decryptAndShowMemo()
+            advanceUntilIdle()
+            assertEquals(true, viewModel.state.value.isMemoVisible)
+            assertEquals("This is a highly sensitive demo memo.", viewModel.state.value.decryptedMemo)
+        }
+}

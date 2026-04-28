@@ -1,0 +1,8 @@
+<resources>
+    <!-- Inspired by MOKO Resources: Native KMP Plurals support -->
+    <plurals name="unread_messages_count">
+        <item quantity="zero">No unread messages</item>
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+</resources>

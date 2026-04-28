@@ -1,0 +1,289 @@
+package com.kmp.base.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.kmp.base.core.common.model.AppUiType
+import com.kmp.base.core.common.model.LocalAppUiType
+import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.bottom_item_market
+import com.kmp.base.core.ui.bottom_item_portfolio
+import com.kmp.base.core.ui.bottom_item_setting
+import com.kmp.base.core.ui.components.FeatureErrorBoundary
+import com.kmp.base.core.ui.model.HomeTab
+import com.kmp.base.core.ui.theme.AppTheme
+import com.kmp.base.feature.market.api.MarketFeatureApi
+import com.kmp.base.feature.portfolio.api.PortfolioFeatureApi
+import com.kmp.base.feature.settings.api.SettingsFeatureApi
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+import com.kmp.base.core.miniapp.runtime.ui.MiniAppContainer
+import com.kmp.base.core.miniapp.runtime.MiniAppManager
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomePage(
+    viewModel: HomeViewModel = koinViewModel(),
+    marketFeature: MarketFeatureApi = koinInject(),
+    portfolioFeature: PortfolioFeatureApi = koinInject(),
+    settingsFeature: SettingsFeatureApi = koinInject(),
+    miniAppManager: MiniAppManager = koinInject()
+) {
+    LaunchedEffect(Unit) {
+        viewModel.initFromSession()
+    }
+
+    val state by viewModel.state.collectAsState()
+    val activeMiniApp by miniAppManager.activeApp.collectAsState()
+
+    CompositionLocalProvider(LocalAppUiType provides state.uiType) {
+        Scaffold(
+            topBar = {
+                if (activeMiniApp == null) {
+                    HomeTopBar(
+                        selectedType = state.uiType,
+                        onTypeSelected = { viewModel.toggleUiType(it) }
+                    )
+                } else {
+                    // Mini-App Top Bar with back button to close
+                    MiniAppTopBar(
+                        title = activeMiniApp?.manifest?.name ?: "Mini-App",
+                        onClose = { miniAppManager.closeCurrentApp() }
+                    )
+                }
+            },
+            bottomBar = {
+                if (activeMiniApp == null) {
+                    HomeBottomBar(
+                        selectedTab = state.selectedTab,
+                        onTabSelected = { viewModel.selectTab(it) }
+                    )
+                }
+            }
+        ) { paddingValues ->
+            Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+                if (activeMiniApp != null) {
+                    MiniAppContainer(miniAppManager)
+                } else {
+                    HomeFeatureContent(
+                        selectedTab = state.selectedTab,
+                        marketFeature = marketFeature,
+                        portfolioFeature = portfolioFeature,
+                        settingsFeature = settingsFeature
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MiniAppTopBar(
+    title: String,
+    onClose: () -> Unit
+) {
+    val colors = AppTheme.colors
+    TopAppBar(
+        title = { Text(title, style = AppTheme.typography.h3) },
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.backgroundPrimary,
+            titleContentColor = colors.textPrimary,
+            navigationIconContentColor = colors.primary
+        )
+    )
+}
+
+@Composable
+private fun HomeFeatureContent(
+    selectedTab: HomeTab,
+    marketFeature: MarketFeatureApi,
+    portfolioFeature: PortfolioFeatureApi,
+    settingsFeature: SettingsFeatureApi
+) {
+    when (selectedTab) {
+        HomeTab.MARKET -> {
+            FeatureErrorBoundary("Market", onReset = {}) {
+                marketFeature.MarketScreen()
+            }
+        }
+        HomeTab.PORTFOLIO -> {
+            FeatureErrorBoundary("Portfolio", onReset = {}) {
+                portfolioFeature.PortfolioScreen()
+            }
+        }
+        HomeTab.SETTINGS -> {
+            FeatureErrorBoundary("Settings", onReset = {}) {
+                settingsFeature.SettingsScreen()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeTopBar(
+    selectedType: AppUiType,
+    onTypeSelected: (AppUiType) -> Unit
+) {
+    val colors = AppTheme.colors
+    Surface(
+        color = colors.backgroundPrimary.copy(alpha = 0.9f),
+        modifier = Modifier.statusBarsPadding()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(colors.backgroundSecondary)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                UiTypeButton(
+                    label = "KMP Compose",
+                    selected = selectedType == AppUiType.KMP_COMPOSE,
+                    onClick = { onTypeSelected(AppUiType.KMP_COMPOSE) }
+                )
+                UiTypeButton(
+                    label = "Native UI",
+                    selected = selectedType == AppUiType.NATIVE,
+                    onClick = { onTypeSelected(AppUiType.NATIVE) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UiTypeButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = AppTheme.colors
+    val backgroundColor = if (selected) colors.primary else Color.Transparent
+    val contentColor = if (selected) Color.White else colors.textSecondary
+
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(backgroundColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = AppTheme.typography.footnote,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = contentColor
+        )
+    }
+}
+
+@Composable
+private fun HomeBottomBar(
+    selectedTab: HomeTab,
+    onTabSelected: (HomeTab) -> Unit
+) {
+    val colors = AppTheme.colors
+
+    Surface(
+        color = colors.backgroundPrimary.copy(alpha = 0.95f),
+        modifier = Modifier
+            .drawBehind {
+                drawLine(
+                    color = colors.utilityUiBorder.copy(alpha = 0.5f),
+                    start = Offset(0f, 0f),
+                    end = Offset(size.width, 0f),
+                    strokeWidth = 1.dp.toPx()
+                )
+            }
+    ) {
+        NavigationBar(
+            containerColor = Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier = Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets)
+        ) {
+            HomeNavigationBarItem(
+                selected = selectedTab == HomeTab.MARKET,
+                onClick = { onTabSelected(HomeTab.MARKET) },
+                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                label = stringResource(Res.string.bottom_item_market)
+            )
+            HomeNavigationBarItem(
+                selected = selectedTab == HomeTab.PORTFOLIO,
+                onClick = { onTabSelected(HomeTab.PORTFOLIO) },
+                icon = Icons.Default.AccountBalanceWallet,
+                label = stringResource(Res.string.bottom_item_portfolio)
+            )
+            HomeNavigationBarItem(
+                selected = selectedTab == HomeTab.SETTINGS,
+                onClick = { onTabSelected(HomeTab.SETTINGS) },
+                icon = Icons.Default.Settings,
+                label = stringResource(Res.string.bottom_item_setting)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowScope.HomeNavigationBarItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String,
+    badgeCount: Int = 0
+) {
+    val colors = AppTheme.colors
+
+    NavigationBarItem(
+        selected = selected,
+        onClick = onClick,
+        icon = {
+            BadgedBox(
+                badge = {
+                    if (badgeCount > 0) {
+                        Badge { Text(badgeCount.toString()) }
+                    }
+                }
+            ) {
+                Icon(icon, contentDescription = label)
+            }
+        },
+        label = { Text(label) },
+        colors = NavigationBarItemDefaults.colors(
+            selectedIconColor = colors.primary,
+            selectedTextColor = colors.primary,
+            unselectedIconColor = colors.textTertiary,
+            unselectedTextColor = colors.textTertiary,
+            indicatorColor = colors.primary.copy(alpha = 0.1f)
+        )
+    )
+}

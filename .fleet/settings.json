@@ -1,0 +1,5 @@
+{
+    "kotlin.framework": "multiplatform",
+    "gradle.use.workspace.java.home": true,
+    "editor.formatOnSave": true
+}

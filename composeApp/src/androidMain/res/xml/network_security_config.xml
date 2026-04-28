@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Network Security Configuration for Android
+
+    This file configures how the app handles SSL/TLS certificates.
+    Ref: https://developer.android.com/training/articles/security-config
+
+    KEY BENEFITS:
+    - Debug builds: Automatically trust user-installed certificates (for Charles Proxy, mitmproxy, etc.)
+    - Release builds: Only trust system certificates (secure by default)
+    - No code bypass: Security managed by Android OS, not application code
+-->
+<network-security-config>
+    <!--
+        DEBUG OVERRIDES
+        Only active when android:debuggable="true" (debug builds)
+        Allows trusting user-installed CA certificates for development/testing
+    -->
+    <debug-overrides>
+        <trust-anchors>
+            <!-- Trust user-installed certificates (e.g., Charles Proxy, mitmproxy, Burp Suite) -->
+            <certificates src="user" />
+            <!-- Also trust system certificates -->
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
+
+    <!--
+        BASE CONFIG
+        Active in release builds (android:debuggable="false")
+        Only trusts system-installed CA certificates
+    -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <!-- Only trust system certificates in production -->
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!--
+        OPTIONAL: Domain-specific SSL Pinning
+        Uncomment and configure for additional security on critical APIs
+
+        <domain-config>
+            <domain includeSubdomains="true">api.yourproject.com</domain>
+            <pin-set expiration="2027-01-01">
+                <pin digest="SHA-256">base64==</pin>
+                <pin digest="SHA-256">backup-base64==</pin>
+            </pin-set>
+        </domain-config>
+    -->
+
+    <!--
+        OPTIONAL: Allow cleartext (HTTP) for specific domains
+        ONLY use for legacy APIs or localhost during development
+
+        <domain-config cleartextTrafficPermitted="true">
+            <domain includeSubdomains="true">localhost</domain>
+            <domain includeSubdomains="true">10.0.2.2</domain>  <!- Android Emulator host ->
+        </domain-config>
+    -->
+</network-security-config>

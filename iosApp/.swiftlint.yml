@@ -1,0 +1,6 @@
+custom_rules:
+  missing_stored_in_cancellable:
+    name: "Missing .stored(in:)"
+    regex: "(?<!//)\\.subscribe\\([^)]*\\)(?!\\s*\\.stored\\(in:)"
+    message: "Always chain .stored(in: viewModel) after .subscribe() to prevent KMP memory leaks."
+    severity: error

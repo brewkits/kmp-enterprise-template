@@ -1,0 +1,35 @@
+appId: com.kmp.base
+---
+# Logout Flow
+# Verifies: settings → logout → login screen shown → session cleared
+
+- launchApp
+
+- assertVisible:
+    text: "Market"
+    timeout: 5000
+
+# Go to Settings
+- tapOn:
+    text: "Settings"
+
+- assertVisible:
+    text: "Settings"
+    timeout: 3000
+
+# Tap Logout
+- tapOn:
+    text: "Logout"
+
+# Confirm dialog if present
+- optional:
+    - tapOn:
+        text: "Confirm"
+
+# Should return to login screen
+- assertVisible:
+    text: "Sign In"
+    timeout: 5000
+
+- assertNotVisible:
+    text: "Market"

@@ -1,0 +1,41 @@
+package com.kmp.base.core.database
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import com.kmp.base.core.common.security.EncryptionKeyProvider
+
+/**
+ * Manages the asynchronous initialization of the AppDatabase.
+ *
+ * This avoids blocking the Main Thread during app startup by moving the
+ * encryption key retrieval and database building to a background thread.
+ */
+class DatabaseManager(
+    private val factory: RoomDatabaseFactory,
+    private val keyProvider: EncryptionKeyProvider,
+    private val appScope: CoroutineScope,
+    private val isProd: Boolean
+) {
+    private val _database = MutableStateFlow<AppDatabase?>(null)
+    val databaseFlow: StateFlow<AppDatabase?> = _database.asStateFlow()
+
+    private val initDeferred: Deferred<AppDatabase> = appScope.async(
+        kotlinx.coroutines.SupervisorJob(appScope.coroutineContext[kotlinx.coroutines.Job])
+    ) {
+        val key = keyProvider.getDatabaseKey()
+        val db = getAppDatabase(factory, key, isProd)
+        _database.value = db
+        db
+    }
+
+    /**
+     * Suspends until the database is initialized and returns the instance.
+     */
+    suspend fun getDatabase(): AppDatabase {
+        return initDeferred.await()
+    }
+}

@@ -1,0 +1,36 @@
+build:
+  maxIssues: 0
+
+mvi-rules:
+  NoBlockingCallInExecute:
+    active: true
+
+naming:
+  active: true
+  FunctionNaming:
+    active: true
+    functionPattern: '[a-z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]*' # Allow PascalCase for @Composable
+  ConstructorParameterNaming:
+    active: true
+    parameterPattern: '[a-z][A-Za-z0-9]*|_?[a-z][A-Za-z0-9]*'
+
+style:
+  active: true
+  WildcardImport:
+    active: false # Common in Compose/Koin
+  MagicNumber:
+    active: true
+    ignoreNumbers: ['-1', '0', '1', '2', '100', '0.5', '0.0', '1.0']
+    ignoreAnnotated: ['Composable']
+
+complexity:
+  active: true
+  LongMethod:
+    active: true
+    threshold: 100 # Increased for UI/Nav code
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: true
+    exceptionNames: ['Exception', 'RuntimeException', 'Throwable']

@@ -1,0 +1,130 @@
+# Global / OS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.bak
+*.tmp
+*.temp
+
+# Gradle & Build
+.gradle/
+build/
+bin/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+gradle-app.setting
+!gradle-wrapper.jar
+.gradletasknamecache
+
+# Kotlin / KMP
+.kotlin/
+*.kotlin_module
+.konan/
+kotlin-daemon.log
+*.klib
+*.klib.lock
+
+# Android
+.idea/
+*.iml
+*.ipr
+*.iws
+.android/
+captures/
+local.properties
+.externalNativeBuild
+.cxx/
+*.apk
+*.aar
+*.ap_
+proguard/
+
+# iOS / Xcode
+iosApp/build/
+iosApp/iosApp.xcworkspace/xcuserdata/
+iosApp/iosApp.xcodeproj/project.xcworkspace/
+iosApp/iosApp.xcodeproj/xcuserdata/
+DerivedData/
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.pin
+*.orig
+*.swp
+*~
+
+# IDEs (VSCode, Fleet, JetBrains)
+.vscode/
+.fleet/
+.idea/
+*.swp
+*~
+*.iml
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# Secrets & Personal Files
+.env
+.env.*
+*.key
+*.jks
+*.keystore
+*.p12
+*.pem
+auth.json
+secrets.xml
+google-services.json
+GoogleService-Info.plist
+test_crypto.kt
+TECHNICAL_DEBT.md
+
+# Log files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Memory dumps
+java_pid*
+*.hprof
+
+# Tool settings & AI
+.claude/
+.gemini/
+.gemini_security/
+.idea/
+.fleet/
+.vscode/
+
+# Python (if any)
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+.env/
+
+# CI / CD
+gha-creds-*.json
+!gradle.properties.template
+
+# Test Dumps
+/*_dump*.xml
+/view.xml
+/*.png
+/deps_report.txt
+

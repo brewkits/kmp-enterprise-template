@@ -1,0 +1,270 @@
+package com.kmp.base.core.network
+
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.delay
+
+/**
+ * Advanced Mock Engine that simulates real-world server behavior:
+ * - Network Latency (delay)
+ * - Token Validation & Expiration (401 simulation)
+ * - Refresh Token flow
+ * - Comprehensive Feature Mocks (Chat, User, etc.) with Paging support
+ */
+object MockNetworkEngine {
+    private const val MOCK_ACCESS_TOKEN = "valid_access_token"
+    private const val MOCK_REFRESH_TOKEN = "valid_refresh_token"
+    private const val EXPIRED_ACCESS_TOKEN = "expired_access_token"
+
+    fun get(simulatedLatencyMs: Long = 500L) =
+        MockEngine { request ->
+            val path = request.url.encodedPath
+            val method = request.method.value
+            val authHeader = request.headers["Authorization"]
+            val params = request.url.parameters
+
+            // 1. Simulate Network Latency (0 in tests to avoid slow test suites)
+            if (simulatedLatencyMs > 0L) delay(simulatedLatencyMs)
+
+            // 2. Check for Token Expiration Simulation
+            if (authHeader == "Bearer $EXPIRED_ACCESS_TOKEN" && !path.contains("auth/login")) {
+                return@MockEngine respond(
+                    content = ByteReadChannel("""{"error": {"code": "401", "message": "Token expired"}}"""),
+                    status = HttpStatusCode.Unauthorized,
+                    headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                )
+            }
+
+            when {
+                // --- AUTH: LOGIN ---
+                path.endsWith("/v1/auth/login") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "id": "1",
+                                    "accessToken": "$MOCK_ACCESS_TOKEN",
+                                    "refreshToken": "$MOCK_REFRESH_TOKEN",
+                                    "expiresIn": 3600
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- AUTH: REFRESH TOKEN ---
+                path.contains("/v1/auth/token/refresh") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "accessToken": "$MOCK_ACCESS_TOKEN",
+                                    "refreshToken": "$MOCK_REFRESH_TOKEN"
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- USER: PROFILE ---
+                path.contains("/v1/cs/customer_users/") && method == "GET" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "id": "1",
+                                    "email": "demo@brewkits.dev",
+                                    "name": "Demo User",
+                                    "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=Demo",
+                                    "phone": "0987654321"
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: CONVERSATIONS LIST (with Paging) ---
+                (path.contains("/v1/cs/conversations") || path.contains("/v1/conversations")) &&
+                    method == "GET" && !path.contains("/messages") -> {
+                    val page = params["page"]?.toIntOrNull() ?: 1
+                    val perPage = params["per_page"]?.toIntOrNull() ?: 20
+                    val totalItems = 100
+                    val totalPages = (totalItems + perPage - 1) / perPage
+
+                    val items = (0 until perPage).map { i ->
+                        val id = (page - 1) * perPage + i + 1
+                        if (id > totalItems) return@map null
+                        """
+                        {
+                            "id": $id,
+                            "title": "Customer Support #$id",
+                            "lastMessage": "This is the last message of conversation $id",
+                            "updatedAt": "2024-04-15T${10 + (id % 12)}:00:00Z",
+                            "unreadCount": ${if (id % 5 == 0) 2 else 0}
+                        }
+                        """.trimIndent()
+                    }.filterNotNull().joinToString(",")
+
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "items": [$items],
+                                    "total": $totalItems,
+                                    "page": $page,
+                                    "perPage": $perPage,
+                                    "totalPages": $totalPages
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: MESSAGES IN CONVERSATION (with Paging) ---
+                path.contains("/v1/cs/conversations/") && path.contains("/messages") && method == "GET" -> {
+                    val page = params["page"]?.toIntOrNull() ?: 1
+                    val perPage = params["per_page"]?.toIntOrNull() ?: 20
+                    val totalItems = 200
+                    val totalPages = (totalItems + perPage - 1) / perPage
+                    val convId = path.split("/").find { it.toIntOrNull() != null } ?: "1"
+
+                    val items = (0 until perPage).map { i ->
+                        val id = (page - 1) * perPage + i + 1
+                        if (id > totalItems) return@map null
+                        val isMe = id % 2 == 0
+                        """
+                        {
+                            "id": $id,
+                            "conversationId": $convId,
+                            "senderId": "${if (isMe) "1" else "agent_1"}",
+                            "text": "Message #$id in conversation $convId",
+                            "createdAt": "2024-04-15T09:${id % 60}:00Z"
+                        }
+                        """.trimIndent()
+                    }.filterNotNull().joinToString(",")
+
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "items": [$items],
+                                    "total": $totalItems,
+                                    "page": $page,
+                                    "perPage": $perPage,
+                                    "totalPages": $totalPages
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: SEND MESSAGE ---
+                (path.contains("/v1/cs/conversation_messages") || path.contains("/v1/messages/send")) &&
+                    method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "id": ${kotlin.random.Random.nextInt(10000, 99999)},
+                                    "conversationId": 1,
+                                    "senderId": "1",
+                                    "text": "Mock message from demo server",
+                                    "createdAt": "2024-04-15T11:00:00Z"
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: MESSAGE BADGE ---
+                path.contains("/v1/cs/conversation_messages/badge") && method == "GET" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "unread_total": 2,
+                                    "archived_unread_total": 0
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: MARK READ ---
+                path.contains("/mark_read_messages") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel("""{"data": {"success": true}}"""),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- CHAT: MEDIA UPLOAD ---
+                path.contains("/v1/cs/media/upload") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "data": {
+                                    "url": "https://picsum.photos/800/600",
+                                    "id": 999
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                else -> {
+                    respond(
+                        content = ByteReadChannel(
+                            """
+                            {
+                                "error": {
+                                    "code": "MOCK_404",
+                                    "message": "Mock API Not Found: $path"
+                                }
+                            }
+                            """.trimIndent()
+                        ),
+                        status = HttpStatusCode.NotFound,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+            }
+        }
+}

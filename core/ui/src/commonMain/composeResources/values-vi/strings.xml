@@ -1,0 +1,32 @@
+<resources>
+    <string name="show_password">Hiển thị mật khẩu</string>
+    <string name="hide_password">Ẩn mật khẩu</string>
+    <string name="bottom_item_market">Thị trường</string>
+    <string name="bottom_item_portfolio">Tài sản</string>
+
+    <string name="bottom_item_application">Ứng viên</string>
+    <string name="bottom_item_setting">Cài đặt</string>
+    <string name="chat_uploading">Đang tải lên...</string>
+    <string name="chat_no_messages">Chưa có tin nhắn nào</string>
+    <string name="chat_type_message">Nhập tin nhắn...</string>
+    <string name="please_input_valid_email">Vui lòng nhập đúng email</string>
+    <string name="required_password">Bắt buộc nhập mật khẩu</string>
+
+    <!-- Login screen -->
+    <string name="login_app_name">BrewKits</string>
+    <string name="login_app_tagline">Pha chế Thành công Tài chính</string>
+    <string name="login_field_email">Địa chỉ Email</string>
+    <string name="login_field_password">Mật khẩu</string>
+    <string name="login_button_submit">Vào Dashboard</string>
+    <string name="login_biometric_title">Đăng nhập Sinh trắc học</string>
+    <string name="login_biometric_subtitle">Đăng nhập bằng vân tay hoặc khuôn mặt</string>
+    <string name="login_biometric_success">Xác thực sinh trắc học thành công</string>
+    <string name="login_rate_limit">Quá nhiều lần thử. Vui lòng đợi %1$ds.</string>
+
+    <string name="market_header_title">Bảng Thị trường</string>
+    <string name="market_asset_pair">Tài sản / Cặp</string>
+    <string name="market_price_change">Giá / Thay đổi 24h</string>
+    <string name="portfolio_header_title">Danh mục của tôi</string>
+    <string name="portfolio_total_balance">Tổng số dư</string>
+    <string name="portfolio_available_cash">Tiền mặt khả dụng</string>
+</resources>

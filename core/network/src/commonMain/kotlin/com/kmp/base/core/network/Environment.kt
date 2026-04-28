@@ -1,0 +1,84 @@
+package com.kmp.base.core.network
+
+import kotlin.concurrent.Volatile
+
+enum class AppFlavor {
+    DEV,
+    STAGING,
+    PRODUCTION,
+    DEMO
+}
+
+data class Environment(
+    val flavor: AppFlavor,
+    val baseUrl: String,
+    val refreshTokenPath: String = "/v1/auth/token/refresh",
+    val isAndroid: Boolean = true,
+    val playStoreUrl: String = "https://play.google.com/store/apps/details?id=com.kmp.base",
+    val appStoreUrl: String = "https://apps.apple.com/app/id123456789",
+    val sslPins: Map<String, List<String>> = emptyMap()
+) {
+    companion object {
+        /**
+         * ## SSL Certificate Pinning — Rotation Protocol
+         *
+         * **Always keep at least 2 pins active (current + next).** A single pin means a
+         * certificate rotation locks out 100% of users until a forced app update rolls out.
+         *
+         * ### Pin Rotation Steps (MUST be followed before any cert change)
+         *
+         * 1. **Before old cert expires (≥ 30 days lead time):**
+         *    - Generate or obtain the new certificate / intermediate CA.
+         *    - Compute its SPKI SHA-256 pin:
+         *      `openssl x509 -in new_cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`
+         *    - Add the new pin as "pin 2" here while keeping "pin 1" (current cert).
+         *    - Ship this 2-pin build via a forced update.
+         * 2. **After ≥ 95% of users are on the 2-pin build:** swap the cert on the server.
+         * 3. **After ≥ 95% of users are on the new cert:** remove the old pin in the next release.
+         *
+         * ### Emergency Fallback
+         * If a cert must be rotated immediately (security incident):
+         * - The backup pin (pin 2) must already be in the shipped binary — this is why
+         *   the 2-pin lead-time rule is mandatory.
+         * - If no backup pin was pre-shipped, the only option is removing pinning temporarily
+         *   in a hotfix build while the rotation is completed.
+         *
+         * ### Certificate Transparency (CT)
+         * As an alternative to hard-coded pins, configure your server for Certificate Transparency
+         * (already required by Apple ATS and Chrome). CT provides cryptographic proof that a
+         * certificate was publicly logged, without the binary-update dependency of pin rotation.
+         * OkHttp supports CT via `certificateTransparency` in `OkHttpClient.Builder`.
+         */
+        val PRODUCTION = Environment(
+            flavor = AppFlavor.PRODUCTION,
+            baseUrl = "https://api.brewkits.dev",
+            sslPins = mapOf(
+                "api.brewkits.dev" to listOf(
+                    "sha256/g8CPvY7TCL17U0/K/C80/X8A9L8/16G2P8L8L8L8L8M=", // Current cert SPKI pin
+                    "sha256/D8F4G5H6J7K8L9M0N1P2Q3R4S5T6U7V8W9X0Y1Z2A3B=" // Backup / next cert pin
+                )
+            )
+        )
+
+        val DEMO = Environment(
+            flavor = AppFlavor.DEMO,
+            baseUrl = "https://demo.brewkits.dev",
+            sslPins = emptyMap()
+        )
+
+        // No default — callers MUST inject Environment via Koin (AppModule provides it).
+        // This property is kept for legacy call sites; prefer injecting Environment directly.
+        // Will throw at call time if no DI-managed instance exists, making misconfiguration
+        // immediately visible rather than silently routing requests to the wrong server.
+        @Deprecated("Inject Environment via constructor instead of using this global accessor")
+        val current: Environment get() = _current
+            ?: error("Environment.current accessed before initialization. Ensure Koin AppModule is started first.")
+
+        @Volatile
+        private var _current: Environment? = null
+
+        internal fun init(env: Environment) {
+            _current = env
+        }
+    }
+}

@@ -1,0 +1,50 @@
+version: 2
+
+updates:
+  # ── Gradle dependencies (libs.versions.toml) ────────────────────────────────
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Ho_Chi_Minh"
+    # Open at most 5 PRs at once to avoid review overload.
+    open-pull-requests-limit: 5
+    # Group related libraries into a single PR to reduce noise and catch
+    # cross-library breaking changes in one review session.
+    groups:
+      kotlin-ecosystem:
+        # Kotlin, K2, Compose Multiplatform, KSP — upgrade together because
+        # Compose Compiler version must match Kotlin version exactly.
+        patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.compose*"
+          - "com.google.devtools.ksp*"
+      ktor:
+        patterns: [ "io.ktor*" ]
+      koin:
+        patterns: [ "io.insert-koin*" ]
+      room-sqlite:
+        # Room + SQLite bundled driver must be upgraded together.
+        patterns:
+          - "androidx.room*"
+          - "androidx.sqlite*"
+      coroutines:
+        patterns: [ "org.jetbrains.kotlinx:kotlinx-coroutines*" ]
+      androidx-lifecycle:
+        patterns: [ "org.jetbrains.androidx.lifecycle*" ]
+    ignore:
+      # Kotlin 2.x → 3.x and Compose 1.x → 2.x are major breaking changes;
+      # handle those upgrades manually after reading the migration guide.
+      - dependency-name: "org.jetbrains.kotlin*"
+        update-types: [ "version-update:semver-major" ]
+      - dependency-name: "org.jetbrains.compose*"
+        update-types: [ "version-update:semver-major" ]
+
+  # ── GitHub Actions ───────────────────────────────────────────────────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3

@@ -1,0 +1,308 @@
+package com.kmp.base.core.network
+
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.call.body
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.providers.BearerTokens
+import io.ktor.client.plugins.auth.providers.bearer
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.api.createClientPlugin
+import io.ktor.client.plugins.api.SendingRequest
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.logging.LogLevel
+import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.http.HttpMethod
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import io.ktor.client.plugins.websocket.WebSockets
+import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.core.network.model.RefreshTokenRequest
+import com.kmp.base.core.network.model.RefreshTokenResponse
+
+/**
+ * Exception thrown by [ConnectivityPlugin] when a request is attempted without an active
+ * network connection. Callers receive a typed exception instead of Ktor's cryptic
+ * `ConnectException` or `UnknownHostException`.
+ */
+class NoConnectivityException(
+    message: String = "No internet connection. Please check your network settings."
+) : Exception(message)
+
+/**
+ * Thrown by [BaseRemoteDataSource.postMultipart] when [fileBytes] exceeds [limitBytes].
+ * Use [BaseRemoteDataSource.postMultipartStreaming] for large files.
+ */
+class FileTooLargeException(
+    sizeBytes: Long,
+    limitBytes: Long,
+) : Exception(
+        "File size ${sizeBytes / (1024 * 1024)} MB exceeds the ${limitBytes / (1024 * 1024)} MB limit. " +
+            "Compress the file before uploading or use postMultipartStreaming() for large files."
+    )
+
+/**
+ * Thrown by [StandardRestTransformer] when the server returns a 2xx response with no `data`
+ * field and no `error` field — an ambiguous contract violation that would silently produce
+ * a null payload in calling code.
+ */
+class DataPayloadMissingException(httpStatus: Int) : Exception(
+    "Server returned HTTP $httpStatus with an empty data payload and no error field."
+)
+
+/**
+ * Thrown during token refresh when the refresh endpoint returns a transient server error
+ * (5xx, 408, 429). Distinct from [TokenExpiredException]: the session is still valid,
+ * the request should be retried when the network recovers — the user must NOT be logged out.
+ */
+class TokenRefreshTransientException(statusCode: Int) : Exception(
+    "Token refresh failed with transient error ($statusCode). " +
+        "Session preserved — original request aborted. Retry when network recovers."
+)
+
+/**
+ * Ktor client plugin that checks network connectivity before each request.
+ *
+ * If the device is offline, it throws [NoConnectivityException] immediately without
+ * spending time on a TCP handshake or waiting for a timeout. This gives the UI a fast,
+ * predictable signal to show an offline banner instead of a generic error after a 30-second wait.
+ *
+ * The [isConnected] lambda is injected by the caller — `core:network` cannot depend on
+ * `core:common` (where `ConnectivityObserver` lives), so a lambda bridges the boundary
+ * without introducing a circular module dependency.
+ *
+ * Usage in DI:
+ * ```kotlin
+ * single<NetworkClient> {
+ *     NetworkClient(
+ *         ...,
+ *         connectivityChecker = { get<ConnectivityObserver>().isConnected.value }
+ *     )
+ * }
+ * ```
+ */
+private fun createConnectivityPlugin(isConnected: () -> Boolean) =
+    createClientPlugin("ConnectivityCheck") {
+        on(io.ktor.client.plugins.api.SendingRequest) { request, _ ->
+            if (!isConnected()) {
+                // 🛡️ TRANSIENT NETWORK HANDOFF: Wait 500ms before failing.
+                // We ONLY do this for GET requests. For time-sensitive mutations (POST/PUT trades), 
+                // we fail fast to let the UI react instantly rather than causing a 500ms stutter.
+                if (request.method == io.ktor.http.HttpMethod.Get) {
+                    kotlinx.coroutines.delay(500L)
+                }
+                
+                if (!isConnected()) {
+                    throw NoConnectivityException()
+                }
+            }
+        }
+    }
+
+class NetworkClient(
+    private val environment: Environment,
+    private val tokenProvider: TokenProvider,
+    private val authConfig: AuthConfig,
+    private val json: Json,
+    engine: HttpClientEngine? = null,
+    /**
+     * Optional connectivity check. When provided, every request is pre-checked
+     * for network availability and throws [NoConnectivityException] immediately
+     * if offline — giving the UI a fast, typed signal rather than waiting for a timeout.
+     *
+     * Pass `null` (default) to disable the check, e.g. in unit tests or DEMO flavor.
+     */
+    private val connectivityChecker: (() -> Boolean)? = null
+) {
+    /**
+     * 🛡️ RACE CONDITION GUARD: prevents multiple parallel 401 responses from each
+     * triggering their own logout flow. Only the first caller that wins
+     * the [logoutMutex] fires the logout — all others are silently ignored.
+     *
+     * Uses a simple Mutex + Boolean instead of AtomicBoolean because atomicfu is
+     * not a dependency of :core:network. Reset to false when a new valid access
+     * token is written via [TokenProvider.updateAccessToken].
+     */
+    private val logoutMutex = Mutex()
+    private var isLoggingOut = false
+    fun getEnvironment() = environment
+
+    // 🚩 BUG FIX: Separate client for refreshing tokens to prevent infinite 401 loops
+    private val tokenClient = createHttpClient(environment, engine) {
+        install(ContentNegotiation) {
+            json(json)
+        }
+        install(Logging) {
+            level = if (environment.flavor == AppFlavor.PRODUCTION) LogLevel.INFO else LogLevel.ALL
+            logger = SanitizedLogger()
+        }
+    }
+
+    val client = createHttpClient(environment, engine) {
+        // BANKING-GRADE SECURITY: Enable Certificate Pinning if configured in environment
+        // The implementation is platform-specific in Ktor engine (OkHttp/Darwin)
+        configureClient()
+    }
+
+    private fun HttpClientConfig<*>.configureClient() {
+        defaultRequest {
+            url(environment.baseUrl)
+            header("Accept", "application/json")
+            header("Accept-Charset", "UTF-8")
+        }
+
+        // Fast offline detection: fail immediately with a typed exception rather than
+        // letting the TCP layer time out after 30+ seconds.
+        connectivityChecker?.let { install(createConnectivityPlugin(it)) }
+
+        // Inject a unique X-Trace-ID on every request so server logs can be correlated
+        // with client-side AppTrace spans using the same ID.
+        val tracePlugin = createClientPlugin("TraceId") {
+            on(SendingRequest) { request, _ ->
+                if (request.headers["X-Trace-ID"] == null) {
+                    request.headers.append("X-Trace-ID", randomUUID())
+                }
+            }
+        }
+        install(tracePlugin)
+
+        // Add a stable X-Idempotency-Key to every mutating request (POST/PUT/PATCH/DELETE).
+        // Servers can use this key to detect and safely ignore duplicate submissions caused
+        // by retries, double-taps, or network timeouts.
+        val idempotencyPlugin = createClientPlugin("IdempotencyKey") {
+            val mutatingMethods = setOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete)
+            on(SendingRequest) { request, _ ->
+                if (request.method in mutatingMethods && request.headers["X-Idempotency-Key"] == null) {
+                    request.headers.append("X-Idempotency-Key", randomUUID())
+                }
+            }
+        }
+        install(idempotencyPlugin)
+
+        install(HttpRequestRetry) {
+            // Only retry idempotent methods — never POST/PUT/PATCH/DELETE.
+            // Auto-retrying non-idempotent requests risks duplicate transactions
+            // (e.g. a POST /transfer that timed out may have already been committed).
+            val idempotentMethods = setOf(HttpMethod.Get, HttpMethod.Head, HttpMethod.Options)
+
+            retryIf(maxRetries = 3) { request, response ->
+                request.method in idempotentMethods &&
+                    response.status.value in setOf(500, 502, 503, 504)
+            }
+            retryOnExceptionIf(maxRetries = 3) { request, _ ->
+                request.method in idempotentMethods
+            }
+            exponentialDelay()
+            modifyRequest { request ->
+                // Must remove before appending — .append() stacks duplicate header values
+                request.headers.remove("X-Retry-Count")
+                request.headers.append("X-Retry-Count", retryCount.toString())
+            }
+        }
+
+        install(ContentNegotiation) {
+            json(json)
+        }
+
+        install(WebSockets) {
+            pingIntervalMillis = 20_000
+        }
+
+        install(Logging) {
+            level = if (environment.flavor == AppFlavor.PRODUCTION) LogLevel.INFO else LogLevel.ALL
+            logger = SanitizedLogger()
+        }
+
+        install(Auth) {
+            bearer {
+                loadTokens {
+                    val token = tokenProvider.getAccessToken() ?: ""
+                    val refreshToken = tokenProvider.getRefreshToken() ?: ""
+                    if (token.isNotEmpty()) {
+                        BearerTokens(token, refreshToken)
+                    } else {
+                        null
+                    }
+                }
+
+                refreshTokens {
+                    val oldRefreshToken = tokenProvider.getRefreshToken() ?: ""
+                    if (oldRefreshToken.isEmpty()) return@refreshTokens null
+
+                    try {
+                        // 🛡️ Guard against infinite refresh loops: If the refresh call itself returns 401,
+                        // it means the refresh token is absolutely invalid.
+                        val refreshUrl = environment.baseUrl.trimEnd('/') + "/" + environment.refreshTokenPath.trimStart('/')
+                        val response = tokenClient.post(refreshUrl) {
+                            setBody(RefreshTokenRequest(refreshToken = oldRefreshToken))
+                            contentType(ContentType.Application.Json)
+                        }
+
+                        val status = response.status.value
+
+                        // 1. Refresh Token expired or revoked (401/403) -> Fatal, force logout
+                        if (status == 401 || status == 403) {
+                            AppLogger.e("NetworkClient", "Refresh token invalid ($status) — forcing logout")
+                            val shouldLogout = logoutMutex.withLock {
+                                if (isLoggingOut) false
+                                else { isLoggingOut = true; true }
+                            }
+                            if (shouldLogout) {
+                                tokenProvider.clearTokens()
+                                tokenProvider.notifyUnauthenticated()
+                            } else {
+                                AppLogger.w("NetworkClient", "Logout already in progress — skipping duplicate call")
+                            }
+                            return@refreshTokens null
+                        }
+
+                        // 2. Client error (400) -> Likely a logic error or mismatch, force logout
+                        if (status == 400) {
+                            AppLogger.e("NetworkClient", "Refresh failed with 400 — session compromised")
+                            val shouldLogout = logoutMutex.withLock {
+                                if (isLoggingOut) false
+                                else { isLoggingOut = true; true }
+                            }
+                            if (shouldLogout) {
+                                tokenProvider.clearTokens()
+                                tokenProvider.notifyUnauthenticated()
+                            }
+                            return@refreshTokens null
+                        }
+
+                        // 3. Transient server/network error — session is still valid.
+                        // Throwing here (instead of returning null) lets safeApiCallInternal
+                        // normalize it as a network error, so the UI shows "retry" rather than
+                        // kicking the user back to the login screen unjustly.
+                        if (status >= 500 || status == 408 || status == 429) {
+                            AppLogger.w("NetworkClient", "Transient error during refresh ($status) — preserving session, aborting request")
+                            throw TokenRefreshTransientException(status)
+                        }
+
+                        val tokenBody = response.body<RefreshTokenResponse>()
+                        tokenProvider.updateAccessToken(tokenBody.accessToken)
+                        logoutMutex.withLock { isLoggingOut = false } // reset guard on success
+                        BearerTokens(tokenBody.accessToken, oldRefreshToken)
+                    } catch (e: Exception) {
+                        AppLogger.e("NetworkClient", "Token refresh failed with exception", e)
+                        null
+                    }
+                }
+
+                sendWithoutRequest { request ->
+                    // Use AuthConfig to determine if the path is public
+                    val path = request.url.build().encodedPath
+                    !authConfig.isPublicPath(path)
+                }
+            }
+        }
+    }
+}

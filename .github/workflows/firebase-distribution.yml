@@ -1,0 +1,96 @@
+name: Firebase App Distribution
+
+# Triggers on every merge to main — distributes a fresh debug APK to the internal-qa group
+# so QA and stakeholders always have the latest build without involving developers.
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  distribute:
+    name: Build & Distribute to Firebase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history needed for accurate git log release notes.
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # ── Secrets injection ──────────────────────────────────────────────────
+      # Service Account JSON is stored as a base64-encoded GitHub Secret to avoid
+      # JSON special-character escaping issues. Decode it to a temp file and point
+      # GOOGLE_APPLICATION_CREDENTIALS at it — the App Distribution Gradle plugin
+      # picks this up automatically (no serviceCredentialsFile needed in Gradle).
+      - name: Inject Firebase Service Account
+        run: |
+          echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/firebase-auth.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-auth.json" >> "$GITHUB_ENV"
+
+      # Inject google-services.json (required for Firebase SDK initialization at build time)
+      - name: Inject google-services.json
+        run: |
+          echo "${{ secrets.GOOGLE_SERVICES_BASE64 }}" | base64 --decode > composeApp/google-services.json
+
+      # ── Release notes ──────────────────────────────────────────────────────
+      # Generates a human-readable changelog from commits since the last tag.
+      # Falls back to the last 10 commits if no tags exist yet.
+      - name: Generate Release Notes
+        run: |
+          LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          if [ -n "$LAST_TAG" ]; then
+            git log "${LAST_TAG}..HEAD" --oneline --no-merges > changelog.txt
+          else
+            git log -10 --oneline --no-merges > changelog.txt
+          fi
+          echo "--- Release Notes ---"
+          cat changelog.txt
+
+      # ── Build & Distribute ─────────────────────────────────────────────────
+      - name: Assemble & Upload Debug APK
+        env:
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+        run: ./gradlew :composeApp:assembleDebug appDistributionUploadDebug
+
+      # ── APK size gate ──────────────────────────────────────────────────────
+      # Alerts when the debug APK grows beyond the threshold — catches accidental
+      # large asset additions before they reach the release build.
+      - name: APK Size Check (warn at 50 MB)
+        run: |
+          APK=$(find composeApp/build/outputs/apk/debug -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then echo "APK not found — skipping size check"; exit 0; fi
+          SIZE_KB=$(du -k "$APK" | cut -f1)
+          SIZE_MB=$((SIZE_KB / 1024))
+          echo "Debug APK: ${SIZE_MB} MB (${SIZE_KB} KB)"
+          if [ "$SIZE_KB" -gt 51200 ]; then
+            echo "⚠️  APK exceeds 50 MB — check for uncompressed assets or debug libraries"
+          else
+            echo "✅ APK size within expected range"
+          fi
+
+      # ── Upload APK as artifact ─────────────────────────────────────────────
+      - name: Upload APK Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk-${{ github.sha }}
+          path: composeApp/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      # ── Cleanup ────────────────────────────────────────────────────────────
+      # Remove the service account JSON from the runner's temp directory — it is
+      # ephemeral anyway but explicit cleanup is good hygiene.
+      - name: Remove Service Account Key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-auth.json"

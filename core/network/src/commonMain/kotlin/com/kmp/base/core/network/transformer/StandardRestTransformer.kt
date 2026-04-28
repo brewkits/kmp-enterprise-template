@@ -1,0 +1,69 @@
+package com.kmp.base.core.network.transformer
+
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.util.reflect.TypeInfo
+import com.kmp.base.core.network.DataPayloadMissingException
+import com.kmp.base.core.network.model.ApiResponse
+import com.kmp.base.core.network.NetworkResult
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
+
+/**
+ * Standard REST API transformer for ApiResponse<T> format.
+ */
+class StandardRestTransformer(private val json: Json = Json { ignoreUnknownKeys = true }) : ResponseTransformer {
+    override suspend fun <T> transform(
+        response: HttpResponse,
+        typeInfo: TypeInfo
+    ): NetworkResult<T> {
+        return try {
+            val bodyText = response.bodyAsText()
+
+            @Suppress("UNCHECKED_CAST")
+            val apiResponse = try {
+                val serializer = json.serializersModule.serializer(typeInfo.kotlinType!!)
+                json.decodeFromString(serializer, bodyText) as ApiResponse<T>
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                // If it fails to parse as ApiResponse, try to read it directly or throw
+                throw e
+            }
+
+            if (apiResponse.error != null) {
+                NetworkResult.Error(
+                    code = response.status.value,
+                    exception = null,
+                    apiError = apiResponse.error
+                )
+            } else if (apiResponse.data == null &&
+                typeInfo.kotlinType?.classifier != Unit::class &&
+                typeInfo.kotlinType?.classifier != Nothing::class
+            ) {
+                // Server returned 2xx with no data and no error — contract violation.
+                // Exception: Unit/Nothing callers (e.g. DELETE, fire-and-forget) legitimately
+                // receive null data; do not treat that as an error.
+                NetworkResult.Error(
+                    code = response.status.value,
+                    exception = DataPayloadMissingException(response.status.value),
+                    apiError = null
+                )
+            } else {
+                NetworkResult.Success(apiResponse.data)
+            }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            NetworkResult.Error(
+                code = response.status.value,
+                exception = e,
+                apiError = null
+            )
+        }
+    }
+
+    override fun canHandle(response: HttpResponse): Boolean {
+        return response.contentType()?.match(ContentType.Application.Json) == true
+    }
+}

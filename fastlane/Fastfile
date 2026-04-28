@@ -1,0 +1,41 @@
+default_platform(:ios)
+
+platform :ios do
+  desc "Push a new beta build to TestFlight"
+  lane :beta do
+    # Increment build number (optional, requires project setup)
+    # increment_build_number(xcodeproj: "iosApp/iosApp.xcodeproj")
+    
+    build_app(
+      workspace: "iosApp/iosApp.xcworkspace", 
+      scheme: "iosApp",
+      export_method: "app-store"
+    )
+    
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true
+    )
+  end
+end
+
+platform :android do
+  desc "Submit a new Beta Build to Play Store"
+  lane :beta do
+    # Increment version code automatically
+    gradle(task: "clean bundleRelease")
+    
+    upload_to_play_store(
+      track: "internal",
+      aab: "composeApp/build/outputs/bundle/release/composeApp-release.aab"
+    )
+  end
+
+  desc "Submit to Firebase App Distribution"
+  lane :distribute do
+    gradle(task: "clean assembleRelease")
+    firebase_app_distribution(
+      app: ENV["FIREBASE_APP_ID"],
+      groups: "testers"
+    )
+  end
+end

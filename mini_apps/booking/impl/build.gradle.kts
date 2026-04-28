@@ -1,0 +1,24 @@
+plugins {
+    id("kmp.multiplatform.library")
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+android {
+    namespace = "com.kmp.base.mini_app.booking.impl"
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":mini_apps:booking:api"))
+            implementation(project(":core:miniapp-api"))
+            implementation(project(":core:ui"))
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+        }
+    }
+}

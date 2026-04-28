@@ -1,0 +1,29 @@
+<resources>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="bottom_item_market">Market</string>
+    <string name="bottom_item_portfolio">Portfolio</string>
+
+    <string name="bottom_item_application">Applications</string>
+    <string name="bottom_item_setting">Settings</string>
+    <string name="please_input_valid_email">Please input valid email</string>
+    <string name="required_password">Password is required</string>
+
+    <!-- Login screen -->
+    <string name="login_app_name">BrewKits</string>
+    <string name="login_app_tagline">Brewing Financial Success</string>
+    <string name="login_field_email">Email Address</string>
+    <string name="login_field_password">Password</string>
+    <string name="login_button_submit">Enter Dashboard</string>
+    <string name="login_biometric_title">Biometric Login</string>
+    <string name="login_biometric_subtitle">Log in using your biometric credential</string>
+    <string name="login_biometric_success">Biometric authentication successful</string>
+    <string name="login_rate_limit">Too many login attempts. Please wait %1$ds.</string>
+
+    <string name="market_header_title">Market Terminal</string>
+    <string name="market_asset_pair">Asset / Pair</string>
+    <string name="market_price_change">Price / 24h Change</string>
+    <string name="portfolio_header_title">My Portfolio</string>
+    <string name="portfolio_total_balance">Total Balance</string>
+    <string name="portfolio_available_cash">Available Cash</string>
+</resources>

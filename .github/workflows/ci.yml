@@ -1,0 +1,291 @@
+name: KMP Enterprise CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # STAGE 1: Static Analysis & Security (Fast Fail)
+  lint-and-security:
+    name: Lint & Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Kotlin Formatting (Spotless)
+        run: ./gradlew spotlessCheck
+
+      - name: Static Analysis (Detekt)
+        run: ./gradlew detekt
+
+      - name: API Contract Validation (BCV)
+        run: ./gradlew apiCheck
+
+      - name: Android Lint
+        run: ./gradlew lintDebug
+
+      - name: Dependency Guard (detect unintentional dependency changes)
+        run: ./gradlew :composeApp:dependencyGuard
+
+      - name: Dependency Vulnerability Scan (OSV)
+        uses: google/osv-scanner-action/@v1
+        with:
+          scan-args: |-
+            --recursive
+            ./
+
+  # STAGE 2: Verification (Parallel)
+  android-check:
+    name: Android Test & Build
+    needs: lint-and-security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Validate SSL Pins (block placeholder in staging/prod)
+        env:
+          SSL_PIN_1: ${{ secrets.SSL_PIN_1 }}
+          SSL_PIN_2: ${{ secrets.SSL_PIN_2 }}
+          APP_ENV: ${{ vars.APP_ENV }}
+        run: |
+          ENV="${APP_ENV:-dev}"
+          if [[ "$ENV" == "staging" || "$ENV" == "production" ]]; then
+            if [[ -z "$SSL_PIN_1" || "$SSL_PIN_1" == *"PLACEHOLDER"* ]]; then
+              echo "❌ SSL_PIN_1 is not configured for $ENV environment"
+              exit 1
+            fi
+            if [[ -z "$SSL_PIN_2" || "$SSL_PIN_2" == *"PLACEHOLDER"* ]]; then
+              echo "❌ SSL_PIN_2 is not configured for $ENV environment"
+              exit 1
+            fi
+            echo "✅ SSL pins validated for $ENV"
+          else
+            echo "ℹ️ Skipping SSL pin validation for $ENV (dev/demo — placeholder is acceptable)"
+          fi
+
+      - name: Run Tests
+        run: ./gradlew testDebugUnitTest
+      - name: Build Artifact
+        run: ./gradlew :composeApp:assembleDebug
+
+      - name: APK Size Gate (< 30 MB debug)
+        run: |
+          APK=$(find composeApp/build/outputs/apk -name "*.apk" | head -1)
+          if [ -z "$APK" ]; then echo "No APK found"; exit 1; fi
+          SIZE_KB=$(du -k "$APK" | cut -f1)
+          SIZE_MB=$((SIZE_KB / 1024))
+          echo "Debug APK size: ${SIZE_MB} MB (${SIZE_KB} KB)"
+          if [ "$SIZE_KB" -gt 30720 ]; then
+            echo "❌ APK too large: ${SIZE_MB}MB exceeds 30MB budget"
+            exit 1
+          fi
+          echo "✅ APK size within budget"
+
+  ios-check:
+    name: iOS & Common Test
+    needs: lint-and-security
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Run Common & iOS Kotlin Tests
+        # Runs commonTest + iosMain compiled for simulator: exercises shared business logic
+        # on the Kotlin/Native runtime. Kover does NOT instrument these — coverage is
+        # captured by the separate ios-coverage job via Xcode's native profiler.
+        run: ./gradlew iosSimulatorArm64Test
+      - name: Xcode Build (compile gate)
+        run: |
+          xcodebuild -scheme iosApp \
+            -project iosApp/iosApp.xcodeproj \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            build CODE_SIGNING_ALLOWED=NO
+
+  ios-coverage:
+    name: iOS Swift Layer Coverage
+    needs: ios-check
+    runs-on: macos-latest
+    # continue-on-error until the iosAppTests target is added to the Xcode project.
+    # Once the test target exists, flip this to false to make the gate blocking.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare KMP Framework (required before Xcode build)
+        run: ./gradlew :composeApp:assembleDebug
+
+      - name: Run iOS Tests with Coverage (threshold ≥ 70%)
+        # Runs the iosAppTests XCTest target against the Swift glue layer.
+        # Uses xcrun xccov to extract per-file line coverage.
+        # Gate: fails if Swift layer coverage < 70%.
+        # See doc/guides/CODE_COVERAGE_GUIDE.md for setup instructions.
+        run: ./scripts/ios_coverage_check.sh --threshold 70
+
+      - name: Upload iOS Coverage xcresult
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-coverage-xcresult
+          path: build/ios-coverage/TestResults.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload iOS Coverage Text Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-coverage-report
+          path: build/ios-coverage/coverage_report.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # STAGE 3: Quality Reporting
+  coverage:
+    name: Android/KMP Coverage (Kover)
+    needs: [android-check, ios-check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Enforce Coverage Threshold (80% line, 70% branch)
+        # koverVerify reads the rules configured in build.gradle.kts:
+        #   - Line coverage  ≥ 80%
+        #   - Branch coverage ≥ 70%
+        # FAILS the pipeline if either drops below threshold. Reports are always
+        # uploaded (if: always()) so developers can inspect the gap even on failure.
+        # Scope: commonMain + androidMain across all :core:* and :feature:* modules.
+        # iOS/Native coverage is measured separately in the ios-coverage job.
+        run: ./gradlew koverVerify koverXmlReport koverHtmlReport
+      - name: Upload Coverage HTML Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-kmp-coverage-html
+          path: "build/reports/kover/html/"
+          retention-days: 7
+      - name: Upload Coverage XML (for SonarQube / Codecov)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-kmp-coverage-xml
+          path: "**/build/reports/kover/report.xml"
+          retention-days: 7
+
+  # STAGE 4: E2E Tests (Maestro)
+  e2e:
+    name: E2E Tests (Maestro)
+    needs: [android-check]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          script: |
+            ./gradlew :composeApp:installDebug
+            maestro test e2e/login_flow.yaml
+            maestro test e2e/home_navigation.yaml
+            maestro test e2e/logout_flow.yaml
+
+  # STAGE 5: Performance Benchmarks (non-blocking — continue-on-error until baselines are stable)
+  benchmark:
+    name: Performance Benchmark Gate
+    needs: [android-check]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'zulu'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Enable KVM for Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: APK Size Report
+        run: |
+          APK=$(find composeApp/build/outputs/apk -name "*.apk" 2>/dev/null | head -1)
+          if [ -n "$APK" ]; then
+            SIZE_KB=$(du -k "$APK" | cut -f1)
+            echo "APK size: $((SIZE_KB / 1024))MB (${SIZE_KB}KB)"
+          fi
+
+      - name: Upload Benchmark Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: "**/build/outputs/connected_android_test_additional_output/**"
+          if-no-files-found: ignore

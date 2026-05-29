@@ -4,3 +4,9 @@ custom_rules:
     regex: "(?<!//)\\.subscribe\\([^)]*\\)(?!\\s*\\.stored\\(in:)"
     message: "Always chain .stored(in: viewModel) after .subscribe() to prevent KMP memory leaks."
     severity: error
+
+  ban_unsafe_kmp_subscribe:
+    name: "Unsafe KMP Subscribe"
+    regex: "(?<!//)\\.subscribe\\(\\s*onEach"
+    message: "Tuyệt đối không dùng .subscribe(onEach:). Bắt buộc sử dụng self.kmp.subscribe(flow) { this, item in ... } để triệt tiêu hoàn toàn rủi ro Human Error."
+    severity: error

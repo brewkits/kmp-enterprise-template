@@ -69,4 +69,7 @@ sealed interface NavRoute {
 
     @Serializable
     data object DebugFeatures : NavRoute
+
+    @Serializable
+    data object SynergyDemo : NavRoute
 }

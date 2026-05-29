@@ -110,7 +110,7 @@ val androidModule = module {
     // Background Scheduler
     /* Temporarily disabled: unresolved reference on Android target
     single<BackgroundTaskScheduler> {
-        KmpWorkManager.getScheduler()
+        dev.brewkits.kmpworkmanager.KmpWorkManager.getScheduler()
     }
      */
 }

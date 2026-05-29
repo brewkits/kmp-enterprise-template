@@ -33,6 +33,7 @@ kotlin {
             implementation(project(":feature:portfolio:impl"))
             implementation(project(":feature:auth-otp:impl"))
             implementation(project(":feature:onboarding:impl"))
+            implementation(project(":feature:synergy-demo:impl"))
 
             // 🚀 MINI-APP ECOSYSTEM
             implementation(project(":core:miniapp-api"))

@@ -1,9 +1,7 @@
 package com.kmp.base.feature.login.presentation
 
 import com.kmp.base.core.common.mvi.BaseMviViewModel
-import com.kmp.base.feature.login.data.model.LoginRequest
-import com.kmp.base.feature.login.data.repository.LoginRepository
-import com.kmp.base.core.common.util.ValidateUtil
+import com.kmp.base.feature.login.domain.usecase.LoginUseCase
 import com.kmp.base.core.common.util.onSuccess
 import com.kmp.base.core.common.util.onError
 import com.kmp.base.core.common.util.Secret
@@ -39,7 +37,7 @@ sealed class LoginSideEffect {
 }
 
 class LoginViewModel(
-    private val loginRepository: LoginRepository,
+    private val loginUseCase: LoginUseCase,
     private val biometricAuthManager: BiometricAuthManager,
     private val navigator: Navigator,
     private val sessionManager: SessionManager,
@@ -102,29 +100,23 @@ class LoginViewModel(
             val currentPassword = state.password.trim()
 
             // 🛡️ SECURITY HARDENING: Wipe raw password from state IMMEDIATELY
-            // and normalize email before any validation or early returns.
             reduce { copy(email = currentEmail, password = "", isLoading = true) }
 
             val secretPassword = Secret.fromString(currentPassword)
 
-            var emailErr: ApiError? = null
             var passwordErr: ApiError? = null
-
-            if (currentEmail.isBlank() || !ValidateUtil.isValidEmail(currentEmail)) {
-                emailErr = ApiError(messageKey = ERROR_INVALID_EMAIL)
-            }
             if (currentPassword.isBlank()) {
                 passwordErr = ApiError(messageKey = ERROR_REQUIRED_PASSWORD)
             }
 
-            if (emailErr != null || passwordErr != null) {
+            if (passwordErr != null) {
                 secretPassword.wipe()
-                reduce { copy(emailError = emailErr, passwordError = passwordErr, isLoading = false) }
+                reduce { copy(passwordError = passwordErr, isLoading = false) }
                 return@execute
             }
 
             launchEffect {
-                loginRepository.login(LoginRequest(currentEmail, secretPassword)).collect { result ->
+                loginUseCase(currentEmail, secretPassword).collect { result ->
                     secretPassword.wipe()
 
                     execute {
@@ -136,8 +128,12 @@ class LoginViewModel(
                             postSideEffect(LoginSideEffect.LoginSuccess)
                             reduce { copy(isLoading = false) }
                         }.onError {
-                            dispatch(UiAction.ShowError(it))
-                            reduce { copy(isLoading = false) }
+                            if (it.messageKey == ERROR_INVALID_EMAIL) {
+                                reduce { copy(emailError = it, isLoading = false) }
+                            } else {
+                                dispatch(UiAction.ShowError(it))
+                                reduce { copy(isLoading = false) }
+                            }
                         }
                     }
                 }
@@ -152,3 +148,4 @@ class LoginViewModel(
         const val MSG_BIOMETRIC_SUCCESS = "login.biometric_success"
     }
 }
+

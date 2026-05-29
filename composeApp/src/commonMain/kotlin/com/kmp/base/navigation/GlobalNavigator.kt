@@ -6,6 +6,8 @@ import com.kmp.base.core.navigation.NavigationCommand
 import com.kmp.base.core.navigation.Navigator
 import kotlinx.coroutines.flow.Flow
 
+import com.kmp.base.core.common.analytics.AnalyticsTracker
+
 /**
  * Singleton implementation of [Navigator] and [NavigationBus] using [Relay] (KRelay).
  *
@@ -21,13 +23,17 @@ import kotlinx.coroutines.flow.Flow
  *   single<Navigator> { instance }
  *   single<NavigationBus> { instance }
  */
-class GlobalNavigator : Navigator, NavigationBus {
+class GlobalNavigator(
+    private val analyticsTracker: AnalyticsTracker
+) : Navigator, NavigationBus {
     // KRelay: thread-safe MutableSharedFlow wrapper, buffer 64, multi-cast capable.
     private val _relay = Relay<NavigationCommand>()
 
     override val commands: Flow<NavigationCommand> = _relay.events
 
     override fun navigateTo(route: Any) {
+        val screenName = route::class.simpleName ?: route.toString()
+        analyticsTracker.logEvent("screen_view", mapOf("screen_name" to screenName))
         _relay.dispatch(NavigationCommand.Push(route))
     }
 

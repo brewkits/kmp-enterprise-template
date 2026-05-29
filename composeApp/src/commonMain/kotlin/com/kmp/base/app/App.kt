@@ -37,6 +37,7 @@ import com.kmp.base.core.navigation.NavRoute
 import com.kmp.base.core.navigation.Navigator
 import com.kmp.base.core.ui.theme.AppTheme
 import com.kmp.base.feature.login.api.LoginFeatureApi
+import com.kmp.base.feature.synergydemo.api.SynergyDemoFeatureApi
 import com.kmp.base.feature.settings.data.model.AppTheme as SettingsAppTheme
 import com.kmp.base.navigation.NavigationEventHandler
 import com.kmp.base.platform.LocalAppLocale
@@ -52,6 +53,7 @@ import com.kmp.base.core.miniapp.runtime.MiniAppManager
 fun App(
     viewModel: AppViewModel = koinViewModel(),
     loginFeature: LoginFeatureApi = koinInject(),
+    synergyDemoFeature: SynergyDemoFeatureApi = koinInject(),
     miniAppManager: MiniAppManager = koinInject()
 ) {
     val navController = rememberNavController()
@@ -97,6 +99,7 @@ fun App(
                         onDismissError = { globalError = null },
                         onUnlock = { viewModel.unlockApp() },
                         loginFeature = loginFeature,
+                        synergyDemoFeature = synergyDemoFeature,
                         navigator = navigator
                     )
                     AppContent(contentState)
@@ -168,6 +171,7 @@ private data class AppContentState(
     val onDismissError: () -> Unit,
     val onUnlock: () -> Unit,
     val loginFeature: LoginFeatureApi,
+    val synergyDemoFeature: SynergyDemoFeatureApi,
     val navigator: Navigator
 )
 
@@ -192,6 +196,9 @@ private fun AppContent(state: AppContentState) {
             composable<NavRoute.Home> { HomePage() }
             composable<NavRoute.DebugFeatures> {
                 DebugFeatureDashboard(onBack = { state.navController.popBackStack() })
+            }
+            composable<NavRoute.SynergyDemo> {
+                state.synergyDemoFeature.SynergyScreen()
             }
         }
 

@@ -82,11 +82,10 @@ actual fun createHttpClient(
                                         }
                                     }
 
-                                    // 🛡️ SECURITY & PERF FIX: Do not launch a detached coroutine!
-                                    // Darwin's URLSession delegate queue expects a timely response.
-                                    // Launching on Dispatchers.Default risks the connection timing out if the thread pool is busy.
-                                    // Instead, block the current delegate queue thread using runBlocking to guarantee a synchronous response.
-                                    kotlinx.coroutines.runBlocking {
+                                    // 🛡️ SECURITY FIX: Launch in Default dispatcher.
+                                    // runBlocking on Main thread will crash Kotlin/Native (IllegalStateException).
+                                    // The URLSession completionHandler can be safely called asynchronously.
+                                    CoroutineScope(Dispatchers.Default).launch {
                                         try {
                                             // Research Implementation: Using cryptography provider for SHA-256
                                             val hasher = dev.whyoleg.cryptography.CryptographyProvider.Default.get(
@@ -101,7 +100,7 @@ actual fun createHttpClient(
                                                 completionHandler(0, credential)
                                             } else {
                                                 platform.Foundation.NSLog(
-                                                    "SSL Pinning: Pin mismatch for host $serverHost. Expected one of $expectedPins, got $pinString"
+                                                    "SSL Pinning: Pin mismatch for host $serverHost. Expected one of ${expectedPins}, got $pinString"
                                                 )
                                                 completionHandler(2, null)
                                             }

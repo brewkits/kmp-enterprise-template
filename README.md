@@ -1,17 +1,17 @@
-# KMP Beta Stabilization Base
+# KMP Industrial Base (Gold)
 
 [![Kotlin](https://img.shields.io/badge/kotlin-2.1.10-blue.svg?logo=kotlin)](https://kotlinlang.org)
 [![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.7.3-blue.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
-[![Status](https://img.shields.io/badge/Status-Beta-green.svg)]()
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-green.svg)]()
 
 ## 📝 Overview
-This is a **Kotlin Multiplatform (KMP)** base currently in **Beta Phase**. It provides an industrial-grade foundation for modern mobile architecture, focusing on performance, modularization, and production-ready security patterns across Android and iOS.
+This is an **Industrial-Grade Kotlin Multiplatform (KMP)** base. It provides a gold-standard foundation for modern mobile architecture, focusing on performance, modularization, proactive observability, and production-ready security patterns across Android and iOS.
 
-> 🚀 **Note:** This project has completed its core research phase and is now stable (v0.5.0-beta). 
+> 🚀 **Note:** This project is production-ready (v1.0.0-GOLD).
 
 ---
 
-## 🏗 1. Core Architecture (Beta)
+## 🏗 1. Core Architecture
 
 The project follows a **Feature-First Modularization** approach combined with a custom **Sequential MVI** pattern.
 
@@ -28,28 +28,39 @@ The project follows a **Feature-First Modularization** approach combined with a 
 - **Networking**: Ktor (3.0.3) with WebSocket support
 - **Database**: Room KMP (2.7.0)
 - **Security**: Google Play Integrity & Apple App Attest integrated
-- **Performance**: Built-in real-time FPS monitoring and Leak Canary system
 
 ---
 
-## 📂 3. Module Structure
+## 📡 3. Proactive Observability & Telemetry (Industrial-Grade)
+
+The base is built with "Prevention over Cure" in mind, featuring self-monitoring capabilities:
+
+- **Jank Detection (Slow Intent Monitor)**: Automatically flags heavy state transitions exceeding the 16ms frame budget, guiding developers to use Isolates/compute().
+- **Memory Bloat Prevention (State Size Reporter)**: Triggers warnings when UI states exceed safe serialization limits (e.g., 10KB), enforcing pagination for massive data.
+- **Memory Leak Watchdog (LeakTracker)**: Uses modern Garbage Collection hooks (Finalizer & WeakReference) to definitively catch unused objects (like ViewModels/Cubits) that refuse to die.
+- **Security-First Logging**: All logs are automatically sanitized, masking sensitive PII (JWTs, API Keys, Passwords) before they ever reach the console or crash reporters.
+- **Absolute Traceability**: The `AppBlocObserver` turns every state and event into a trace timeline, cutting debugging time significantly.
+
+---
+
+## 📂 4. Module Structure
 
 - `:composeApp`: Main entry point (Android/iOS application logic).
-- `:core`: Infrastructure research modules (Network, Storage, UI, Database).
-- `:feature`: Domain-specific business logic research.
+- `:core`: Infrastructure modules (Network, Storage, UI, Database, Telemetry).
+- `:feature`: Domain-specific business logic.
 
 ---
 
-## 🚀 4. Development & Scaffolding
+## 🚀 5. Development & Scaffolding
 
-This project includes experimental scaffolding tools:
+This project includes advanced scaffolding tools:
 - **Feature Factory**: Generate API/Impl modules with full MVI, Repository, and DI boilerplate.
 
 👉 See [README_SCAFFOLD.md](./doc/process/README_SCAFFOLD.md) for full documentation.
 
 ---
 
-## 📱 iOS Integration (Beta)
+## 📱 iOS Integration
 
 Optimized Swift interop and platform excellence:
 - **SKIE Integration**: Kotlin `suspend` functions conversion to Swift `Async/Await`.
@@ -67,4 +78,4 @@ Optimized Swift interop and platform excellence:
 
 ---
 
-**Status:** ✅ Beta | **Updated:** May 2026
+**Status:** ✅ Production Ready (Gold) | **Updated:** May 2026

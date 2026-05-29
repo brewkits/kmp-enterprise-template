@@ -8,6 +8,8 @@ import com.kmp.base.core.network.AuthConfig
 import com.kmp.base.core.network.Environment
 import com.kmp.base.core.network.NetworkClient
 import com.kmp.base.core.network.TokenProvider
+import com.kmp.base.feature.login.domain.usecase.LoginUseCase
+import com.kmp.base.core.storage.LocalStorage
 import com.kmp.base.feature.login.data.model.LoginRequest
 import com.kmp.base.feature.login.data.model.LoginResponse
 import com.kmp.base.feature.login.data.repository.LoginRepository
@@ -44,7 +46,7 @@ import kotlin.test.assertTrue
  * Cross-module integration tests for the authentication flow.
  *
  * These tests exercise the full pipeline:
- *   LoginViewModel → LoginRepository → NetworkClient → TokenProvider → SessionManager → Navigator
+ *   LoginViewModel → LoginUseCase → LoginRepository → NetworkClient → TokenProvider → SessionManager → Navigator
  *
  * Using Ktor's MockEngine so no real network is needed.
  */
@@ -53,6 +55,20 @@ import kotlin.test.assertTrue
 class AuthFlowIntegrationTest {
     private val testDispatcher = StandardTestDispatcher()
     private val json = Json { ignoreUnknownKeys = true }
+
+    private class FakeLocalStorage : LocalStorage {
+        override suspend fun saveString(key: String, value: String) { /* no-op */ }
+        override suspend fun getString(key: String): String? = null
+        override suspend fun saveInt(key: String, value: Int) { /* no-op */ }
+        override suspend fun getInt(key: String): Int? = null
+        override suspend fun saveBoolean(key: String, value: Boolean) { /* no-op */ }
+        override suspend fun getBoolean(key: String): Boolean? = null
+        override suspend fun saveLong(key: String, value: Long) { /* no-op */ }
+        override suspend fun getLong(key: String): Long? = null
+        override suspend fun remove(key: String) { /* no-op */ }
+        override suspend fun clear() { /* no-op */ }
+        override suspend fun exists(key: String): Boolean = false
+    }
 
     private class FakeTokenProvider : TokenProvider {
         var accessToken: String? = null
@@ -145,16 +161,16 @@ class AuthFlowIntegrationTest {
             val tokenProvider = FakeTokenProvider()
             val sessionManager = FakeSessionManager()
             val navigator = FakeNavigator()
+            val localStorage = FakeLocalStorage()
 
             val repo = object : LoginRepository {
                 override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> {
-                    tokenProvider.updateAccessToken("access-123")
-                    tokenProvider.updateRefreshToken("refresh-456")
                     return flowOf(DataResult.Success(LoginResponse("user-1", "access-123", "refresh-456")))
                 }
             }
 
-            val viewModel = LoginViewModel(repo, FakeBiometric(), navigator, sessionManager, testDispatcher)
+            val useCase = LoginUseCase(repo, tokenProvider, localStorage)
+            val viewModel = LoginViewModel(useCase, FakeBiometric(), navigator, sessionManager, testDispatcher)
             viewModel.onEmailChanged("user@example.com")
             viewModel.onPasswordChanged("ValidPass1!")
             viewModel.login()
@@ -171,8 +187,10 @@ class AuthFlowIntegrationTest {
     @Test
     fun `login failure - session stays inactive`() =
         runTest {
+            val tokenProvider = FakeTokenProvider()
             val sessionManager = FakeSessionManager()
             val navigator = FakeNavigator()
+            val localStorage = FakeLocalStorage()
 
             val repo = object : LoginRepository {
                 override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> =
@@ -187,7 +205,8 @@ class AuthFlowIntegrationTest {
                     )
             }
 
-            val viewModel = LoginViewModel(repo, FakeBiometric(), navigator, sessionManager, testDispatcher)
+            val useCase = LoginUseCase(repo, tokenProvider, localStorage)
+            val viewModel = LoginViewModel(useCase, FakeBiometric(), navigator, sessionManager, testDispatcher)
             viewModel.onEmailChanged("user@example.com")
             viewModel.onPasswordChanged("WrongPass!")
             viewModel.login()
@@ -202,8 +221,10 @@ class AuthFlowIntegrationTest {
     @Test
     fun `rate limiter blocks after 5 attempts`() =
         runTest {
+            val tokenProvider = FakeTokenProvider()
             val sessionManager = FakeSessionManager()
             val navigator = FakeNavigator()
+            val localStorage = FakeLocalStorage()
             var loginCallCount = 0
 
             val repo = object : LoginRepository {
@@ -221,9 +242,10 @@ class AuthFlowIntegrationTest {
                 }
             }
 
+            val useCase = LoginUseCase(repo, tokenProvider, localStorage)
             val rateLimiter = ClientSideRateLimiter("login-test", maxAttempts = 5, windowMs = 300_000L)
             val viewModel = LoginViewModel(
-                repo,
+                useCase,
                 FakeBiometric(),
                 navigator,
                 sessionManager,

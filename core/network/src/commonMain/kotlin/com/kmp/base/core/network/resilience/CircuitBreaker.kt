@@ -1,5 +1,7 @@
 package com.kmp.base.core.network.resilience
 
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.RedirectResponseException
 import com.kmp.base.core.logger.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +31,9 @@ class CircuitBreaker(
     private val failureThreshold: Int = 5,
     private val resetTimeoutMs: Long = 60_000L,
     private val clock: Clock = Clock.System,
+    private val failurePredicate: (Exception) -> Boolean = { 
+        it !is ClientRequestException && it !is RedirectResponseException 
+    }
 ) {
     enum class State { CLOSED, OPEN, HALF_OPEN }
 
@@ -85,7 +90,9 @@ class CircuitBreaker(
             mutex.withLock { probeInFlight = false }
             throw e
         } catch (e: Exception) {
-            if (e !is CircuitOpenException) onFailure()
+            if (e !is CircuitOpenException && failurePredicate(e)) {
+                onFailure()
+            }
             throw e
         }
     }

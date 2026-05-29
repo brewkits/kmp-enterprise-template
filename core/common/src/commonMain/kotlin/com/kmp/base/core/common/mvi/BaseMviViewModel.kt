@@ -28,6 +28,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.KSerializer
 import kotlinx.datetime.Clock
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * Enhanced MVI implementation with Performance Monitoring and Fault Isolation.
@@ -131,6 +132,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     override val state: StateFlow<STATE> = _state.asStateFlow()
 
     init {
+        GlobalMviObserver.onViewModelCreated(this::class.simpleName ?: "UnknownViewModel")
         // 🛡️ Automatic State Persistence:
         // Triggered on every state change. [saveState] handles debouncing and background serialization.
         viewModelScope.launch(backgroundDispatcher) {
@@ -277,6 +279,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     ) {
         viewModelScope.launch(AppCoroutineExceptionHandler.handler) {
             _intentChannel.send {
+                val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
+                GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
                 try {
                     if (timeoutMs != null) {
                         kotlinx.coroutines.withTimeout(timeoutMs) {
@@ -289,11 +293,10 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     if (e is kotlinx.coroutines.CancellationException) {
                         AppLogger.w("MVI_INTENT", "Intent cancelled: ${e.message}")
                         onCancel?.invoke(e)
-                        // ⚠️ MUST re-throw — CancellationException is Kotlin Structured Concurrency's
-                        // cleanup signal. Swallowing it prevents the coroutine from being cancelled
-                        // properly when the ViewModel is cleared, causing resource/memory leaks.
+                        // ⚠️ MUST re-throw
                         throw e
                     }
+                    GlobalMviObserver.onError(vmName, e)
                     AppLogger.e("MVI_INTENT", "Intent failed: ${e.message}", e)
                     onCancel?.invoke(e)
                 }
@@ -303,6 +306,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
     override fun onCleared() {
         super.onCleared()
+        GlobalMviObserver.onViewModelCleared(this::class.simpleName ?: "UnknownViewModel")
         _intentChannel.close()
         saveStateJob?.cancel()
         // Cancel all tracked subscriptions from iOS (NativeCancellable handles)

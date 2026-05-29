@@ -112,7 +112,7 @@ class NetworkClient(
     private val tokenProvider: TokenProvider,
     private val authConfig: AuthConfig,
     private val json: Json,
-    engine: HttpClientEngine? = null,
+    private val engine: HttpClientEngine? = null,
     /**
      * Optional connectivity check. When provided, every request is pre-checked
      * for network availability and throws [NoConnectivityException] immediately
@@ -134,6 +134,44 @@ class NetworkClient(
     private val logoutMutex = Mutex()
     private var isLoggingOut = false
     fun getEnvironment() = environment
+
+    // 🚀 LRU Cache for custom Ktor clients (S3, CDN, 3rd party APIs)
+    // Avoids instantiating hundreds of clients when contacting many external hosts.
+    // Keeps a maximum of 10 instances in memory.
+    private val customClientCache = LinkedHashMap<String, io.ktor.client.HttpClient>()
+    private val cacheMutex = Mutex()
+
+    suspend fun getCustomClient(customBaseUrl: String): io.ktor.client.HttpClient {
+        return cacheMutex.withLock {
+            val existing = customClientCache[customBaseUrl]
+            if (existing != null) {
+                // Manually move to the end to simulate LRU access order
+                customClientCache.remove(customBaseUrl)
+                customClientCache[customBaseUrl] = existing
+                return@withLock existing
+            }
+
+            if (customClientCache.size >= 10) {
+                val oldestKey = customClientCache.keys.first()
+                customClientCache.remove(oldestKey)?.close()
+            }
+            
+            val newClient = createHttpClient(environment, engine) {
+                defaultRequest {
+                    url(customBaseUrl)
+                    header("Accept", "application/json")
+                    header("Accept-Charset", "UTF-8")
+                }
+                install(ContentNegotiation) { json(json) }
+                install(Logging) {
+                    level = if (environment.flavor == AppFlavor.PRODUCTION) LogLevel.INFO else LogLevel.ALL
+                    logger = SanitizedLogger()
+                }
+            }
+            customClientCache[customBaseUrl] = newClient
+            newClient
+        }
+    }
 
     // 🚩 BUG FIX: Separate client for refreshing tokens to prevent infinite 401 loops
     private val tokenClient = createHttpClient(environment, engine) {
@@ -292,8 +330,11 @@ class NetworkClient(
                         logoutMutex.withLock { isLoggingOut = false } // reset guard on success
                         BearerTokens(tokenBody.accessToken, oldRefreshToken)
                     } catch (e: Exception) {
-                        AppLogger.e("NetworkClient", "Token refresh failed with exception", e)
-                        null
+                        if (e is TokenRefreshTransientException) throw e
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        
+                        AppLogger.e("NetworkClient", "Token refresh failed with network/timeout exception", e)
+                        throw TokenRefreshTransientException(503)
                     }
                 }
 

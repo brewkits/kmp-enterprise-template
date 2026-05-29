@@ -1,9 +1,9 @@
-# KMP Alpha Research Documentation
+# KMP Industrial Base Documentation
 
-Comprehensive research documentation for the `kmp_base` alpha framework.
+Comprehensive documentation for the `kmp_base` industrial-grade framework.
 
 ## 🏛️ Architecture & Strategy
-Research documents for architecture evaluation and decision making.
+Documents for architecture evaluation and decision making.
 
 - **[ARCHITECTURE.md](./architecture/ARCHITECTURE.md)** - Module structure research and dependency rules.
 - **[KMP-RESEARCH-ARCHITECTURE.md](./architecture/KMP-RESEARCH-ARCHITECTURE.md)** - Research into future KMP patterns.
@@ -12,6 +12,13 @@ Research documents for architecture evaluation and decision making.
 - **[UI_INTEGRATION_STRATEGY.md](./guides/UI_INTEGRATION_STRATEGY.md)** - Evaluating Compose Multiplatform vs. Native UI.
 - **[MICRO_FRONTENDS_KMP.md](./guides/MICRO_FRONTENDS_KMP.md)** - Research into Micro-Frontend scalability.
 - **[SENIOR_REVIEW_REPORT.md](./reviews/SENIOR_REVIEW_REPORT.md)** - Architectural audit and research assessment.
+
+## 📡 Proactive Observability & Telemetry
+Documentation for the built-in self-monitoring capabilities that ensure industrial-grade performance.
+- **Jank Detection**: 16ms Slow Intent Monitor.
+- **State Size Reporting**: 10KB Memory Bloat Prevention limit.
+- **Leak Tracking**: Automated GC tracking with Finalizer and WeakReference.
+- **Security-First Logging**: Auto-sanitization of PII (JWTs, API Keys, Passwords).
 
 ## 🛠️ Core Systems
 Technical research for implementing and extending the core infrastructure.

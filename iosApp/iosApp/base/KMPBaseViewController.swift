@@ -13,9 +13,10 @@ import ComposeApp
 ///     override func viewDidLoad() {
 ///         super.viewDidLoad()
 ///         // Subscribe to state — stored(in: viewModel) ensures auto-cancel on clear()
-///         viewModel.state.asNativeStateFlow()
-///             .subscribe(onEach: { [weak self] state in self?.render(state) })
-///             .stored(in: viewModel)
+///         self.kmp.subscribe(viewModel.state.asNativeStateFlow()) { this, state in
+///             this.render(state)
+///         }
+///         .stored(in: viewModel)
 ///     }
 /// }
 /// ```

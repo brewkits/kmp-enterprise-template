@@ -1,6 +1,8 @@
 package com.kmp.base.core.common.money
 
 import kotlinx.serialization.Serializable
+import kotlin.jvm.JvmInline
+import kotlin.math.roundToLong
 
 /**
  * Immutable monetary value stored as integer **cents** (USD: 1/100 of a dollar).
@@ -42,9 +44,9 @@ value class Money(val cents: Long) : Comparable<Money> {
 
     /**
      * Multiply by a fractional factor (e.g., a crypto quantity or ratio).
-     * Rounds to nearest cent using `Math.round` to avoid systematic truncation bias.
+     * Rounds to nearest cent using `roundToLong` to avoid systematic truncation bias.
      */
-    fun timesDouble(factor: Double): Money = Money(Math.round(cents * factor))
+    fun timesDouble(factor: Double): Money = Money((cents * factor).roundToLong())
 
     // ─── Comparison ──────────────────────────────────────────────────────────
 
@@ -78,12 +80,12 @@ value class Money(val cents: Long) : Comparable<Money> {
 
         /**
          * Construct from a Double dollar value (e.g., API response).
-         * Rounds to nearest cent using [Math.round] to neutralize floating-point drift.
+         * Rounds to nearest cent using [roundToLong] to neutralize floating-point drift.
          *
          * Call this ONCE at the JSON deserialization boundary — do not propagate Doubles
          * further into the domain layer.
          */
-        fun fromDollars(dollars: Double): Money = Money(Math.round(dollars * 100))
+        fun fromDollars(dollars: Double): Money = Money((dollars * 100).roundToLong())
 
         /** Construct from already-known integer cents. */
         fun fromCents(cents: Long): Money = Money(cents)

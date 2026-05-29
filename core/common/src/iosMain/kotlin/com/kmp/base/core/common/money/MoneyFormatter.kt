@@ -35,7 +35,7 @@ actual object MoneyFormatter {
         formatter.minimumFractionDigits = 2u
         formatter.maximumFractionDigits = 2u
         val formatted = formatter.stringFromNumber(NSNumber(double = value))
-            ?: "%.2f".format(value)
+            ?: value.toString() // Fallback to simple toString() instead of JVM format
         return "$sign$formatted%"
     }
 }

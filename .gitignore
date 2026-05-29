@@ -128,3 +128,6 @@ gha-creds-*.json
 /*.png
 /deps_report.txt
 
+
+# Claude Code local files
+CLAUDE.md

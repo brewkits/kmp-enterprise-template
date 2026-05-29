@@ -62,6 +62,8 @@ include(":feature:auth-otp:impl")
 include(":feature:onboarding:api")
 include(":feature:onboarding:impl")
 include(":feature:di-aggregator")
+include(":feature:synergy-demo:api")
+include(":feature:synergy-demo:impl")
 
 include(":mini_apps:booking:api")
 include(":mini_apps:booking:impl")

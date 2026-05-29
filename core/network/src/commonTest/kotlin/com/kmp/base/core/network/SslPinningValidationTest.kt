@@ -47,7 +47,7 @@ class SslPinningValidationTest {
     }
 
     @Test
-    fun `PRODUCTION SSL pins contain at least 2 entries per domain (rotation safety)`() {
+    fun `PRODUCTION SSL pins contain at least 2 entries per domain for rotation safety`() {
         Environment.PRODUCTION.sslPins.forEach { (domain, pins) ->
             assertTrue(
                 pins.size >= 2,
@@ -72,7 +72,7 @@ class SslPinningValidationTest {
     // ── DEMO environment ──────────────────────────────────────────────────────
 
     @Test
-    fun `DEMO environment has no SSL pins (uses mock engine)`() {
+    fun `DEMO environment has no SSL pins as it uses mock engine`() {
         assertTrue(
             Environment.DEMO.sslPins.isEmpty(),
             "DEMO environment should have no SSL pins — it uses MockNetworkEngine"

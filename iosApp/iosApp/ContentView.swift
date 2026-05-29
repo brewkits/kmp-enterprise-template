@@ -1,4 +1,3 @@
-import UIKit
 import SwiftUI
 import ComposeApp
 
@@ -10,10 +9,8 @@ struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
     
     // Proper hook to dismantle references if needed to avoid memory leaks
-    // Compose Multiplatform 1.6+ handles its internal cleanup nicely,
-    // but this prevents local Swift coordinator leaks if implemented later.
     static func dismantleUIViewController(_ uiViewController: UIViewController, coordinator: ()) {
-        // Any custom local observer or listener unregistration goes here
+        // Any specific cleanup for Compose side if needed
     }
 }
 

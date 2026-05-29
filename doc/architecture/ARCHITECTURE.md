@@ -1,4 +1,4 @@
-# Architecture (Updated Research Phase-03-26)
+# Architecture (Updated Gold Release 05-2026)
 
 Technical architecture documentation for KMP Base project.
 
@@ -9,100 +9,72 @@ Core modules are **Pure Generic**. They contain no business logic and can be cop
 
 ```
 core/
-├── common/      # Shared infrastructure models (DataResult, PaginatedResponse, BaseRepository)
+├── common/      # Shared infrastructure (DataResult, BaseRepository, GlobalMviObserver)
 ├── logger/      # Logging system (AppLogger, FlowLogger, Tree pattern)
-├── network/     # HTTP client (NetworkClient, Environment, BaseRemoteDataSource)
+├── network/     # HTTP client (NetworkClient with LRU Cache, BaseRemoteDataSource)
 ├── storage/     # Secure storage (SecureStorage interface, KVault implementation)
-├── database/    # Room database centralized module
+├── database/    # Room database centralized module (SQLCipher encryption)
 ├── error/       # Error handling (ApiError, ErrorNormalizer interface)
-└── ui/          # Common UI components and base classes
+├── ui/          # Design System & SDUI Engine (SduiRenderer, SduiRegistry)
+└── telemetry/   # Industrial monitoring (AppTracer, Leak Canary, FrameProfiler)
 ```
 
 ### Feature Modules (Domain & Feature Data)
-Features are isolated by domain. They contain their own models, repositories, and local/remote data sources.
+Features follow a strict **API/Impl separation** and internal Clean Architecture.
 
 ```
-feature/
-├── login/       # Login flow, authentication logic
-├── chat/        # Messaging, conversations, ChatApiConstants
-├── user/        # Profile management, AppDatabase (Room), User domain
-└── settings/    # App settings, theme/language management
-```
-
-### Application Layer (composeApp)
-The glue that binds everything together. It handles DI configuration and the main UI entry point.
-
-```
-composeApp/
-├── data/
-│   ├── error/       # App-specific error mapping (AppErrorNormalizer)
-│   ├── remote/      # App-specific API constants (ApiConstant.kt)
-│   └── local/       # App-specific storage keys (StorageKeys.kt)
-├── di/              # Koin DI orchestrator (AppModule.kt)
-└── ui/              # Main navigation and app-wide UI
+feature/[name]/
+├── api/         # Public interfaces, shared domain models, navigation routes
+└── impl/        # Private implementation (DataSources, Repositories, UseCases, ViewModels)
 ```
 
 ## Key Architectural Decisions
 
-### 1. Interface Injection over Expect/Actual
-We moved away from `expect/actual` for complex logic like Database builders or Build configurations.
+### 1. Unified UseCase Layer (Synergy from Flutter)
+Inspired by the Flutter Base, we've introduced a mandatory **UseCase** layer in the Domain section of each feature.
+- **Role:** Orchestrates one or more Repositories, performs Domain-level validation, and handles side-effects (e.g., storing tokens after login).
+- **Benefit:** ViewModels remain pure UI-logic focused (MVI State/Intent), and Repository implementations stay stateless and reusable.
 
-**Pattern:**
-- Define `interface RoomDatabaseFactory` in `commonMain`.
-- Implement `AndroidRoomDatabaseFactory` and `IosRoomDatabaseFactory` in platform source sets.
-- Inject the implementation using **Koin**.
+### 2. Global Observability (MviObserver)
+Every `BaseMviViewModel` is automatically hooked into a `GlobalMviObserver`.
+- **Functionality:** Tự động tracking Intent execution, State transitions (prev vs next), and Side Effects.
+- **Benefit:** Zero-manual logging. Complete traceability of user journeys for debugging and remote monitoring.
 
-**Benefit:**
-- **Testability:** We can inject an `InMemoryRoomDatabaseFactory` in JVM unit tests.
-- **Decoupling:** `commonMain` doesn't need to know about `Context` (Android) or `NSHomeDirectory` (iOS).
+### 3. Server-Driven UI (SDUI)
+The `:core:ui` module now includes a production-ready **SDUI Engine**.
+- **Tech:** Maps JSON component definitions to Compose Multiplatform components via `SduiComponentRegistry`.
+- **Capability:** Allows dynamic UI updates for campaigns, landing pages, and complex lists without requiring an App Store update.
 
-### 2. Feature-First Modularization
-The project is split into features to reduce build times and ensure clear boundaries.
-- `feature:chat` depends on `feature:user` (to get sender info).
-- Features depend on `core:*` modules for infrastructure.
-- Circular dependencies are strictly forbidden.
-
-### 3. Removal of `:core:data`
-The `:core:data` module was removed as it became a "God Module" containing mixed domain logic.
-- Generic infrastructure moved to `core:common`.
-- App-specific constants moved to `composeApp`.
-- Domain-specific Room entities moved to `feature:user`.
-
-## Dependency Graph
-
-```
-composeApp
-  ├─> feature:login ─> feature:user, core:common, core:ui
-  ├─> feature:chat  ─> feature:user, core:common, core:ui
-  ├─> feature:user  ─> core:common, core:storage, core:network
-  └─> core:common   ─> core:network, core:error, core:logger
-```
+### 4. Network Resilience & Cache
+- **LRU Cache:** `NetworkClient` manages a cache of `HttpClient` instances (max 10) to optimize memory when calling multiple hosts (S3, CDN, 3P APIs).
+- **401 Avalanche Mutex:** Prevents race conditions during token refresh, ensuring only one refresh call is made even if multiple requests fail simultaneously.
 
 ## Layer Separation
 
 ```
 ┌─────────────────────────────────────────┐
-│  Presentation (composeApp / features)   │  UI, ViewModels (Orbit MVI)
+│  Presentation (features/impl)           │  UI (Compose), ViewModels (MVI)
 ├─────────────────────────────────────────┤
-│  Domain (feature modules)               │  Repositories, Domain Models
+│  Domain (features/impl)                 │  UseCases, Domain Models
 ├─────────────────────────────────────────┤
-│  Data (feature modules)                 │  DAOs, RemoteDataSources
+│  Data (features/impl)                   │  Repositories, DAOs, DataSources
 ├─────────────────────────────────────────┤
-│  Infrastructure (core modules)          │  Generic Network, Storage, Logger
+│  Infrastructure (core modules)          │  Network, Storage, Logger, SDUI
 └─────────────────────────────────────────┘
 ```
 
-## Data Flow (MVI with Orbit)
+## Data Flow (Industrial MVI)
 
 ```
-UI (Compose) ─> Intent ─> ViewModel (Orbit Container)
+UI (Compose) ─> Intent ─> MviObserver (Log)
                                ↓
-Repository (Flow<DataResult<T>>) ─> Remote/Local Data
+Intent Queue ─> UseCase (Logic) ─> Repository (Flow<DataResult<T>>)
                                ↓
-ViewModel ─> State/SideEffect ─> UI
+ViewModel ─> State/SideEffect ─> UI ─> MviObserver (Log State Change)
 ```
 
 ---
-**Status:** ✅ Refactored & Optimized
-**Target Platforms:** Android (min 24), iOS (min 15)
-**Tooling:** Kotlin 2.2.10, AGP 8.9.1, Compose Multiplatform 1.10.3
+**Status:** ✅ Industrial Ready (v1.0.0-GOLD)
+**Target Platforms:** Android (min 26), iOS (min 15)
+**Tooling:** Kotlin 2.1.10, AGP 8.7.3, Compose Multiplatform 1.7.3
+

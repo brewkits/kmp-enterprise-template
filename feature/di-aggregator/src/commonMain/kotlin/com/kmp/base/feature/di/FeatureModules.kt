@@ -7,6 +7,7 @@ import com.kmp.base.feature.market.di.marketModule
 import com.kmp.base.feature.portfolio.di.portfolioModule
 import com.kmp.base.feature.authotp.di.otpModule
 import com.kmp.base.feature.onboarding.di.onboardingModule
+import com.kmp.base.feature.synergydemo.di.synergyDemoModule
 import com.kmp.base.core.miniapp.runtime.di.miniAppRuntimeModule
 import com.kmp.base.mini_app.di.miniAppsImplementationModule
 
@@ -22,6 +23,7 @@ val featureImplementationModules = listOf(
     portfolioModule,
     otpModule,
     onboardingModule,
+    synergyDemoModule,
     miniAppRuntimeModule,
     miniAppsImplementationModule
 )

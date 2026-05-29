@@ -65,9 +65,9 @@ class NetworkStressTest {
             }
             val networkClient = buildClient(engine)
 
-            val startMs = System.currentTimeMillis()
+            val startMs = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
             val response = networkClient.client.get("https://api.test/v1/resource")
-            val elapsedMs = System.currentTimeMillis() - startMs
+            val elapsedMs = kotlinx.datetime.Clock.System.now().toEpochMilliseconds() - startMs
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertTrue(elapsedMs >= simulatedLatencyMs, "Expected at least ${simulatedLatencyMs}ms, got ${elapsedMs}ms")

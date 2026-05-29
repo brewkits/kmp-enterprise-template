@@ -5,9 +5,12 @@ import com.kmp.base.core.common.auth.BiometricResult
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.util.SessionManager
 import com.kmp.base.core.navigation.Navigator
+import com.kmp.base.feature.login.domain.usecase.LoginUseCase
 import com.kmp.base.feature.login.data.model.LoginRequest
 import com.kmp.base.feature.login.data.model.LoginResponse
 import com.kmp.base.feature.login.data.repository.LoginRepository
+import com.kmp.base.core.network.TokenProvider
+import com.kmp.base.core.storage.LocalStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -23,17 +26,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
-/**
- * Platform-agnostic commonTest for [LoginViewModel].
- * Uses hand-crafted fakes so this suite runs on both JVM (Android) and Native (iOS).
- * Android-specific mockk tests remain in androidUnitTest.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelCommonTest {
 
     private val testDispatcher = StandardTestDispatcher()
-
-    // ── Fakes ────────────────────────────────────────────────────────────────
 
     private class FakeLoginRepository(
         private val result: DataResult<LoginResponse> =
@@ -65,11 +61,38 @@ class LoginViewModelCommonTest {
         override suspend fun logout() { loggedInUserId = null }
     }
 
-    // ── Setup ────────────────────────────────────────────────────────────────
+    private class FakeTokenProvider : TokenProvider {
+        var accessToken: String? = null
+        override suspend fun updateAccessToken(newToken: String) { accessToken = newToken }
+        override suspend fun updateRefreshToken(newToken: String) {}
+        override suspend fun getAccessToken(): String? = accessToken
+        override suspend fun getRefreshToken(): String? = null
+        override suspend fun clearTokens() {}
+        override suspend fun notifyUnauthenticated() {}
+    }
+
+    private class FakeLocalStorage : LocalStorage {
+        val data = mutableMapOf<String, String>()
+        override suspend fun saveString(key: String, value: String) { data[key] = value }
+        override suspend fun getString(key: String): String? = data[key]
+        override suspend fun saveInt(key: String, value: Int) {}
+        override suspend fun getInt(key: String): Int? = null
+        override suspend fun saveBoolean(key: String, value: Boolean) {}
+        override suspend fun getBoolean(key: String): Boolean? = null
+        override suspend fun saveLong(key: String, value: Long) {}
+        override suspend fun getLong(key: String): Long? = null
+        override suspend fun remove(key: String) {}
+        override suspend fun clear() {}
+        override suspend fun exists(key: String): Boolean = false
+    }
 
     private lateinit var fakeNavigator: FakeNavigator
     private lateinit var fakeSession: FakeSessionManager
     private lateinit var viewModel: LoginViewModel
+
+    private fun createUseCase(repo: LoginRepository = FakeLoginRepository()): LoginUseCase {
+        return LoginUseCase(repo, FakeTokenProvider(), FakeLocalStorage())
+    }
 
     @BeforeTest
     fun setup() {
@@ -77,7 +100,7 @@ class LoginViewModelCommonTest {
         fakeNavigator = FakeNavigator()
         fakeSession = FakeSessionManager()
         viewModel = LoginViewModel(
-            loginRepository = FakeLoginRepository(),
+            loginUseCase = createUseCase(),
             biometricAuthManager = FakeBiometricAuthManager(),
             navigator = fakeNavigator,
             sessionManager = fakeSession,
@@ -89,8 +112,6 @@ class LoginViewModelCommonTest {
     fun tearDown() {
         Dispatchers.resetMain()
     }
-
-    // ── Tests ────────────────────────────────────────────────────────────────
 
     @Test
     fun `initial state has empty email and no loading`() = runTest(testDispatcher) {
@@ -181,11 +202,6 @@ class LoginViewModelCommonTest {
 
     @Test
     fun `rate limiter blocks after 5 consecutive failed attempts`() = runTest(testDispatcher) {
-        // Each attempt has no email+password → validates but still counts against rate limit
-        // We must supply valid-format to reach the rate-limited path;
-        // empty fields fail at validation before rate check, so supply valid data
-        // but with a repo that always fails (use default FakeLoginRepository with Success here,
-        // the rate limiter counts ALL calls including successful ones).
         repeat(5) {
             viewModel.onEmailChanged("u@e.com")
             viewModel.onPasswordChanged("p1")
@@ -194,7 +210,6 @@ class LoginViewModelCommonTest {
             advanceUntilIdle()
         }
 
-        // Re-set state so 6th attempt would otherwise proceed
         viewModel.onEmailChanged("u@e.com")
         viewModel.onPasswordChanged("p1")
         advanceUntilIdle()
@@ -202,13 +217,11 @@ class LoginViewModelCommonTest {
         viewModel.login()
         advanceUntilIdle()
 
-        // Rate limiter fires → isLoading never becomes true, no navigation
         assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test
     fun `biometric availability reflected in state`() = runTest(testDispatcher) {
-        // Default fake: isAvailable = false
         advanceUntilIdle()
         assertFalse(viewModel.state.value.isBiometricAvailable)
     }
@@ -219,7 +232,7 @@ class LoginViewModelCommonTest {
         Dispatchers.setMain(testDispatcher)
 
         val vm = LoginViewModel(
-            loginRepository = FakeLoginRepository(),
+            loginUseCase = createUseCase(),
             biometricAuthManager = FakeBiometricAuthManager(available = true),
             navigator = fakeNavigator,
             sessionManager = fakeSession,

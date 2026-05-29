@@ -49,6 +49,8 @@ import com.kmp.base.core.navigation.Navigator
 import com.kmp.base.core.navigation.NavigationBus
 
 val appModule = module {
+    // ── Modules ───────────────────────────────────────────────────────────────
+
     // ── Dispatchers ───────────────────────────────────────────────────────────
     single<CoroutineDispatcher> { Dispatchers.Default }
 
@@ -58,7 +60,7 @@ val appModule = module {
     // ── Navigation ────────────────────────────────────────────────────────────
     // GlobalNavigator is the shared bus. Must be a single instance so both
     // Navigator callers and NavigationBus collectors share the same Relay.
-    single { GlobalNavigator() }
+    single { GlobalNavigator(get()) }
     single<NavigationBus> { get<GlobalNavigator>() } // UI collects commands here
     single<Navigator> { GuardedNavigator(get(), get()) } // Auth-guarded entry point
     single { com.kmp.base.core.common.error.GlobalErrorManager() }

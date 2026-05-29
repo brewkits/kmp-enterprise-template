@@ -24,6 +24,16 @@ The implementation is optimized for high-performance and zero-latency state upda
     - ❌ **NEVER** perform long-running tasks (network, DB, `collect`) directly inside `execute { }`.
     - ✅ **ALWAYS** use `launchEffect { ... }` for asynchronous or blocking operations to keep the intent queue flowing.
 
+## Observability & Global Logging (MviObserver) 🌍
+Every transition in the MVI system is tracked by a global observer (inspired by Flutter's BLoC Observer).
+
+- **Automated Lifecycle Logs**: Logs when a ViewModel is created and cleared (useful for leak detection).
+- **Intent Tracking**: Logs every user action (Intent) sent to the ViewModel.
+- **State Delta Tracking**: Logs the `prev` and `next` state types during every reduction.
+- **SideEffect Dispatch**: Tracks transient events like navigation or notifications.
+
+**Advanced Insight:** This system allows for **Time-Travel Debugging**. By reviewing the sequential logs, developers can reconstruct the exact user journey leading to a specific state or error.
+
 ### Example: Proper Async Pattern
 ```kotlin
 fun login() = execute {

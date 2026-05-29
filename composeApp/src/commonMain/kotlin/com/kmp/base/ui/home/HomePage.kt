@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -147,23 +148,28 @@ private fun HomeFeatureContent(
 @Composable
 private fun HomeTopBar(
     selectedType: AppUiType,
-    onTypeSelected: (AppUiType) -> Unit
+    onTypeSelected: (AppUiType) -> Unit,
+    navigator: com.kmp.base.core.navigation.Navigator = koinInject()
 ) {
     val colors = AppTheme.colors
     Surface(
         color = colors.backgroundPrimary.copy(alpha = 0.9f),
         modifier = Modifier.statusBarsPadding()
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            // Spacer to balance the star button
+            Spacer(Modifier.width(48.dp))
+
             Row(
                 modifier = Modifier
+                    .weight(1f)
                     .clip(CircleShape)
                     .background(colors.backgroundSecondary)
                     .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.Center
             ) {
                 UiTypeButton(
                     label = "KMP Compose",
@@ -174,6 +180,14 @@ private fun HomeTopBar(
                     label = "Native UI",
                     selected = selectedType == AppUiType.NATIVE,
                     onClick = { onTypeSelected(AppUiType.NATIVE) }
+                )
+            }
+
+            IconButton(onClick = { navigator.navigateTo(com.kmp.base.core.navigation.NavRoute.SynergyDemo) }) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = "Showcase",
+                    tint = colors.primary
                 )
             }
         }

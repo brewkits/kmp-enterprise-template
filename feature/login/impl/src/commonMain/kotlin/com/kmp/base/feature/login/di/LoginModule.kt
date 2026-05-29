@@ -10,16 +10,11 @@ import com.kmp.base.feature.login.data.remote.AppTokenProvider
 import com.kmp.base.feature.login.data.remote.LoginRemoteDataSource
 import com.kmp.base.feature.login.data.repository.LoginRepository
 import com.kmp.base.feature.login.data.repository.LoginRepositoryImpl
+import com.kmp.base.feature.login.domain.usecase.LoginUseCase
 import com.kmp.base.core.network.TokenProvider
 
 /**
  * Koin DI module for Login feature
- *
- * Provides:
- * - AppTokenProvider: Token management (access token, refresh token)
- * - LoginRemoteDataSource: API calls for login
- * - LoginRepository: Login business logic
- * - LoginViewModel: Login UI logic
  */
 val loginModule = module {
     // Token Provider
@@ -36,17 +31,23 @@ val loginModule = module {
     // Repository
     single<LoginRepository> {
         LoginRepositoryImpl(
+            loginRemoteDataSource = get()
+        )
+    }
+
+    // Use Case
+    factory {
+        LoginUseCase(
+            loginRepository = get(),
             tokenProvider = get(),
-            loginRemoteDataSource = get(),
-            userRepository = get(),
             localStorage = get()
         )
     }
 
-    // ViewModel — Explicit factory to handle CoroutineDispatcher default value
+    // ViewModel
     viewModel {
         LoginViewModel(
-            loginRepository = get(),
+            loginUseCase = get(),
             biometricAuthManager = get(),
             navigator = get(),
             sessionManager = get()
@@ -56,3 +57,4 @@ val loginModule = module {
     // Feature API
     single<LoginFeatureApi> { LoginFeatureImpl() }
 }
+

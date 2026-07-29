@@ -231,9 +231,24 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         object : ExtendedMviScope<STATE, SIDE_EFFECT> {
             override val state: STATE get() = _state.value
 
-            override suspend fun reduce(reducer: STATE.() -> STATE) = _state.update { reducer(it) }
+            override suspend fun reduce(reducer: STATE.() -> STATE) {
+                val previousState = _state.value
+                _state.update { reducer(it) }
+                val nextState = _state.value
+                if (previousState !== nextState) {
+                    GlobalMviObserver.onStateChanged(
+                        viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
+                        previousState = previousState,
+                        nextState = nextState
+                    )
+                }
+            }
 
             override suspend fun postSideEffect(effect: SIDE_EFFECT) {
+                GlobalMviObserver.onSideEffectDispatched(
+                    viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
+                    effect = effect
+                )
                 _sideEffect.emit(effect)
             }
 
@@ -258,7 +273,16 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      */
     @UnsafeMviApi
     protected fun reduceState(reducer: STATE.() -> STATE) {
+        val previousState = _state.value
         _state.update { reducer(it) }
+        val nextState = _state.value
+        if (previousState !== nextState) {
+            GlobalMviObserver.onStateChanged(
+                viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
+                previousState = previousState,
+                nextState = nextState
+            )
+        }
     }
 
     fun onAction(action: UiAction) = execute { dispatch(action) }
@@ -412,6 +436,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         }
     }
 
+    private val saveStateLock = kotlinx.atomicfu.locks.SynchronizedObject()
     private var saveStateJob: kotlinx.coroutines.Job? = null
 
     /**
@@ -426,16 +451,18 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     internal fun saveState() {
         if (savedStateHandle == null) return
 
-        saveStateJob?.cancel()
-        // Always use Dispatchers.Default — JSON serialization is CPU-bound, not IO.
-        // backgroundDispatcher (Dispatchers.IO) is reserved for launchEffect network/DB ops.
-        saveStateJob = viewModelScope.launch(backgroundDispatcher) {
-            kotlinx.coroutines.delay(SAVE_STATE_DEBOUNCE_MS)
-            val json = extractSavableState(_state.value) ?: return@launch
-            cachedStateJson = json // cache for saveStateSync
-            // Try to set on Main thread to avoid concurrent modification issues with SavedStateHandle
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                savedStateHandle[KEY_STATE] = json
+        kotlinx.atomicfu.locks.synchronized(saveStateLock) {
+            saveStateJob?.cancel()
+            // Always use Dispatchers.Default — JSON serialization is CPU-bound, not IO.
+            // backgroundDispatcher (Dispatchers.IO) is reserved for launchEffect network/DB ops.
+            saveStateJob = viewModelScope.launch(backgroundDispatcher) {
+                kotlinx.coroutines.delay(SAVE_STATE_DEBOUNCE_MS)
+                val json = extractSavableState(_state.value) ?: return@launch
+                cachedStateJson = json // cache for saveStateSync
+                // Try to set on Main thread to avoid concurrent modification issues with SavedStateHandle
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    savedStateHandle[KEY_STATE] = json
+                }
             }
         }
     }
@@ -452,7 +479,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      */
     internal fun saveStateSync() {
         if (savedStateHandle == null) return
-        saveStateJob?.cancel()
+        kotlinx.atomicfu.locks.synchronized(saveStateLock) {
+            saveStateJob?.cancel()
+        }
         
         // 🛡️ ZERO-JANK POLICY: We ONLY use the background-encoded cached state.
         // If the cache is null (e.g., user pressed Home immediately after launch before the 

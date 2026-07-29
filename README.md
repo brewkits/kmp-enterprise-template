@@ -69,12 +69,26 @@ Optimized Swift interop and platform excellence:
 
 ---
 
-## 📚 Documentation Index
+## 🎓 6. New Developer Onboarding Guide
+
+To maintain our **Zero-copy** and **Industrial-grade** standards, all new engineers **MUST** complete the following before writing code:
+
+1. **Read Core Memory Rules**: Review the [PROJECT_AUDIT_REPORT_2026_07.md](./doc/reviews/PROJECT_AUDIT_REPORT_2026_07.md) to understand strict rules regarding `CancellationException`, `@Volatile` vs `atomicfu`, and Mini-App scoping.
+2. **Use the CLI Generator**: **NEVER** manually create modules. Always use the scaffolding script to generate standard API/Impl modules:
+   ```bash
+   ./scripts/make_feature.sh <feature_name>
+   ```
+   This automatically wires Gradle, Koin DI, and MVI templates.
+
+---
+
+## 📚 7. Documentation Index
 
 - [Architecture Research](./doc/architecture/ARCHITECTURE.md)
 - [MVI Implementation Details](./doc/playbook/1_MVI_Architecture.md)
 - [Advanced Hardening & Profiling](./doc/architecture/ADVANCED_HARDENING_AND_PROFILING.md)
 - [Quick Reference](./doc/QUICK_REFERENCE.md)
+- [Project Audit Report](./doc/reviews/PROJECT_AUDIT_REPORT_2026_07.md)
 
 ---
 

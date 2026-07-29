@@ -10,7 +10,10 @@ import org.koin.dsl.module
 
 public val miniAppRuntimeModule = module {
     single { MiniAppRegistry() }
-    single { MiniAppManager(get(), getKoin()) }
+    single<com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier> {
+        com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifierImpl()
+    }
+    single { MiniAppManager(get(), getKoin(), get()) }
     single<PermissionProxy> { HostPermissionProxy(get()) }
     single<MiniAppBridge> { MiniAppBridgeImpl(get(), get(), get(), get(), get()) }
 }

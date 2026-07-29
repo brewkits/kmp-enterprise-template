@@ -177,7 +177,7 @@ class AuthFlowIntegrationTest {
             advanceUntilIdle()
 
             assertTrue(sessionManager.loginSuccessCalled, "Session must be marked active after login")
-            assertTrue(navigator.routes.contains(NavRoute.Home), "Must navigate to Home after login")
+            assertTrue(navigator.routes.any { it is NavRoute.Home }, "Must navigate to Home after login")
             assertEquals("access-123", tokenProvider.accessToken)
             assertEquals("refresh-456", tokenProvider.refreshToken)
         }
@@ -213,7 +213,7 @@ class AuthFlowIntegrationTest {
             advanceUntilIdle()
 
             assertFalse(sessionManager.loginSuccessCalled, "Session must NOT be activated on login failure")
-            assertFalse(navigator.routes.contains(NavRoute.Home), "Must NOT navigate to Home on login failure")
+            assertFalse(navigator.routes.any { it is NavRoute.Home }, "Must NOT navigate to Home on login failure")
         }
 
     // ── 3. Rate limiter blocks excessive login attempts ──────────────────────

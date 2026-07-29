@@ -35,6 +35,19 @@ class HomeViewModel(
             reduce { copy(selectedTab = tab) }
         }
 
+    fun selectTabByName(name: String) =
+        execute {
+            val tab = when (name.lowercase()) {
+                "market" -> HomeTab.MARKET
+                "portfolio" -> HomeTab.PORTFOLIO
+                "settings", "profile" -> HomeTab.SETTINGS
+                else -> null
+            }
+            if (tab != null) {
+                reduce { copy(selectedTab = tab) }
+            }
+        }
+
     fun toggleUiType(type: AppUiType) =
         execute {
             reduce { copy(uiType = type) }

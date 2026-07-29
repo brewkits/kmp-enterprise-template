@@ -47,10 +47,14 @@ fun HomePage(
     marketFeature: MarketFeatureApi = koinInject(),
     portfolioFeature: PortfolioFeatureApi = koinInject(),
     settingsFeature: SettingsFeatureApi = koinInject(),
-    miniAppManager: MiniAppManager = koinInject()
+    miniAppManager: MiniAppManager = koinInject(),
+    initialTabName: String? = null
 ) {
-    LaunchedEffect(Unit) {
+    LaunchedEffect(initialTabName) {
         viewModel.initFromSession()
+        if (initialTabName != null) {
+            viewModel.selectTabByName(initialTabName)
+        }
     }
 
     val state by viewModel.state.collectAsState()

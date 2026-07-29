@@ -50,7 +50,7 @@ class ClientSideRateLimiter(
         mutex.withLock {
             prune()
             if (attempts.size < maxAttempts) return 0L
-            val oldest = attempts.minOrNull() ?: return 0L
+            val oldest = attempts.firstOrNull() ?: return 0L
             return maxOf(0L, windowMs - (Clock.System.now().toEpochMilliseconds() - oldest))
         }
 

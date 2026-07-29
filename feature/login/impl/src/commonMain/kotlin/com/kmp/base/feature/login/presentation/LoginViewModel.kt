@@ -19,9 +19,9 @@ import com.kmp.base.core.network.resilience.ClientSideRateLimiter
 
 @Immutable
 data class LoginState(
-    val email: String = "",
+    val email: String = "demo@brewkits.dev",
     val emailError: ApiError? = null,
-    val password: String = "", // Used for UI binding only
+    val password: String = "demo123", // Used for UI binding only
     val passwordError: ApiError? = null,
     val isLoading: Boolean = false,
     val isBiometricAvailable: Boolean = false
@@ -124,7 +124,7 @@ class LoginViewModel(
                             // Mark session active BEFORE navigating (GuardedNavigator checks this)
                             sessionManager.onLoginSuccess(it.id)
                             // Navigate directly via Bus — no SideEffect, no callback needed
-                            navigator.navigateTo(NavRoute.Home)
+                            navigator.navigateTo(NavRoute.Home())
                             postSideEffect(LoginSideEffect.LoginSuccess)
                             reduce { copy(isLoading = false) }
                         }.onError {

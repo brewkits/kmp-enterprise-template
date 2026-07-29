@@ -139,14 +139,16 @@ fun getAppDatabase(
  * We match on exception class names and message substrings rather than exact types to
  * avoid adding platform-specific SQLCipher/SQLite imports to commonMain.
  */
-private fun isDatabaseCorruptionError(e: Throwable): Boolean {
+internal fun isDatabaseCorruptionError(e: Throwable): Boolean {
     fun String.matchesCorruption() =
         contains("corrupt", ignoreCase = true) ||
             contains("unable to open", ignoreCase = true) ||
             contains("SQLiteDatabaseCorrupt", ignoreCase = true) ||
             contains("decrypt", ignoreCase = true) ||
             contains("SQLITE_NOTADB", ignoreCase = true) ||
-            contains("UnsatisfiedLinkError", ignoreCase = true)
+            contains("UnsatisfiedLinkError", ignoreCase = true) ||
+            contains("out of memory", ignoreCase = true) ||
+            contains("SQLiteOutOfMemoryException", ignoreCase = true)
 
     val message = e.message ?: ""
     val causeStr = e.cause?.toString() ?: ""

@@ -56,7 +56,7 @@ class ConfigurableErrorNormalizerTest {
     }
 
     @Test
-    fun `null http code (network error) maps to MEDIUM severity and RETRY action`() {
+    fun `null http code network error maps to MEDIUM severity and RETRY action`() {
         val result = normalizer.normalize(httpStatusCode = null, apiError = null, throwable = null)
         assertEquals(ErrorSeverity.MEDIUM, result.severity)
         assertEquals(ErrorAction.RETRY, result.action)
@@ -74,7 +74,7 @@ class ConfigurableErrorNormalizerTest {
     fun `messageKey falls back to GENERIC when strategy returns null`() {
         val result = normalizer.normalize(httpStatusCode = 999, apiError = null, throwable = null)
         assertNotNull(result.messageKey)
-        assert(result.messageKey!!.isNotBlank())
+        assertTrue(result.messageKey!!.isNotBlank())
     }
 
     // ── Level 1 backend (HTTP code only) ─────────────────────────────────────
@@ -100,7 +100,7 @@ class ConfigurableErrorNormalizerTest {
     // ── Level 3 backend (full control) ───────────────────────────────────────
 
     @Test
-    fun `Level 3 backend - explicit LOW severity from backend is preserved, not overridden`() {
+    fun `Level 3 backend - explicit LOW severity from backend is preserved not overridden`() {
         val apiError = ApiError(
             code = "1001",
             messageKey = "promo_expired",

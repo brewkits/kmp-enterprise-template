@@ -9,12 +9,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
 
 /**
  * Tests for [MiniAppManager] lifecycle management.
  * Uses a fake Koin-less registry to avoid scope dependencies.
  */
-class MiniAppManagerTest {
+public class MiniAppManagerTest {
+
+    private val signatureVerifier = object : com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier {
+        override suspend fun verify(manifest: MiniAppManifest) = true
+    }
 
     // ── Fakes ────────────────────────────────────────────────────────────────
 
@@ -48,24 +53,24 @@ class MiniAppManagerTest {
     // ── Tests ────────────────────────────────────────────────────────────────
 
     @Test
-    fun `activeApp is null initially`() {
+    public fun `activeApp is null initially`(): Unit {
         val registry = fakeRegistry()
-        val manager = MiniAppManager(registry, koin = fakeKoin())
+        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
         assertNull(manager.activeApp.value)
     }
 
     @Test
-    fun `launchApp with unknown id does nothing`() {
+    public fun `launchApp with unknown id does nothing`(): Unit = runTest {
         val registry = fakeRegistry()
-        val manager = MiniAppManager(registry, koin = fakeKoin())
+        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
         manager.launchApp("nonexistent")
         assertNull(manager.activeApp.value)
     }
 
     @Test
-    fun `closeCurrentApp when no active app is safe`() {
+    public fun `closeCurrentApp when no active app is safe`(): Unit {
         val registry = fakeRegistry()
-        val manager = MiniAppManager(registry, koin = fakeKoin())
+        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
         // Should not throw
         manager.closeCurrentApp()
         assertNull(manager.activeApp.value)

@@ -20,6 +20,14 @@ kotlin {
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
+
+            implementation(libs.cryptography.core)
+        }
+        androidMain.dependencies {
+            implementation(libs.cryptography.provider.jdk)
+        }
+        iosMain.dependencies {
+            implementation(libs.cryptography.provider.apple)
         }
     }
 }

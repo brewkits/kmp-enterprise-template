@@ -62,6 +62,10 @@ val androidModule = module {
         AndroidRoomDatabaseFactory(androidContext())
     }
 
+    single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
+        com.kmp.base.core.database.AndroidDatabaseSecurityKeyProvider(androidContext())
+    }
+
     // Connectivity
     single<ConnectivityObserver> {
         AndroidConnectivityObserver(androidContext())

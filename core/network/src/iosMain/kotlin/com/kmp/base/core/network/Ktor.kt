@@ -63,6 +63,9 @@ actual fun createHttpClient(
                                 val leafCert = platform.Security.SecTrustGetCertificateAtIndex(trust, 0)
                                 val publicKey = leafCert?.let { platform.Security.SecCertificateCopyKey(it) }
                                 val publicKeyData = publicKey?.let { platform.Security.SecKeyCopyExternalRepresentation(it, null) }
+                                if (publicKey != null) {
+                                    platform.CoreFoundation.CFRelease(publicKey)
+                                }
 
                                 if (publicKeyData != null) {
                                     val serverHost = challenge.protectionSpace.host

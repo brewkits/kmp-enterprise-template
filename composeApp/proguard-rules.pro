@@ -77,6 +77,7 @@
 -keep @kotlinx.serialization.Serializable class com.kmp.base.** { *; }
 -keepclassmembers class com.kmp.base.**.data.model.** { *; }
 -keepclassmembers class com.kmp.base.**.data.entity.** { *; }
+-keep class com.kmp.base.core.ui.sdui.** { *; }
 
 
 # ── App — MVI State classes ───────────────────────────────────────────────────

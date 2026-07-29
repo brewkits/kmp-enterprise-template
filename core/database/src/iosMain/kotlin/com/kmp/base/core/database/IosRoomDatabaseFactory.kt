@@ -87,6 +87,12 @@ class IosRoomDatabaseFactory : RoomDatabaseFactory {
     private fun applyFileProtectionToDbFile(filePath: String) {
         val fileManager = NSFileManager.defaultManager
 
+        // 🔐 SECURITY BEST PRACTICE: Apply protection to the parent directory
+        // so that dynamically created sidecar files (-wal, -shm) automatically inherit it.
+        val parentPath = filePath.substringBeforeLast('/')
+        val parentUrl = NSURL.fileURLWithPath(parentPath)
+        setFileProtection(parentUrl, parentPath)
+
         // Pre-create the file with the correct protection class so Room inherits it.
         // 🔐 SECURITY TRADE-OFF:
         // NSFileProtectionCompleteUntilFirstUserAuthentication (not NSFileProtectionComplete)

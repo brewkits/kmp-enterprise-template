@@ -46,6 +46,10 @@ val iosModule = module {
         IosRoomDatabaseFactory()
     }
 
+    single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
+        com.kmp.base.core.database.IosDatabaseSecurityKeyProvider()
+    }
+
     // Connectivity
     single<ConnectivityObserver> {
         IosConnectivityObserver()

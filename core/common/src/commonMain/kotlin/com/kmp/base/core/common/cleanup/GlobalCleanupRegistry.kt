@@ -96,6 +96,7 @@ object GlobalCleanupRegistry {
                 handler()
                 AppLogger.d("GlobalCleanupRegistry", "✓ $tag")
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 AppLogger.e("GlobalCleanupRegistry", "✗ $tag cleanup failed", e)
             }
         }

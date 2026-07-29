@@ -27,6 +27,8 @@ import io.ktor.client.plugins.websocket.WebSockets
 import com.kmp.base.core.logger.AppLogger
 import com.kmp.base.core.network.model.RefreshTokenRequest
 import com.kmp.base.core.network.model.RefreshTokenResponse
+import com.kmp.base.core.network.resilience.CircuitOpenException
+import com.kmp.base.core.network.security.HmacPlugin
 
 /**
  * Exception thrown by [ConnectivityPlugin] when a request is attempted without an active
@@ -93,11 +95,11 @@ private fun createConnectivityPlugin(isConnected: () -> Boolean) =
     createClientPlugin("ConnectivityCheck") {
         on(io.ktor.client.plugins.api.SendingRequest) { request, _ ->
             if (!isConnected()) {
-                // 🛡️ TRANSIENT NETWORK HANDOFF: Wait 500ms before failing.
+                // 🛡️ TRANSIENT NETWORK HANDOFF: Wait 1500ms before failing.
                 // We ONLY do this for GET requests. For time-sensitive mutations (POST/PUT trades), 
-                // we fail fast to let the UI react instantly rather than causing a 500ms stutter.
+                // we fail fast to let the UI react instantly rather than causing a 1500ms stutter.
                 if (request.method == io.ktor.http.HttpMethod.Get) {
-                    kotlinx.coroutines.delay(500L)
+                    kotlinx.coroutines.delay(1500L)
                 }
                 
                 if (!isConnected()) {
@@ -173,6 +175,20 @@ class NetworkClient(
         }
     }
 
+    suspend fun clearCustomClientCache() {
+        cacheMutex.withLock {
+            customClientCache.values.forEach { client ->
+                runCatching { client.close() }
+            }
+            customClientCache.clear()
+            AppLogger.d("NetworkClient", "Cleared custom HttpClient cache.")
+        }
+    }
+
+    suspend fun resetLoggingOut() {
+        logoutMutex.withLock { isLoggingOut = false }
+    }
+
     // 🚩 BUG FIX: Separate client for refreshing tokens to prevent infinite 401 loops
     private val tokenClient = createHttpClient(environment, engine) {
         install(ContentNegotiation) {
@@ -211,6 +227,16 @@ class NetworkClient(
             }
         }
         install(tracePlugin)
+
+        // HMAC Request Signing — signs every outgoing request to prevent
+        // replay attacks and parameter tampering. Only active when xApiKey
+        // is configured (disabled in tests and DEMO flavor by default).
+        if (environment.xApiKey.isNotBlank()) {
+            install(HmacPlugin) {
+                apiKey = environment.xApiKey
+                deviceIdProvider = { "kmp-device-id" }
+            }
+        }
 
         // Add a stable X-Idempotency-Key to every mutating request (POST/PUT/PATCH/DELETE).
         // Servers can use this key to detect and safely ignore duplicate submissions caused

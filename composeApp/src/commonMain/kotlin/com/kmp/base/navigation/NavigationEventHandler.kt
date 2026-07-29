@@ -46,7 +46,7 @@ fun NavigationEventHandler(
 
                 NavigationCommand.PopToRoot -> {
                     navController.popBackStack(
-                        route = NavRoute.Home,
+                        route = NavRoute.Home(),
                         inclusive = false,
                     )
                 }

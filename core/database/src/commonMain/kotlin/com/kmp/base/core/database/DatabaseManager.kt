@@ -27,9 +27,25 @@ class DatabaseManager(
         kotlinx.coroutines.SupervisorJob(appScope.coroutineContext[kotlinx.coroutines.Job])
     ) {
         val key = keyProvider.getDatabaseKey()
-        val db = getAppDatabase(factory, key, isProd)
-        _database.value = db
-        db
+        try {
+            val db = getAppDatabase(factory, key, isProd)
+            // Force connection verification immediately to catch decryption failures early
+            db.userDao().getUserById("test_probe")
+            _database.value = db
+            db
+        } catch (e: Throwable) {
+            if (isDatabaseCorruptionError(e)) {
+                com.kmp.base.core.logger.AppLogger.e("DatabaseManager", "Database decryption failed or file corrupt. Purging and recreating database...", e)
+                factory.deleteDatabase()
+                val db = getAppDatabase(factory, key, isProd)
+                // Try again, let it throw if it fails now
+                db.userDao().getUserById("test_probe")
+                _database.value = db
+                db
+            } else {
+                throw e
+            }
+        }
     }
 
     /**

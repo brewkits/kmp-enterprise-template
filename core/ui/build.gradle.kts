@@ -39,6 +39,7 @@ kotlin {
             implementation(libs.compose.materialIcons)
             implementation(compose.ui)
             implementation(compose.components.resources)
+            implementation(libs.kotlinx.atomicfu)
 
             api(project(":core:common"))
         }

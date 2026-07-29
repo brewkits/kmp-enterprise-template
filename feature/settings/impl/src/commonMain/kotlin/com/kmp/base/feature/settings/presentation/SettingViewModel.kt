@@ -98,6 +98,7 @@ class SettingViewModel(
                 sessionManager.logout()
                 postSideEffect(SettingSideEffect.LogoutSuccess)
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error"))
             } finally {
                 reduce { copy(isLoading = false) }

@@ -44,8 +44,10 @@ class SessionManagerImpl(
     /** Read session state from persistent encrypted storage (token existence check). */
     private val readIsLoggedIn: () -> Boolean = { false },
     private val onClearData: suspend () -> Unit,
+    private val onLoginSuccessCallback: (String?) -> Unit = {}
 ) : SessionManager {
     private val _logoutMutex = Mutex()
+    private val _lock = kotlinx.atomicfu.locks.SynchronizedObject()
 
     // In-memory cache: avoids hitting storage on every GuardedNavigator check.
     // null = not yet initialized, false = logged out, true = logged in.
@@ -57,20 +59,29 @@ class SessionManagerImpl(
         private set
 
     override val isLoggedIn: Boolean
-        get() = _cachedIsLoggedIn ?: readIsLoggedIn().also { _cachedIsLoggedIn = it }
+        get() = kotlinx.atomicfu.locks.synchronized(_lock) {
+            _cachedIsLoggedIn ?: readIsLoggedIn().also { _cachedIsLoggedIn = it }
+        }
 
     override fun onLoginSuccess(userId: String?) {
-        _cachedIsLoggedIn = true
-        this.userId = userId
+        kotlinx.atomicfu.locks.synchronized(_lock) {
+            _cachedIsLoggedIn = true
+            this.userId = userId
+        }
+        onLoginSuccessCallback(userId)
     }
 
     override suspend fun logout() =
         _logoutMutex.withLock {
-            // Idempotent: if already logged out (by a concurrent call racing here),
-            // skip the whole cleanup to prevent double-delete of DB/KVault data.
-            if (_cachedIsLoggedIn == false) return@withLock
+            val shouldLogout = kotlinx.atomicfu.locks.synchronized(_lock) {
+                if (_cachedIsLoggedIn == false) false
+                else {
+                    _cachedIsLoggedIn = false
+                    true
+                }
+            }
+            if (!shouldLogout) return@withLock
 
-            _cachedIsLoggedIn = false
             // 1. Clear all local data (DB, Prefs, tokens, etc.) — exactly once
             onClearData()
             // 2. Broadcast system-wide logout event — exactly once

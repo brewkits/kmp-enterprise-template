@@ -56,14 +56,14 @@ object DeepLinkRouter {
      */
     fun toNavRoute(route: DeepLinkRoute): NavRoute? {
         return when (route) {
-            DeepLinkRoute.Market -> NavRoute.Home
-            DeepLinkRoute.Portfolio -> NavRoute.Home
-            DeepLinkRoute.Settings -> NavRoute.Home
+            DeepLinkRoute.Market -> NavRoute.Home("market")
+            DeepLinkRoute.Portfolio -> NavRoute.Home("portfolio")
+            DeepLinkRoute.Settings -> NavRoute.Home("settings")
             DeepLinkRoute.Login -> NavRoute.Login
-            DeepLinkRoute.Home -> NavRoute.Home
-            DeepLinkRoute.UserProfile -> NavRoute.Home
+            DeepLinkRoute.Home -> NavRoute.Home(null)
+            DeepLinkRoute.UserProfile -> NavRoute.Home("profile")
             DeepLinkRoute.DebugFeatures -> NavRoute.DebugFeatures
-            is DeepLinkRoute.MiniApp -> NavRoute.Home // For now, all miniapps hosted on Home (as a layer)
+            is DeepLinkRoute.MiniApp -> NavRoute.Home(null) // For now, all miniapps hosted on Home (as a layer)
             DeepLinkRoute.Unknown -> null
             is DeepLinkRoute.Web -> null
         }

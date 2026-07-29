@@ -37,7 +37,7 @@ class ValidateUtilPropertyTest {
         }
 
     @Test
-    fun `isValidEmail returns false for strings without @ symbol`() =
+    fun `isValidEmail returns false for strings without at symbol`() =
         runTest {
             // Generate strings guaranteed to have no '@'
             checkAll(Arb.string(1..100, Codepoint.az())) { input ->

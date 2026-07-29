@@ -16,8 +16,21 @@ data class Environment(
     val isAndroid: Boolean = true,
     val playStoreUrl: String = "https://play.google.com/store/apps/details?id=com.kmp.base",
     val appStoreUrl: String = "https://apps.apple.com/app/id123456789",
-    val sslPins: Map<String, List<String>> = emptyMap()
-) {
+    val sslPins: Map<String, List<String>> = emptyMap(),
+    /**
+     * API key used by [HmacRequestSigner] to sign outgoing requests.
+     *
+     * Must be provided via Koin injection, sourced from `local.properties` (gitignored)
+     * or CI environment variables. Never hardcode in source.
+     *
+     * In `build.gradle.kts`:
+     * ```kotlin
+     * buildConfigField("String", "X_API_KEY", "\"${localProperties["x.api.key"] ?: System.getenv("X_API_KEY") ?: ""}\"")
+     * ```
+     */
+    val xApiKey: String = "",
+)
+ {
     companion object {
         /**
          * ## SSL Certificate Pinning — Rotation Protocol
@@ -52,6 +65,7 @@ data class Environment(
         val PRODUCTION = Environment(
             flavor = AppFlavor.PRODUCTION,
             baseUrl = "https://api.brewkits.dev",
+            xApiKey = BuildConfig.X_API_KEY,
             sslPins = mapOf(
                 "api.brewkits.dev" to listOf(
                     "sha256/g8CPvY7TCL17U0/K/C80/X8A9L8/16G2P8L8L8L8L8M=", // Current cert SPKI pin

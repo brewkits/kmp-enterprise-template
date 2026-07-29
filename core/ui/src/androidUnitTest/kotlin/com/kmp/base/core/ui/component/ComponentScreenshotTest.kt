@@ -13,6 +13,13 @@ import com.kmp.base.core.ui.component.ErrorState
 import com.kmp.base.core.ui.component.LoadingOverlay
 import com.kmp.base.core.ui.component.PrimaryButton
 import com.kmp.base.core.ui.theme.AppTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -162,5 +169,137 @@ class ComponentScreenshotTest {
             }
         }
         rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_middle_selected.png")
+    }
+
+    // ── AppBar ────────────────────────────────────────────────────────────────
+
+    @Test fun snapshot_app_bar_default() {
+        rule.setContent { AppTheme { AppBar(title = "Settings") } }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_default.png")
+    }
+
+    @Test fun snapshot_app_bar_with_back() {
+        rule.setContent { AppTheme { AppBar(title = "Detail", onBack = {}) } }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_with_back.png")
+    }
+
+    // ── AppBottomSheet ────────────────────────────────────────────────────────
+
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+    @Test fun snapshot_bottom_sheet_default() {
+        rule.setContent {
+            AppTheme {
+                AppBottomSheet(onDismiss = {}) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.White)
+                    )
+                }
+            }
+        }
+        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png")
+    }
+
+    // ── AppDialog ─────────────────────────────────────────────────────────────
+
+    @Test fun snapshot_app_dialog_default() {
+        rule.setContent {
+            AppTheme {
+                AppDialog(
+                    title = "Confirm action",
+                    message = "Are you sure you want to proceed with this action?",
+                    onDismiss = {}
+                )
+            }
+        }
+        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppDialog_default.png")
+    }
+
+    // ── AppPullToRefresh ──────────────────────────────────────────────────────
+
+    @Test fun snapshot_pull_to_refresh_idle() {
+        rule.setContent {
+            AppTheme {
+                AppPullToRefresh(isRefreshing = false, onRefresh = {}) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.White)
+                    )
+                }
+            }
+        }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppPullToRefresh_idle.png")
+    }
+
+    // ── AppSnackbar ───────────────────────────────────────────────────────────
+
+    @Test fun snapshot_app_snackbar() {
+        rule.setContent {
+            AppTheme {
+                val hostState = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    hostState.showSnackbar("Success message")
+                }
+                AppSnackbarHost(hostState = hostState)
+            }
+        }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSnackbar.png")
+    }
+
+    // ── PermissionButton ──────────────────────────────────────────────────────
+
+    @Test fun snapshot_permission_button() {
+        rule.setContent {
+            AppTheme {
+                PermissionButton(
+                    title = "Access Camera",
+                    permission = com.kmp.base.core.common.permission.AppPermission.CAMERA,
+                    permissionManager = null,
+                    onClicked = {}
+                )
+            }
+        }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/PermissionButton.png")
+    }
+
+    // ── Shimmer ───────────────────────────────────────────────────────────────
+
+    @Test fun snapshot_shimmer_loading() {
+        rule.setContent {
+            AppTheme {
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .shimmerLoading()
+                )
+            }
+        }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/Shimmer_loading.png")
+    }
+
+    // ── SduiRenderer ──────────────────────────────────────────────────────────
+
+    @Test fun snapshot_sdui_column_with_text_and_button() {
+        val textJson = kotlinx.serialization.json.buildJsonObject {
+            put("text", kotlinx.serialization.json.JsonPrimitive("Hello from Server!"))
+        }
+        val btnJson = kotlinx.serialization.json.buildJsonObject {
+            put("label", kotlinx.serialization.json.JsonPrimitive("Click Me"))
+        }
+        val root = com.kmp.base.core.ui.sdui.SduiComponent(
+            type = "column",
+            children = listOf(
+                com.kmp.base.core.ui.sdui.SduiComponent(type = "text", props = textJson),
+                com.kmp.base.core.ui.sdui.SduiComponent(type = "button", props = btnJson)
+            )
+        )
+        rule.setContent {
+            AppTheme {
+                com.kmp.base.core.ui.sdui.SduiRenderer(component = root)
+            }
+        }
+        rule.onRoot().captureRoboImage("$SNAP_PATH/SduiRenderer_column.png")
     }
 }

@@ -17,19 +17,17 @@ import kotlin.concurrent.Volatile
  * ```
  */
 open class Event<out T>(private val content: T) {
-    @Volatile
-    private var hasBeenHandled = false
+    private val hasBeenHandled = kotlinx.atomicfu.atomic(false)
 
     /**
      * Returns the content and prevents its use again.
      * Returns null if already handled.
      */
     fun getContentIfNotHandled(): T? {
-        return if (hasBeenHandled) {
-            null
-        } else {
-            hasBeenHandled = true
+        return if (hasBeenHandled.compareAndSet(expect = false, update = true)) {
             content
+        } else {
+            null
         }
     }
 

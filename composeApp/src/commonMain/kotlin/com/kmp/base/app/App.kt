@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.kmp.base.core.common.mvi.GlobalMviEvent
 import com.kmp.base.core.common.mvi.GlobalMviEvents
 import com.kmp.base.core.error.model.ApiError
@@ -66,6 +67,23 @@ fun App(
     val isInitializing by viewModel.isInitializing.collectAsState()
 
     AppLifecycleHandler(viewModel)
+
+    LaunchedEffect(Unit) {
+        // Configure SDUI button click action routing
+        com.kmp.base.core.ui.sdui.SduiComponentRegistry.onButtonClick = { url ->
+            try {
+                val parsed = com.kmp.base.core.navigation.DeepLinkRouter.parse(url)
+                if (parsed != null) {
+                    val route = com.kmp.base.core.navigation.DeepLinkRouter.toNavRoute(parsed)
+                    if (route != null) {
+                        navigator.navigateTo(route)
+                    }
+                }
+            } catch (e: Exception) {
+                com.kmp.base.core.logger.AppLogger.e("SDUI", "Failed to route SDUI button click: $url", e)
+            }
+        }
+    }
 
     var globalError by remember { mutableStateOf<ApiError?>(null) }
 
@@ -193,7 +211,10 @@ private fun AppContent(state: AppContentState) {
             modifier = Modifier.fillMaxSize()
         ) {
             composable<NavRoute.Login> { state.loginFeature.LoginScreen() }
-            composable<NavRoute.Home> { HomePage() }
+            composable<NavRoute.Home> { backStackEntry ->
+                val homeRoute = backStackEntry.toRoute<NavRoute.Home>()
+                HomePage(initialTabName = homeRoute.tab)
+            }
             composable<NavRoute.DebugFeatures> {
                 DebugFeatureDashboard(onBack = { state.navController.popBackStack() })
             }

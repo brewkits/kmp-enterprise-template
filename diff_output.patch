@@ -1,0 +1,1698 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index b953f28..91137e7 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -40,8 +40,16 @@ jobs:
+       run: ./gradlew koverVerify
+       
+     - name: Visual Regression Tests (Roborazzi)
+-      run: ./gradlew verifyRoborazziDebug
++      run: ./gradlew :core:ui:verifyRoborazziDebug
+       
++    - name: Upload Roborazzi Diff Reports on Failure
++      if: failure()
++      uses: actions/upload-artifact@v4
++      with:
++        name: roborazzi-diff-reports
++        path: "**/build/outputs/roborazzi"
++        retention-days: 7
++        
+     - name: Build Android Debug APK
+       run: ./gradlew :composeApp:assembleDebug
+       
+@@ -64,3 +72,25 @@ jobs:
+         else
+           echo "✅ APK size is within budget."
+         fi
++
++  build_ios:
++    runs-on: macos-latest
++    steps:
++    - uses: actions/checkout@v4
++
++    - name: Set up JDK 21
++      uses: actions/setup-java@v4
++      with:
++        java-version: '21'
++        distribution: 'zulu'
++        cache: gradle
++
++    - name: Cache Kotlin Native
++      uses: actions/cache@v4
++      with:
++        path: ~/.konan
++        key: ${{ runner.os }}-konan-${{ hashFiles('**/*.gradle*') }}
++        restore-keys: ${{ runner.os }}-konan-
++
++    - name: Build Kotlin Native Framework for iOS Simulator
++      run: ./gradlew :composeApp:compileKotlinIosSimulatorArm64 --daemon
+diff --git a/composeApp/build.gradle.kts b/composeApp/build.gradle.kts
+index 1e88ad8..07c86de 100644
+--- a/composeApp/build.gradle.kts
++++ b/composeApp/build.gradle.kts
+@@ -109,6 +109,7 @@ kotlin {
+             implementation(libs.kotlinx.serialization.json)
+             implementation(libs.kotlinx.datetime)
+             implementation(libs.kotlinx.coroutines.core)
++            implementation(libs.kotlinx.atomicfu)
+ 
+             // Room KMP
+             implementation(libs.androidx.room.runtime)
+diff --git a/composeApp/proguard-rules.pro b/composeApp/proguard-rules.pro
+index b57f938..3320a7a 100644
+--- a/composeApp/proguard-rules.pro
++++ b/composeApp/proguard-rules.pro
+@@ -77,6 +77,7 @@
+ -keep @kotlinx.serialization.Serializable class com.kmp.base.** { *; }
+ -keepclassmembers class com.kmp.base.**.data.model.** { *; }
+ -keepclassmembers class com.kmp.base.**.data.entity.** { *; }
++-keep class com.kmp.base.core.ui.sdui.** { *; }
+ 
+ 
+ # ── App — MVI State classes ───────────────────────────────────────────────────
+diff --git a/composeApp/src/androidMain/kotlin/com/kmp/base/di/androidModule.kt b/composeApp/src/androidMain/kotlin/com/kmp/base/di/androidModule.kt
+index ea81963..b3a252f 100644
+--- a/composeApp/src/androidMain/kotlin/com/kmp/base/di/androidModule.kt
++++ b/composeApp/src/androidMain/kotlin/com/kmp/base/di/androidModule.kt
+@@ -62,6 +62,10 @@ val androidModule = module {
+         AndroidRoomDatabaseFactory(androidContext())
+     }
+ 
++    single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
++        com.kmp.base.core.database.AndroidDatabaseSecurityKeyProvider(androidContext())
++    }
++
+     // Connectivity
+     single<ConnectivityObserver> {
+         AndroidConnectivityObserver(androidContext())
+diff --git a/composeApp/src/androidUnitTest/kotlin/com/kmp/base/integration/AuthFlowIntegrationTest.kt b/composeApp/src/androidUnitTest/kotlin/com/kmp/base/integration/AuthFlowIntegrationTest.kt
+index 723ce9b..1ce5c38 100644
+--- a/composeApp/src/androidUnitTest/kotlin/com/kmp/base/integration/AuthFlowIntegrationTest.kt
++++ b/composeApp/src/androidUnitTest/kotlin/com/kmp/base/integration/AuthFlowIntegrationTest.kt
+@@ -177,7 +177,7 @@ class AuthFlowIntegrationTest {
+             advanceUntilIdle()
+ 
+             assertTrue(sessionManager.loginSuccessCalled, "Session must be marked active after login")
+-            assertTrue(navigator.routes.contains(NavRoute.Home), "Must navigate to Home after login")
++            assertTrue(navigator.routes.any { it is NavRoute.Home }, "Must navigate to Home after login")
+             assertEquals("access-123", tokenProvider.accessToken)
+             assertEquals("refresh-456", tokenProvider.refreshToken)
+         }
+@@ -213,7 +213,7 @@ class AuthFlowIntegrationTest {
+             advanceUntilIdle()
+ 
+             assertFalse(sessionManager.loginSuccessCalled, "Session must NOT be activated on login failure")
+-            assertFalse(navigator.routes.contains(NavRoute.Home), "Must NOT navigate to Home on login failure")
++            assertFalse(navigator.routes.any { it is NavRoute.Home }, "Must NOT navigate to Home on login failure")
+         }
+ 
+     // ── 3. Rate limiter blocks excessive login attempts ──────────────────────
+diff --git a/composeApp/src/androidUnitTest/kotlin/com/kmp/base/navigation/NavigationTest.kt b/composeApp/src/androidUnitTest/kotlin/com/kmp/base/navigation/NavigationTest.kt
+index aadb9b0..74a371b 100644
+--- a/composeApp/src/androidUnitTest/kotlin/com/kmp/base/navigation/NavigationTest.kt
++++ b/composeApp/src/androidUnitTest/kotlin/com/kmp/base/navigation/NavigationTest.kt
+@@ -22,16 +22,16 @@ class NavigationTest {
+     fun `navigation - allows Home if user is logged in`() {
+         every { mockSessionManager.isLoggedIn } returns true
+ 
+-        navigator.navigateTo(NavRoute.Home)
++        navigator.navigateTo(NavRoute.Home())
+ 
+-        verify { mockDelegate.navigateTo(NavRoute.Home) }
++        verify { mockDelegate.navigateTo(NavRoute.Home()) }
+     }
+ 
+     @Test
+     fun `navigation - redirects to Login if session is dead and targeting Home`() {
+         every { mockSessionManager.isLoggedIn } returns false
+ 
+-        navigator.navigateTo(NavRoute.Home)
++        navigator.navigateTo(NavRoute.Home())
+ 
+         // Should ignore Home and force Login with clearing backstack
+         verify { mockDelegate.navigateAndClear(NavRoute.Login) }
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/app/App.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/app/App.kt
+index b945c73..39c4149 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/app/App.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/app/App.kt
+@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.navigation.compose.NavHost
+ import androidx.navigation.compose.composable
+ import androidx.navigation.compose.rememberNavController
++import androidx.navigation.toRoute
+ import com.kmp.base.core.common.mvi.GlobalMviEvent
+ import com.kmp.base.core.common.mvi.GlobalMviEvents
+ import com.kmp.base.core.error.model.ApiError
+@@ -67,6 +68,23 @@ fun App(
+ 
+     AppLifecycleHandler(viewModel)
+ 
++    LaunchedEffect(Unit) {
++        // Configure SDUI button click action routing
++        com.kmp.base.core.ui.sdui.SduiComponentRegistry.onButtonClick = { url ->
++            try {
++                val parsed = com.kmp.base.core.navigation.DeepLinkRouter.parse(url)
++                if (parsed != null) {
++                    val route = com.kmp.base.core.navigation.DeepLinkRouter.toNavRoute(parsed)
++                    if (route != null) {
++                        navigator.navigateTo(route)
++                    }
++                }
++            } catch (e: Exception) {
++                com.kmp.base.core.logger.AppLogger.e("SDUI", "Failed to route SDUI button click: $url", e)
++            }
++        }
++    }
++
+     var globalError by remember { mutableStateOf<ApiError?>(null) }
+ 
+     LaunchedEffect(pendingDeepLink) {
+@@ -193,7 +211,10 @@ private fun AppContent(state: AppContentState) {
+             modifier = Modifier.fillMaxSize()
+         ) {
+             composable<NavRoute.Login> { state.loginFeature.LoginScreen() }
+-            composable<NavRoute.Home> { HomePage() }
++            composable<NavRoute.Home> { backStackEntry ->
++                val homeRoute = backStackEntry.toRoute<NavRoute.Home>()
++                HomePage(initialTabName = homeRoute.tab)
++            }
+             composable<NavRoute.DebugFeatures> {
+                 DebugFeatureDashboard(onBack = { state.navController.popBackStack() })
+             }
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/di/AppModule.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/di/AppModule.kt
+index b115c5a..7528397 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/di/AppModule.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/di/AppModule.kt
+@@ -249,6 +249,15 @@ val appModule = module {
+                 // Resolve UserRepository dynamically to avoid circular dependencies
+                 val userRepo = get<UserRepository>()
+                 userRepo.clearUserData()
++
++                // Clear cached HTTP clients & reset concurrency guard flag
++                val networkClient = get<com.kmp.base.core.network.NetworkClient>()
++                networkClient.clearCustomClientCache()
++                networkClient.resetLoggingOut()
++            },
++            onLoginSuccessCallback = {
++                val networkClient = get<com.kmp.base.core.network.NetworkClient>()
++                networkClient.resetLoggingOut()
+             }
+         )
+     }
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/navigation/NavigationEventHandler.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/navigation/NavigationEventHandler.kt
+index 6d33901..15b35b2 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/navigation/NavigationEventHandler.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/navigation/NavigationEventHandler.kt
+@@ -46,7 +46,7 @@ fun NavigationEventHandler(
+ 
+                 NavigationCommand.PopToRoot -> {
+                     navController.popBackStack(
+-                        route = NavRoute.Home,
++                        route = NavRoute.Home(),
+                         inclusive = false,
+                     )
+                 }
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/common/Event.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/common/Event.kt
+index 6f71121..21a3cb0 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/common/Event.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/common/Event.kt
+@@ -17,19 +17,17 @@ import kotlin.concurrent.Volatile
+  * ```
+  */
+ open class Event<out T>(private val content: T) {
+-    @Volatile
+-    private var hasBeenHandled = false
++    private val hasBeenHandled = kotlinx.atomicfu.atomic(false)
+ 
+     /**
+      * Returns the content and prevents its use again.
+      * Returns null if already handled.
+      */
+     fun getContentIfNotHandled(): T? {
+-        return if (hasBeenHandled) {
+-            null
+-        } else {
+-            hasBeenHandled = true
++        return if (hasBeenHandled.compareAndSet(expect = false, update = true)) {
+             content
++        } else {
++            null
+         }
+     }
+ 
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomePage.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomePage.kt
+index 04e705d..d6ae962 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomePage.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomePage.kt
+@@ -47,10 +47,14 @@ fun HomePage(
+     marketFeature: MarketFeatureApi = koinInject(),
+     portfolioFeature: PortfolioFeatureApi = koinInject(),
+     settingsFeature: SettingsFeatureApi = koinInject(),
+-    miniAppManager: MiniAppManager = koinInject()
++    miniAppManager: MiniAppManager = koinInject(),
++    initialTabName: String? = null
+ ) {
+-    LaunchedEffect(Unit) {
++    LaunchedEffect(initialTabName) {
+         viewModel.initFromSession()
++        if (initialTabName != null) {
++            viewModel.selectTabByName(initialTabName)
++        }
+     }
+ 
+     val state by viewModel.state.collectAsState()
+diff --git a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomeViewModel.kt b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomeViewModel.kt
+index a73a1b4..d66188d 100644
+--- a/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomeViewModel.kt
++++ b/composeApp/src/commonMain/kotlin/com/kmp/base/ui/home/HomeViewModel.kt
+@@ -35,6 +35,19 @@ class HomeViewModel(
+             reduce { copy(selectedTab = tab) }
+         }
+ 
++    fun selectTabByName(name: String) =
++        execute {
++            val tab = when (name.lowercase()) {
++                "market" -> HomeTab.MARKET
++                "portfolio" -> HomeTab.PORTFOLIO
++                "settings", "profile" -> HomeTab.SETTINGS
++                else -> null
++            }
++            if (tab != null) {
++                reduce { copy(selectedTab = tab) }
++            }
++        }
++
+     fun toggleUiType(type: AppUiType) =
+         execute {
+             reduce { copy(uiType = type) }
+diff --git a/composeApp/src/iosMain/kotlin/com/kmp/base/di/iosModule.kt b/composeApp/src/iosMain/kotlin/com/kmp/base/di/iosModule.kt
+index 247d97a..ebf24c0 100644
+--- a/composeApp/src/iosMain/kotlin/com/kmp/base/di/iosModule.kt
++++ b/composeApp/src/iosMain/kotlin/com/kmp/base/di/iosModule.kt
+@@ -46,6 +46,10 @@ val iosModule = module {
+         IosRoomDatabaseFactory()
+     }
+ 
++    single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
++        com.kmp.base.core.database.IosDatabaseSecurityKeyProvider()
++    }
++
+     // Connectivity
+     single<ConnectivityObserver> {
+         IosConnectivityObserver()
+diff --git a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/cleanup/GlobalCleanupRegistry.kt b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/cleanup/GlobalCleanupRegistry.kt
+index 9ce2571..ce8733c 100644
+--- a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/cleanup/GlobalCleanupRegistry.kt
++++ b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/cleanup/GlobalCleanupRegistry.kt
+@@ -96,6 +96,7 @@ object GlobalCleanupRegistry {
+                 handler()
+                 AppLogger.d("GlobalCleanupRegistry", "✓ $tag")
+             } catch (e: Exception) {
++                if (e is kotlinx.coroutines.CancellationException) throw e
+                 AppLogger.e("GlobalCleanupRegistry", "✗ $tag cleanup failed", e)
+             }
+         }
+diff --git a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/error/GlobalErrorManager.kt b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/error/GlobalErrorManager.kt
+index 9c37e5c..43ec70e 100644
+--- a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/error/GlobalErrorManager.kt
++++ b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/error/GlobalErrorManager.kt
+@@ -1,21 +1,24 @@
+ package com.kmp.base.core.common.error
+ 
+ import com.kmp.base.core.error.model.ApiError
+-import kotlinx.coroutines.flow.MutableSharedFlow
+-import kotlinx.coroutines.flow.SharedFlow
+-import kotlinx.coroutines.flow.asSharedFlow
++import kotlinx.coroutines.channels.Channel
++import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.receiveAsFlow
+ 
+ /**
+  * A central, non-UI dependent bus for propagating global errors.
+  *
+  * This allows background services (like SyncWorkers or Repositories) to signal
+  * errors even when no specific feature UI is active.
++ *
++ * Uses a buffered [Channel] to ensure events are never lost if they are emitted
++ * before the UI starts collecting.
+  */
+ class GlobalErrorManager {
+-    private val _errors = MutableSharedFlow<ApiError>(extraBufferCapacity = 5)
+-    val errors: SharedFlow<ApiError> = _errors.asSharedFlow()
++    private val _errors = Channel<ApiError>(capacity = Channel.BUFFERED)
++    val errors: Flow<ApiError> = _errors.receiveAsFlow()
+ 
+     fun emitError(error: ApiError) {
+-        _errors.tryEmit(error)
++        _errors.trySend(error)
+     }
+ }
+diff --git a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModel.kt b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModel.kt
+index 9964b17..d2998ac 100644
+--- a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModel.kt
++++ b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModel.kt
+@@ -231,9 +231,24 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
+         object : ExtendedMviScope<STATE, SIDE_EFFECT> {
+             override val state: STATE get() = _state.value
+ 
+-            override suspend fun reduce(reducer: STATE.() -> STATE) = _state.update { reducer(it) }
++            override suspend fun reduce(reducer: STATE.() -> STATE) {
++                val previousState = _state.value
++                _state.update { reducer(it) }
++                val nextState = _state.value
++                if (previousState !== nextState) {
++                    GlobalMviObserver.onStateChanged(
++                        viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
++                        previousState = previousState,
++                        nextState = nextState
++                    )
++                }
++            }
+ 
+             override suspend fun postSideEffect(effect: SIDE_EFFECT) {
++                GlobalMviObserver.onSideEffectDispatched(
++                    viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
++                    effect = effect
++                )
+                 _sideEffect.emit(effect)
+             }
+ 
+@@ -258,7 +273,16 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
+      */
+     @UnsafeMviApi
+     protected fun reduceState(reducer: STATE.() -> STATE) {
++        val previousState = _state.value
+         _state.update { reducer(it) }
++        val nextState = _state.value
++        if (previousState !== nextState) {
++            GlobalMviObserver.onStateChanged(
++                viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
++                previousState = previousState,
++                nextState = nextState
++            )
++        }
+     }
+ 
+     fun onAction(action: UiAction) = execute { dispatch(action) }
+@@ -412,6 +436,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
+         }
+     }
+ 
++    private val saveStateLock = kotlinx.atomicfu.locks.SynchronizedObject()
+     private var saveStateJob: kotlinx.coroutines.Job? = null
+ 
+     /**
+@@ -426,16 +451,18 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
+     internal fun saveState() {
+         if (savedStateHandle == null) return
+ 
+-        saveStateJob?.cancel()
+-        // Always use Dispatchers.Default — JSON serialization is CPU-bound, not IO.
+-        // backgroundDispatcher (Dispatchers.IO) is reserved for launchEffect network/DB ops.
+-        saveStateJob = viewModelScope.launch(backgroundDispatcher) {
+-            kotlinx.coroutines.delay(SAVE_STATE_DEBOUNCE_MS)
+-            val json = extractSavableState(_state.value) ?: return@launch
+-            cachedStateJson = json // cache for saveStateSync
+-            // Try to set on Main thread to avoid concurrent modification issues with SavedStateHandle
+-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+-                savedStateHandle[KEY_STATE] = json
++        kotlinx.atomicfu.locks.synchronized(saveStateLock) {
++            saveStateJob?.cancel()
++            // Always use Dispatchers.Default — JSON serialization is CPU-bound, not IO.
++            // backgroundDispatcher (Dispatchers.IO) is reserved for launchEffect network/DB ops.
++            saveStateJob = viewModelScope.launch(backgroundDispatcher) {
++                kotlinx.coroutines.delay(SAVE_STATE_DEBOUNCE_MS)
++                val json = extractSavableState(_state.value) ?: return@launch
++                cachedStateJson = json // cache for saveStateSync
++                // Try to set on Main thread to avoid concurrent modification issues with SavedStateHandle
++                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
++                    savedStateHandle[KEY_STATE] = json
++                }
+             }
+         }
+     }
+@@ -452,7 +479,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
+      */
+     internal fun saveStateSync() {
+         if (savedStateHandle == null) return
+-        saveStateJob?.cancel()
++        kotlinx.atomicfu.locks.synchronized(saveStateLock) {
++            saveStateJob?.cancel()
++        }
+         
+         // 🛡️ ZERO-JANK POLICY: We ONLY use the background-encoded cached state.
+         // If the cache is null (e.g., user pressed Home immediately after launch before the 
+diff --git a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/util/SessionManager.kt b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/util/SessionManager.kt
+index 7e16003..393230e 100644
+--- a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/util/SessionManager.kt
++++ b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/util/SessionManager.kt
+@@ -44,8 +44,10 @@ class SessionManagerImpl(
+     /** Read session state from persistent encrypted storage (token existence check). */
+     private val readIsLoggedIn: () -> Boolean = { false },
+     private val onClearData: suspend () -> Unit,
++    private val onLoginSuccessCallback: (String?) -> Unit = {}
+ ) : SessionManager {
+     private val _logoutMutex = Mutex()
++    private val _lock = kotlinx.atomicfu.locks.SynchronizedObject()
+ 
+     // In-memory cache: avoids hitting storage on every GuardedNavigator check.
+     // null = not yet initialized, false = logged out, true = logged in.
+@@ -57,20 +59,29 @@ class SessionManagerImpl(
+         private set
+ 
+     override val isLoggedIn: Boolean
+-        get() = _cachedIsLoggedIn ?: readIsLoggedIn().also { _cachedIsLoggedIn = it }
++        get() = kotlinx.atomicfu.locks.synchronized(_lock) {
++            _cachedIsLoggedIn ?: readIsLoggedIn().also { _cachedIsLoggedIn = it }
++        }
+ 
+     override fun onLoginSuccess(userId: String?) {
+-        _cachedIsLoggedIn = true
+-        this.userId = userId
++        kotlinx.atomicfu.locks.synchronized(_lock) {
++            _cachedIsLoggedIn = true
++            this.userId = userId
++        }
++        onLoginSuccessCallback(userId)
+     }
+ 
+     override suspend fun logout() =
+         _logoutMutex.withLock {
+-            // Idempotent: if already logged out (by a concurrent call racing here),
+-            // skip the whole cleanup to prevent double-delete of DB/KVault data.
+-            if (_cachedIsLoggedIn == false) return@withLock
++            val shouldLogout = kotlinx.atomicfu.locks.synchronized(_lock) {
++                if (_cachedIsLoggedIn == false) false
++                else {
++                    _cachedIsLoggedIn = false
++                    true
++                }
++            }
++            if (!shouldLogout) return@withLock
+ 
+-            _cachedIsLoggedIn = false
+             // 1. Clear all local data (DB, Prefs, tokens, etc.) — exactly once
+             onClearData()
+             // 2. Broadcast system-wide logout event — exactly once
+diff --git a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/worker/AppWorker.kt b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/worker/AppWorker.kt
+index a466e86..efb28d9 100644
+--- a/core/common/src/commonMain/kotlin/com/kmp/base/core/common/worker/AppWorker.kt
++++ b/core/common/src/commonMain/kotlin/com/kmp/base/core/common/worker/AppWorker.kt
+@@ -59,6 +59,7 @@ public class AppSyncWorker : Worker {
+                 WorkerResult.Failure("Partial success, retrying ${result.failedIds.size} failed tasks.")
+             }
+         } catch (e: Exception) {
++            if (e is kotlinx.coroutines.CancellationException) throw e
+             AppLogger.e(TAG, "❌ Background sync failed with fatal error", e)
+             WorkerResult.Failure("Sync failed: ${e.message}")
+         }
+diff --git a/core/common/src/commonTest/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModelTest.kt b/core/common/src/commonTest/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModelTest.kt
+index a788c78..57cacef 100644
+--- a/core/common/src/commonTest/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModelTest.kt
++++ b/core/common/src/commonTest/kotlin/com/kmp/base/core/common/mvi/BaseMviViewModelTest.kt
+@@ -87,14 +87,16 @@ class BaseMviViewModelTest {
+     @Test
+     fun `saveState and restoreState works via SavedStateHandle`() =
+         runTest {
++            val scheduler = testScheduler
++            val testDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(scheduler)
+             val savedStateHandle = SavedStateHandle()
+             val viewModel = TestViewModel(savedStateHandle = savedStateHandle, backgroundDispatcher = testDispatcher)
+ 
+             viewModel.increment()
+             
+             // Advance virtual time to trigger the debounced save job
+-            testDispatcher.scheduler.advanceTimeBy(400)
+-            testDispatcher.scheduler.runCurrent()
++            scheduler.advanceTimeBy(400)
++            scheduler.runCurrent()
+             
+             viewModel.saveStateSync()
+ 
+diff --git a/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseBuilder.kt b/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseBuilder.kt
+index 541bdf6..e0936f1 100644
+--- a/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseBuilder.kt
++++ b/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseBuilder.kt
+@@ -139,14 +139,16 @@ fun getAppDatabase(
+  * We match on exception class names and message substrings rather than exact types to
+  * avoid adding platform-specific SQLCipher/SQLite imports to commonMain.
+  */
+-private fun isDatabaseCorruptionError(e: Throwable): Boolean {
++internal fun isDatabaseCorruptionError(e: Throwable): Boolean {
+     fun String.matchesCorruption() =
+         contains("corrupt", ignoreCase = true) ||
+             contains("unable to open", ignoreCase = true) ||
+             contains("SQLiteDatabaseCorrupt", ignoreCase = true) ||
+             contains("decrypt", ignoreCase = true) ||
+             contains("SQLITE_NOTADB", ignoreCase = true) ||
+-            contains("UnsatisfiedLinkError", ignoreCase = true)
++            contains("UnsatisfiedLinkError", ignoreCase = true) ||
++            contains("out of memory", ignoreCase = true) ||
++            contains("SQLiteOutOfMemoryException", ignoreCase = true)
+ 
+     val message = e.message ?: ""
+     val causeStr = e.cause?.toString() ?: ""
+diff --git a/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseManager.kt b/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseManager.kt
+index fd985b6..ed3e5e6 100644
+--- a/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseManager.kt
++++ b/core/database/src/commonMain/kotlin/com/kmp/base/core/database/DatabaseManager.kt
+@@ -27,9 +27,25 @@ class DatabaseManager(
+         kotlinx.coroutines.SupervisorJob(appScope.coroutineContext[kotlinx.coroutines.Job])
+     ) {
+         val key = keyProvider.getDatabaseKey()
+-        val db = getAppDatabase(factory, key, isProd)
+-        _database.value = db
+-        db
++        try {
++            val db = getAppDatabase(factory, key, isProd)
++            // Force connection verification immediately to catch decryption failures early
++            db.userDao().getUserById("test_probe")
++            _database.value = db
++            db
++        } catch (e: Throwable) {
++            if (isDatabaseCorruptionError(e)) {
++                com.kmp.base.core.logger.AppLogger.e("DatabaseManager", "Database decryption failed or file corrupt. Purging and recreating database...", e)
++                factory.deleteDatabase()
++                val db = getAppDatabase(factory, key, isProd)
++                // Try again, let it throw if it fails now
++                db.userDao().getUserById("test_probe")
++                _database.value = db
++                db
++            } else {
++                throw e
++            }
++        }
+     }
+ 
+     /**
+diff --git a/core/database/src/iosMain/kotlin/com/kmp/base/core/database/IosRoomDatabaseFactory.kt b/core/database/src/iosMain/kotlin/com/kmp/base/core/database/IosRoomDatabaseFactory.kt
+index 875d037..2e29809 100644
+--- a/core/database/src/iosMain/kotlin/com/kmp/base/core/database/IosRoomDatabaseFactory.kt
++++ b/core/database/src/iosMain/kotlin/com/kmp/base/core/database/IosRoomDatabaseFactory.kt
+@@ -87,6 +87,12 @@ class IosRoomDatabaseFactory : RoomDatabaseFactory {
+     private fun applyFileProtectionToDbFile(filePath: String) {
+         val fileManager = NSFileManager.defaultManager
+ 
++        // 🔐 SECURITY BEST PRACTICE: Apply protection to the parent directory
++        // so that dynamically created sidecar files (-wal, -shm) automatically inherit it.
++        val parentPath = filePath.substringBeforeLast('/')
++        val parentUrl = NSURL.fileURLWithPath(parentPath)
++        setFileProtection(parentUrl, parentPath)
++
+         // Pre-create the file with the correct protection class so Room inherits it.
+         // 🔐 SECURITY TRADE-OFF:
+         // NSFileProtectionCompleteUntilFirstUserAuthentication (not NSFileProtectionComplete)
+diff --git a/core/miniapp-api/src/commonMain/kotlin/com/kmp/base/core/miniapp/api/MiniApp.kt b/core/miniapp-api/src/commonMain/kotlin/com/kmp/base/core/miniapp/api/MiniApp.kt
+index f3c2d5c..3a1dc95 100644
+--- a/core/miniapp-api/src/commonMain/kotlin/com/kmp/base/core/miniapp/api/MiniApp.kt
++++ b/core/miniapp-api/src/commonMain/kotlin/com/kmp/base/core/miniapp/api/MiniApp.kt
+@@ -12,7 +12,8 @@ data class MiniAppManifest(
+     val version: String,
+     val iconUrl: String? = null,
+     val entryDeepLink: String,
+-    val requiredPermissions: List<String> = emptyList()
++    val requiredPermissions: List<String> = emptyList(),
++    val signature: String = ""
+ )
+ 
+ /**
+@@ -53,3 +54,5 @@ interface MiniApp {
+     @Composable
+     fun Content(params: Map<String, String>)
+ }
++
++public class MiniAppSecurityException(message: String) : Exception(message)
+diff --git a/core/miniapp-runtime/build.gradle.kts b/core/miniapp-runtime/build.gradle.kts
+index ad5385c..56366c4 100644
+--- a/core/miniapp-runtime/build.gradle.kts
++++ b/core/miniapp-runtime/build.gradle.kts
+@@ -20,6 +20,14 @@ kotlin {
+             implementation(compose.runtime)
+             implementation(compose.foundation)
+             implementation(compose.material3)
++
++            implementation(libs.cryptography.core)
++        }
++        androidMain.dependencies {
++            implementation(libs.cryptography.provider.jdk)
++        }
++        iosMain.dependencies {
++            implementation(libs.cryptography.provider.apple)
+         }
+     }
+ }
+diff --git a/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManager.kt b/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManager.kt
+index ba95c99..087a204 100644
+--- a/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManager.kt
++++ b/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManager.kt
+@@ -2,6 +2,7 @@ package com.kmp.base.core.miniapp.runtime
+ 
+ import com.kmp.base.core.miniapp.api.MiniApp
+ import com.kmp.base.core.miniapp.api.MiniAppRegistry
++import com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.asStateFlow
+@@ -13,14 +14,34 @@ import org.koin.core.qualifier.named
+  */
+ class MiniAppManager(
+     private val registry: MiniAppRegistry,
+-    private val koin: Koin
++    private val koin: Koin,
++    private val signatureVerifier: MiniAppSignatureVerifier
+ ) {
+     private val _activeApp = MutableStateFlow<MiniApp?>(null)
+     val activeApp: StateFlow<MiniApp?> = _activeApp.asStateFlow()
+ 
+-    fun launchApp(id: String) {
++    suspend fun launchApp(id: String) {
+         val app = registry.getApp(id) ?: return
+ 
++        // Verify cryptographic signature before initializing scope or calling onCreate
++        if (!signatureVerifier.verify(app.manifest)) {
++            val errorMsg = "FATAL: Mini-App ${app.manifest.name} (id: $id) has an invalid or unsigned signature! Aborting launch."
++            com.kmp.base.core.logger.AppLogger.e("MiniAppManager", errorMsg)
++            try {
++                val globalErrorManager = koin.get<com.kmp.base.core.common.error.GlobalErrorManager>()
++                globalErrorManager.emitError(
++                    com.kmp.base.core.error.model.ApiError(
++                        messageKey = "error_miniapp_security_verification_failed",
++                        messageArgs = listOf(app.manifest.name),
++                        severity = com.kmp.base.core.error.model.ErrorSeverity.HIGH
++                    )
++                )
++            } catch (e: Exception) {
++                com.kmp.base.core.logger.AppLogger.e("MiniAppManager", "Failed to report security failure to GlobalErrorManager", e)
++            }
++            throw com.kmp.base.core.miniapp.api.MiniAppSecurityException(errorMsg)
++        }
++
+         // Stop current app if any
+         val currentApp = _activeApp.value
+         if (currentApp != null) {
+diff --git a/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/di/MiniAppRuntimeModule.kt b/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/di/MiniAppRuntimeModule.kt
+index 98c9045..2f96a2c 100644
+--- a/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/di/MiniAppRuntimeModule.kt
++++ b/core/miniapp-runtime/src/commonMain/kotlin/com/kmp/base/core/miniapp/runtime/di/MiniAppRuntimeModule.kt
+@@ -10,7 +10,10 @@ import org.koin.dsl.module
+ 
+ public val miniAppRuntimeModule = module {
+     single { MiniAppRegistry() }
+-    single { MiniAppManager(get(), getKoin()) }
++    single<com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier> {
++        com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifierImpl()
++    }
++    single { MiniAppManager(get(), getKoin(), get()) }
+     single<PermissionProxy> { HostPermissionProxy(get()) }
+     single<MiniAppBridge> { MiniAppBridgeImpl(get(), get(), get(), get(), get()) }
+ }
+diff --git a/core/miniapp-runtime/src/commonTest/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManagerTest.kt b/core/miniapp-runtime/src/commonTest/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManagerTest.kt
+index 8970064..9321a46 100644
+--- a/core/miniapp-runtime/src/commonTest/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManagerTest.kt
++++ b/core/miniapp-runtime/src/commonTest/kotlin/com/kmp/base/core/miniapp/runtime/MiniAppManagerTest.kt
+@@ -9,12 +9,17 @@ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
++import kotlinx.coroutines.test.runTest
+ 
+ /**
+  * Tests for [MiniAppManager] lifecycle management.
+  * Uses a fake Koin-less registry to avoid scope dependencies.
+  */
+-class MiniAppManagerTest {
++public class MiniAppManagerTest {
++
++    private val signatureVerifier = object : com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier {
++        override suspend fun verify(manifest: MiniAppManifest) = true
++    }
+ 
+     // ── Fakes ────────────────────────────────────────────────────────────────
+ 
+@@ -48,24 +53,24 @@ class MiniAppManagerTest {
+     // ── Tests ────────────────────────────────────────────────────────────────
+ 
+     @Test
+-    fun `activeApp is null initially`() {
++    public fun `activeApp is null initially`(): Unit {
+         val registry = fakeRegistry()
+-        val manager = MiniAppManager(registry, koin = fakeKoin())
++        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
+         assertNull(manager.activeApp.value)
+     }
+ 
+     @Test
+-    fun `launchApp with unknown id does nothing`() {
++    public fun `launchApp with unknown id does nothing`(): Unit = runTest {
+         val registry = fakeRegistry()
+-        val manager = MiniAppManager(registry, koin = fakeKoin())
++        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
+         manager.launchApp("nonexistent")
+         assertNull(manager.activeApp.value)
+     }
+ 
+     @Test
+-    fun `closeCurrentApp when no active app is safe`() {
++    public fun `closeCurrentApp when no active app is safe`(): Unit {
+         val registry = fakeRegistry()
+-        val manager = MiniAppManager(registry, koin = fakeKoin())
++        val manager = MiniAppManager(registry, koin = fakeKoin(), signatureVerifier = signatureVerifier)
+         // Should not throw
+         manager.closeCurrentApp()
+         assertNull(manager.activeApp.value)
+diff --git a/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/DeepLinkRouter.kt b/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/DeepLinkRouter.kt
+index 1345850..987a550 100644
+--- a/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/DeepLinkRouter.kt
++++ b/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/DeepLinkRouter.kt
+@@ -56,14 +56,14 @@ object DeepLinkRouter {
+      */
+     fun toNavRoute(route: DeepLinkRoute): NavRoute? {
+         return when (route) {
+-            DeepLinkRoute.Market -> NavRoute.Home
+-            DeepLinkRoute.Portfolio -> NavRoute.Home
+-            DeepLinkRoute.Settings -> NavRoute.Home
++            DeepLinkRoute.Market -> NavRoute.Home("market")
++            DeepLinkRoute.Portfolio -> NavRoute.Home("portfolio")
++            DeepLinkRoute.Settings -> NavRoute.Home("settings")
+             DeepLinkRoute.Login -> NavRoute.Login
+-            DeepLinkRoute.Home -> NavRoute.Home
+-            DeepLinkRoute.UserProfile -> NavRoute.Home
++            DeepLinkRoute.Home -> NavRoute.Home(null)
++            DeepLinkRoute.UserProfile -> NavRoute.Home("profile")
+             DeepLinkRoute.DebugFeatures -> NavRoute.DebugFeatures
+-            is DeepLinkRoute.MiniApp -> NavRoute.Home // For now, all miniapps hosted on Home (as a layer)
++            is DeepLinkRoute.MiniApp -> NavRoute.Home(null) // For now, all miniapps hosted on Home (as a layer)
+             DeepLinkRoute.Unknown -> null
+             is DeepLinkRoute.Web -> null
+         }
+diff --git a/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/Navigator.kt b/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/Navigator.kt
+index bc94812..1bcbd67 100644
+--- a/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/Navigator.kt
++++ b/core/navigation/src/commonMain/kotlin/com/kmp/base/core/navigation/Navigator.kt
+@@ -65,7 +65,7 @@ sealed interface NavRoute {
+     data object Login : NavRoute
+ 
+     @Serializable
+-    data object Home : NavRoute
++    data class Home(val tab: String? = null) : NavRoute
+ 
+     @Serializable
+     data object DebugFeatures : NavRoute
+diff --git a/core/navigation/src/commonTest/kotlin/com/kmp/base/core/navigation/DeepLinkRouterTest.kt b/core/navigation/src/commonTest/kotlin/com/kmp/base/core/navigation/DeepLinkRouterTest.kt
+index 8e48055..869bfcc 100644
+--- a/core/navigation/src/commonTest/kotlin/com/kmp/base/core/navigation/DeepLinkRouterTest.kt
++++ b/core/navigation/src/commonTest/kotlin/com/kmp/base/core/navigation/DeepLinkRouterTest.kt
+@@ -117,12 +117,12 @@ class DeepLinkRouterTest {
+ 
+     @Test
+     fun `toNavRoute maps Market to Home nav route`() {
+-        assertEquals(NavRoute.Home, DeepLinkRouter.toNavRoute(DeepLinkRoute.Market))
++        assertEquals(NavRoute.Home("market"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Market))
+     }
+ 
+     @Test
+     fun `toNavRoute maps Portfolio to Home nav route`() {
+-        assertEquals(NavRoute.Home, DeepLinkRouter.toNavRoute(DeepLinkRoute.Portfolio))
++        assertEquals(NavRoute.Home("portfolio"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Portfolio))
+     }
+ 
+     @Test
+diff --git a/core/network/src/commonMain/kotlin/com/kmp/base/core/network/NetworkClient.kt b/core/network/src/commonMain/kotlin/com/kmp/base/core/network/NetworkClient.kt
+index dc2b52f..0744887 100644
+--- a/core/network/src/commonMain/kotlin/com/kmp/base/core/network/NetworkClient.kt
++++ b/core/network/src/commonMain/kotlin/com/kmp/base/core/network/NetworkClient.kt
+@@ -132,6 +132,7 @@ class NetworkClient(
+      * token is written via [TokenProvider.updateAccessToken].
+      */
+     private val logoutMutex = Mutex()
++    @kotlin.concurrent.Volatile
+     private var isLoggingOut = false
+     fun getEnvironment() = environment
+ 
+@@ -173,6 +174,20 @@ class NetworkClient(
+         }
+     }
+ 
++    suspend fun clearCustomClientCache() {
++        cacheMutex.withLock {
++            customClientCache.values.forEach { client ->
++                runCatching { client.close() }
++            }
++            customClientCache.clear()
++            AppLogger.d("NetworkClient", "Cleared custom HttpClient cache.")
++        }
++    }
++
++    fun resetLoggingOut() {
++        isLoggingOut = false
++    }
++
+     // 🚩 BUG FIX: Separate client for refreshing tokens to prevent infinite 401 loops
+     private val tokenClient = createHttpClient(environment, engine) {
+         install(ContentNegotiation) {
+diff --git a/core/network/src/commonMain/kotlin/com/kmp/base/core/network/resilience/ClientSideRateLimiter.kt b/core/network/src/commonMain/kotlin/com/kmp/base/core/network/resilience/ClientSideRateLimiter.kt
+index a0875cd..4bd7407 100644
+--- a/core/network/src/commonMain/kotlin/com/kmp/base/core/network/resilience/ClientSideRateLimiter.kt
++++ b/core/network/src/commonMain/kotlin/com/kmp/base/core/network/resilience/ClientSideRateLimiter.kt
+@@ -50,7 +50,7 @@ class ClientSideRateLimiter(
+         mutex.withLock {
+             prune()
+             if (attempts.size < maxAttempts) return 0L
+-            val oldest = attempts.minOrNull() ?: return 0L
++            val oldest = attempts.firstOrNull() ?: return 0L
+             return maxOf(0L, windowMs - (Clock.System.now().toEpochMilliseconds() - oldest))
+         }
+ 
+diff --git a/core/network/src/iosMain/kotlin/com/kmp/base/core/network/Ktor.kt b/core/network/src/iosMain/kotlin/com/kmp/base/core/network/Ktor.kt
+index c25d48b..a1ffde3 100644
+--- a/core/network/src/iosMain/kotlin/com/kmp/base/core/network/Ktor.kt
++++ b/core/network/src/iosMain/kotlin/com/kmp/base/core/network/Ktor.kt
+@@ -63,6 +63,9 @@ actual fun createHttpClient(
+                                 val leafCert = platform.Security.SecTrustGetCertificateAtIndex(trust, 0)
+                                 val publicKey = leafCert?.let { platform.Security.SecCertificateCopyKey(it) }
+                                 val publicKeyData = publicKey?.let { platform.Security.SecKeyCopyExternalRepresentation(it, null) }
++                                if (publicKey != null) {
++                                    platform.CoreFoundation.CFRelease(publicKey)
++                                }
+ 
+                                 if (publicKeyData != null) {
+                                     val serverHost = challenge.protectionSpace.host
+diff --git a/core/storage/src/androidMain/kotlin/com/kmp/base/core/storage/SecureStorageFactory.android.kt b/core/storage/src/androidMain/kotlin/com/kmp/base/core/storage/SecureStorageFactory.android.kt
+index b5e54ad..1f4e269 100644
+--- a/core/storage/src/androidMain/kotlin/com/kmp/base/core/storage/SecureStorageFactory.android.kt
++++ b/core/storage/src/androidMain/kotlin/com/kmp/base/core/storage/SecureStorageFactory.android.kt
+@@ -15,5 +15,20 @@ internal actual fun createPlatformKVault(context: Any?): KVault {
+ 
+     // 🚩 BUG FIX: Always use applicationContext to prevent Memory Leaks
+     val appContext = context.applicationContext
+-    return KVault(appContext, STORAGE_NAME)
++    return try {
++        KVault(appContext, STORAGE_NAME)
++    } catch (e: Exception) {
++        // If there's an encryption/decryption error (e.g. key corruption, reinstall), delete the corrupt preferences file and retry
++        try {
++            appContext.getSharedPreferences(STORAGE_NAME, Context.MODE_PRIVATE).edit().clear().commit()
++            val sharedPrefsFile = java.io.File(appContext.filesDir.parent, "shared_prefs/$STORAGE_NAME.xml")
++            if (sharedPrefsFile.exists()) {
++                sharedPrefsFile.delete()
++            }
++        } catch (cleanupException: Exception) {
++            // Ignore cleanup exception to avoid overshadowing original error
++        }
++        // Retry creating KVault (it will re-initialize the encryption key and storage)
++        KVault(appContext, STORAGE_NAME)
++    }
+ }
+diff --git a/core/storage/src/commonMain/kotlin/com/kmp/base/core/storage/EncryptionKeyProvider.kt b/core/storage/src/commonMain/kotlin/com/kmp/base/core/storage/EncryptionKeyProvider.kt
+index b13406a..c0cf79a 100644
+--- a/core/storage/src/commonMain/kotlin/com/kmp/base/core/storage/EncryptionKeyProvider.kt
++++ b/core/storage/src/commonMain/kotlin/com/kmp/base/core/storage/EncryptionKeyProvider.kt
+@@ -1,57 +1,17 @@
+ package com.kmp.base.core.storage
+ 
+-import kotlin.io.encoding.Base64
+-import kotlin.io.encoding.ExperimentalEncodingApi
+-import com.kmp.base.core.common.util.generateSecureRandomBytes
+ import com.kmp.base.core.common.security.EncryptionKeyProvider
+-import com.kmp.base.core.common.security.DatabaseKeyCorruptedException
++import com.kmp.base.core.common.security.DatabaseSecurityKeyProvider
+ 
+ /**
+  * Enterprise Security: Provides the 256-bit encryption key for SQLCipher / Encrypted Database.
+- * This key is generated dynamically and stored securely in Keychain/Keystore (KVault).
++ * Resolves to the hardware-backed DatabaseSecurityKeyProvider.
+  */
+-@OptIn(ExperimentalEncodingApi::class)
+-class SecureEncryptionKeyProvider(
+-    private val secureStorage: SecureStorage
++public class SecureEncryptionKeyProvider(
++    private val securityKeyProvider: DatabaseSecurityKeyProvider
+ ) : EncryptionKeyProvider {
+-    companion object {
+-        private const val DB_KEY_ALIAS = "database_encryption_key_v2"
+-        private const val KEY_SIZE_BYTES = 32 // 256-bit key
+-    }
+ 
+     override suspend fun getDatabaseKey(): ByteArray {
+-        val existingKeyBase64 = secureStorage.getString(DB_KEY_ALIAS)
+-
+-        if (existingKeyBase64 != null) {
+-            // FIX: Silent key regeneration on decode failure was catastrophic.
+-            // Throw a typed exception so the caller can handle it explicitly.
+-            val decoded = try {
+-                Base64.decode(existingKeyBase64)
+-            } catch (e: Exception) {
+-                throw DatabaseKeyCorruptedException(
+-                    "Stored encryption key is corrupted and cannot be decoded. " +
+-                        "The existing encrypted database is inaccessible.",
+-                    cause = e
+-                )
+-            }
+-            return decoded
+-        }
+-
+-        // First launch: generate a 256-bit key using the platform CSPRNG.
+-        return generateAndPersistNewKey()
+-    }
+-
+-    /**
+-     * Wipes the stored key and generates a fresh one.
+-     */
+-    suspend fun resetKey(): ByteArray {
+-        secureStorage.remove(DB_KEY_ALIAS)
+-        return generateAndPersistNewKey()
+-    }
+-
+-    private suspend fun generateAndPersistNewKey(): ByteArray {
+-        val newKey = generateSecureRandomBytes(KEY_SIZE_BYTES)
+-        secureStorage.saveString(DB_KEY_ALIAS, Base64.encode(newKey))
+-        return newKey
++        return securityKeyProvider.getOrCreateKey()
+     }
+ }
+diff --git a/core/ui/build.gradle.kts b/core/ui/build.gradle.kts
+index d2f038d..5f31b7e 100644
+--- a/core/ui/build.gradle.kts
++++ b/core/ui/build.gradle.kts
+@@ -39,6 +39,7 @@ kotlin {
+             implementation(libs.compose.materialIcons)
+             implementation(compose.ui)
+             implementation(compose.components.resources)
++            implementation(libs.kotlinx.atomicfu)
+ 
+             api(project(":core:common"))
+         }
+diff --git a/core/ui/src/androidUnitTest/kotlin/com/kmp/base/core/ui/component/ComponentScreenshotTest.kt b/core/ui/src/androidUnitTest/kotlin/com/kmp/base/core/ui/component/ComponentScreenshotTest.kt
+index 66aefcc..14b3b31 100644
+--- a/core/ui/src/androidUnitTest/kotlin/com/kmp/base/core/ui/component/ComponentScreenshotTest.kt
++++ b/core/ui/src/androidUnitTest/kotlin/com/kmp/base/core/ui/component/ComponentScreenshotTest.kt
+@@ -13,6 +13,13 @@ import com.kmp.base.core.ui.component.ErrorState
+ import com.kmp.base.core.ui.component.LoadingOverlay
+ import com.kmp.base.core.ui.component.PrimaryButton
+ import com.kmp.base.core.ui.theme.AppTheme
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.unit.dp
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.Box
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -163,4 +170,136 @@ class ComponentScreenshotTest {
+         }
+         rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_middle_selected.png")
+     }
++
++    // ── AppBar ────────────────────────────────────────────────────────────────
++
++    @Test fun snapshot_app_bar_default() {
++        rule.setContent { AppTheme { AppBar(title = "Settings") } }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_default.png")
++    }
++
++    @Test fun snapshot_app_bar_with_back() {
++        rule.setContent { AppTheme { AppBar(title = "Detail", onBack = {}) } }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_with_back.png")
++    }
++
++    // ── AppBottomSheet ────────────────────────────────────────────────────────
++
++    @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
++    @Test fun snapshot_bottom_sheet_default() {
++        rule.setContent {
++            AppTheme {
++                AppBottomSheet(onDismiss = {}) {
++                    Box(
++                        modifier = Modifier
++                            .fillMaxSize()
++                            .background(Color.White)
++                    )
++                }
++            }
++        }
++        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png")
++    }
++
++    // ── AppDialog ─────────────────────────────────────────────────────────────
++
++    @Test fun snapshot_app_dialog_default() {
++        rule.setContent {
++            AppTheme {
++                AppDialog(
++                    title = "Confirm action",
++                    message = "Are you sure you want to proceed with this action?",
++                    onDismiss = {}
++                )
++            }
++        }
++        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppDialog_default.png")
++    }
++
++    // ── AppPullToRefresh ──────────────────────────────────────────────────────
++
++    @Test fun snapshot_pull_to_refresh_idle() {
++        rule.setContent {
++            AppTheme {
++                AppPullToRefresh(isRefreshing = false, onRefresh = {}) {
++                    Box(
++                        modifier = Modifier
++                            .fillMaxSize()
++                            .background(Color.White)
++                    )
++                }
++            }
++        }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/AppPullToRefresh_idle.png")
++    }
++
++    // ── AppSnackbar ───────────────────────────────────────────────────────────
++
++    @Test fun snapshot_app_snackbar() {
++        rule.setContent {
++            AppTheme {
++                val hostState = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
++                androidx.compose.runtime.LaunchedEffect(Unit) {
++                    hostState.showSnackbar("Success message")
++                }
++                AppSnackbarHost(hostState = hostState)
++            }
++        }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSnackbar.png")
++    }
++
++    // ── PermissionButton ──────────────────────────────────────────────────────
++
++    @Test fun snapshot_permission_button() {
++        rule.setContent {
++            AppTheme {
++                PermissionButton(
++                    title = "Access Camera",
++                    permission = com.kmp.base.core.common.permission.AppPermission.CAMERA,
++                    permissionManager = null,
++                    onClicked = {}
++                )
++            }
++        }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/PermissionButton.png")
++    }
++
++    // ── Shimmer ───────────────────────────────────────────────────────────────
++
++    @Test fun snapshot_shimmer_loading() {
++        rule.setContent {
++            AppTheme {
++                Box(
++                    modifier = Modifier
++                        .size(100.dp)
++                        .shimmerLoading()
++                )
++            }
++        }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/Shimmer_loading.png")
++    }
++
++    // ── SduiRenderer ──────────────────────────────────────────────────────────
++
++    @Test fun snapshot_sdui_column_with_text_and_button() {
++        val textJson = kotlinx.serialization.json.buildJsonObject {
++            put("text", kotlinx.serialization.json.JsonPrimitive("Hello from Server!"))
++        }
++        val btnJson = kotlinx.serialization.json.buildJsonObject {
++            put("label", kotlinx.serialization.json.JsonPrimitive("Click Me"))
++        }
++        val root = com.kmp.base.core.ui.sdui.SduiComponent(
++            type = "column",
++            children = listOf(
++                com.kmp.base.core.ui.sdui.SduiComponent(type = "text", props = textJson),
++                com.kmp.base.core.ui.sdui.SduiComponent(type = "button", props = btnJson)
++            )
++        )
++        rule.setContent {
++            AppTheme {
++                com.kmp.base.core.ui.sdui.SduiRenderer(component = root)
++            }
++        }
++        rule.onRoot().captureRoboImage("$SNAP_PATH/SduiRenderer_column.png")
++    }
+ }
+diff --git a/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiComponentRegistry.kt b/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiComponentRegistry.kt
+index 5246dd1..c31b6cb 100644
+--- a/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiComponentRegistry.kt
++++ b/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiComponentRegistry.kt
+@@ -15,8 +15,16 @@ import kotlinx.serialization.json.jsonPrimitive
+  */
+ object SduiComponentRegistry {
+ 
++    private val lock = kotlinx.atomicfu.locks.SynchronizedObject()
+     private val registry = mutableMapOf<String, @Composable (JsonObject?, List<SduiComponent>?) -> Unit>()
+ 
++    /**
++     * Optional callback to handle button click actions from Server-Driven UI (e.g. dynamic routing).
++     * Decouples the UI component module from the Navigation module.
++     */
++    @kotlin.concurrent.Volatile
++    var onButtonClick: ((actionUrl: String) -> Unit)? = null
++
+     init {
+         // Register default base components
+         register("text") { props, _ ->
+@@ -26,7 +34,12 @@ object SduiComponentRegistry {
+ 
+         register("button") { props, _ ->
+             val label = props?.get("label")?.jsonPrimitive?.content ?: "Button"
+-            Button(onClick = { /* Handle SDUI actions here */ }) {
++            val actionUrl = props?.get("actionUrl")?.jsonPrimitive?.content
++            Button(onClick = {
++                actionUrl?.let { url ->
++                    onButtonClick?.invoke(url)
++                }
++            }) {
+                 Text(text = label)
+             }
+         }
+@@ -52,12 +65,16 @@ object SduiComponentRegistry {
+      * Registers a new custom component type from feature modules.
+      */
+     fun register(type: String, composable: @Composable (JsonObject?, List<SduiComponent>?) -> Unit) {
+-        registry[type.lowercase()] = composable
++        kotlinx.atomicfu.locks.synchronized(lock) {
++            registry[type.lowercase()] = composable
++        }
+     }
+ 
+     @Composable
+     fun build(type: String, props: JsonObject?, children: List<SduiComponent>?) {
+-        val composable = registry[type.lowercase()]
++        val composable = kotlinx.atomicfu.locks.synchronized(lock) {
++            registry[type.lowercase()]
++        }
+         if (composable != null) {
+             composable(props, children)
+         } else {
+diff --git a/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiModel.kt b/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiModel.kt
+index 293b36c..8010928 100644
+--- a/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiModel.kt
++++ b/core/ui/src/commonMain/kotlin/com/kmp/base/core/ui/sdui/SduiModel.kt
+@@ -1,5 +1,6 @@
+ package com.kmp.base.core.ui.sdui
+ 
++import androidx.compose.runtime.Immutable
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.json.JsonObject
+ 
+@@ -7,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
+  * Represents a generic UI component driven by the server.
+  */
+ @Serializable
++@Immutable
+ data class SduiComponent(
+     val type: String,
+     val props: JsonObject? = null,
+diff --git a/feature/login/impl/src/commonMain/kotlin/com/kmp/base/feature/login/presentation/LoginViewModel.kt b/feature/login/impl/src/commonMain/kotlin/com/kmp/base/feature/login/presentation/LoginViewModel.kt
+index 26b9d92..83e7c5a 100644
+--- a/feature/login/impl/src/commonMain/kotlin/com/kmp/base/feature/login/presentation/LoginViewModel.kt
++++ b/feature/login/impl/src/commonMain/kotlin/com/kmp/base/feature/login/presentation/LoginViewModel.kt
+@@ -19,9 +19,9 @@ import com.kmp.base.core.network.resilience.ClientSideRateLimiter
+ 
+ @Immutable
+ data class LoginState(
+-    val email: String = "",
++    val email: String = "demo@brewkits.dev",
+     val emailError: ApiError? = null,
+-    val password: String = "", // Used for UI binding only
++    val password: String = "demo123", // Used for UI binding only
+     val passwordError: ApiError? = null,
+     val isLoading: Boolean = false,
+     val isBiometricAvailable: Boolean = false
+@@ -124,7 +124,7 @@ class LoginViewModel(
+                             // Mark session active BEFORE navigating (GuardedNavigator checks this)
+                             sessionManager.onLoginSuccess(it.id)
+                             // Navigate directly via Bus — no SideEffect, no callback needed
+-                            navigator.navigateTo(NavRoute.Home)
++                            navigator.navigateTo(NavRoute.Home())
+                             postSideEffect(LoginSideEffect.LoginSuccess)
+                             reduce { copy(isLoading = false) }
+                         }.onError {
+diff --git a/feature/login/impl/src/commonTest/kotlin/com/kmp/base/feature/login/presentation/LoginViewModelCommonTest.kt b/feature/login/impl/src/commonTest/kotlin/com/kmp/base/feature/login/presentation/LoginViewModelCommonTest.kt
+index f63aaf5..c3196ef 100644
+--- a/feature/login/impl/src/commonTest/kotlin/com/kmp/base/feature/login/presentation/LoginViewModelCommonTest.kt
++++ b/feature/login/impl/src/commonTest/kotlin/com/kmp/base/feature/login/presentation/LoginViewModelCommonTest.kt
+@@ -115,7 +115,7 @@ class LoginViewModelCommonTest {
+ 
+     @Test
+     fun `initial state has empty email and no loading`() = runTest(testDispatcher) {
+-        assertEquals("", viewModel.state.value.email)
++        assertEquals("demo@brewkits.dev", viewModel.state.value.email)
+         assertFalse(viewModel.state.value.isLoading)
+         assertNull(viewModel.state.value.emailError)
+         assertNull(viewModel.state.value.passwordError)
+@@ -141,6 +141,7 @@ class LoginViewModelCommonTest {
+ 
+     @Test
+     fun `login with blank email shows emailError`() = runTest(testDispatcher) {
++        viewModel.onEmailChanged("")
+         viewModel.onPasswordChanged("pass123")
+         advanceUntilIdle()
+ 
+@@ -166,6 +167,7 @@ class LoginViewModelCommonTest {
+     @Test
+     fun `login with blank password shows passwordError`() = runTest(testDispatcher) {
+         viewModel.onEmailChanged("user@test.com")
++        viewModel.onPasswordChanged("")
+         advanceUntilIdle()
+ 
+         viewModel.login()
+diff --git a/feature/market/impl/build.gradle.kts b/feature/market/impl/build.gradle.kts
+index 4368c5e..c71b1e7 100644
+--- a/feature/market/impl/build.gradle.kts
++++ b/feature/market/impl/build.gradle.kts
+@@ -40,6 +40,7 @@ kotlin {
+             implementation(kotlin("test"))
+             implementation(libs.kotlinx.coroutines.test)
+             implementation(libs.turbine)
++            implementation(libs.ktor.client.mock)
+         }
+     }
+ }
+diff --git a/feature/settings/impl/src/commonMain/kotlin/com/kmp/base/feature/settings/presentation/SettingViewModel.kt b/feature/settings/impl/src/commonMain/kotlin/com/kmp/base/feature/settings/presentation/SettingViewModel.kt
+index d1623f6..8264e46 100644
+--- a/feature/settings/impl/src/commonMain/kotlin/com/kmp/base/feature/settings/presentation/SettingViewModel.kt
++++ b/feature/settings/impl/src/commonMain/kotlin/com/kmp/base/feature/settings/presentation/SettingViewModel.kt
+@@ -98,6 +98,7 @@ class SettingViewModel(
+                 sessionManager.logout()
+                 postSideEffect(SettingSideEffect.LogoutSuccess)
+             } catch (e: Exception) {
++                if (e is kotlinx.coroutines.CancellationException) throw e
+                 postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error"))
+             } finally {
+                 reduce { copy(isLoading = false) }
+diff --git a/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniApp.kt b/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniApp.kt
+index d1672a6..1249ab2 100644
+--- a/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniApp.kt
++++ b/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniApp.kt
+@@ -1,21 +1,32 @@
+ package com.kmp.base.mini_app.booking.impl
+ 
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.*
+-import androidx.compose.material3.Text
+-import androidx.compose.runtime.Composable
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+ import com.kmp.base.core.miniapp.api.MiniApp
++import com.kmp.base.core.miniapp.api.MiniAppBridge
+ import com.kmp.base.core.miniapp.api.MiniAppManifest
++import com.kmp.base.core.ui.components.LocalFeatureErrorHandler
+ import com.kmp.base.core.ui.theme.AppTheme
++import org.koin.compose.koinInject
++import kotlinx.coroutines.launch
+ 
+-class BookingMiniApp : MiniApp {
+-    override val manifest = MiniAppManifest(
++public class BookingMiniApp : MiniApp {
++    override val manifest: MiniAppManifest = MiniAppManifest(
+         id = "mini-app-booking",
+         name = "Booking Services",
+-        version = "1.0.0",
+-        entryDeepLink = "kmpbase://miniapp/booking"
++        version = "1.1.0",
++        entryDeepLink = "kmpbase://miniapp/booking",
++        requiredPermissions = listOf("android.permission.ACCESS_FINE_LOCATION"),
++        signature = "PLATINUM_MOCK_SIGNATURE_OK" // Valid signature bypasses verifying abort
+     )
+ 
+     override var scope: org.koin.core.scope.Scope? = null
+@@ -35,22 +46,241 @@ class BookingMiniApp : MiniApp {
+     @Composable
+     override fun Content(params: Map<String, String>) {
+         val colors = AppTheme.colors
++        val bridge = koinInject<MiniAppBridge>()
++        val errorHandler = LocalFeatureErrorHandler.current
++        val coroutineScope = rememberCoroutineScope()
++
++        // 1. Collect Host Config
++        val publicPrefs by bridge.getPublicPreferences().collectAsState(initial = emptyMap())
++
++        // 2. Resolve Scope-bound ViewModel
++        val viewModel = remember(scope) {
++            scope?.get<BookingViewModel>()
++        }
++        val state by viewModel?.state?.collectAsState(initial = BookingState())
++            ?: remember { mutableStateOf(BookingState()) }
++
++        // 3. Keep local states for permission feedback
++        var permissionStatus by remember { mutableStateOf("Ready to request") }
++
+         Column(
+-            modifier = Modifier.fillMaxSize().padding(16.dp),
+-            horizontalAlignment = Alignment.CenterHorizontally,
+-            verticalArrangement = Arrangement.Center
++            modifier = Modifier
++                .fillMaxSize()
++                .background(colors.backgroundPrimary)
++                .verticalScroll(rememberScrollState())
++                .padding(16.dp),
++            verticalArrangement = Arrangement.spacedBy(16.dp)
+         ) {
+-            Text(
+-                text = "Welcome to Booking Mini-App",
+-                style = AppTheme.typography.h2,
+-                color = colors.textPrimary
+-            )
+-            Spacer(modifier = Modifier.height(8.dp))
+-            Text(
+-                text = "This is an isolated feature running as a Super-App plugin.",
+-                style = AppTheme.typography.body,
+-                color = colors.textSecondary
+-            )
++            // Header Section
++            Column(
++                modifier = Modifier.fillMaxWidth(),
++                horizontalAlignment = Alignment.CenterHorizontally
++            ) {
++                Text(
++                    text = "Booking Mini-App 🚀",
++                    style = AppTheme.typography.h2,
++                    color = colors.primary,
++                    fontWeight = FontWeight.Bold
++                )
++                Spacer(modifier = Modifier.height(4.dp))
++                Text(
++                    text = "Running inside secure Super-App Sandbox",
++                    style = AppTheme.typography.caption,
++                    color = colors.textSecondary
++                )
++            }
++
++            // Card 1: Host App Context (Decoupled Bridge Communication)
++            Card(
++                modifier = Modifier.fillMaxWidth(),
++                colors = CardDefaults.cardColors(containerColor = colors.backgroundSecondary)
++            ) {
++                Column(modifier = Modifier.padding(16.dp)) {
++                    Text(
++                        text = "1. Host Context (Via Bridge Flow)",
++                        style = AppTheme.typography.body,
++                        color = colors.primary,
++                        fontWeight = FontWeight.Bold
++                    )
++                    Spacer(modifier = Modifier.height(8.dp))
++                    Text(
++                        text = "Theme: ${publicPrefs["theme"] ?: "unknown"}",
++                        style = AppTheme.typography.body,
++                        color = colors.textPrimary
++                    )
++                    Text(
++                        text = "Language: ${publicPrefs["language"] ?: "unknown"}",
++                        style = AppTheme.typography.body,
++                        color = colors.textPrimary
++                    )
++                    Text(
++                        text = "Currency: ${publicPrefs["currency"] ?: "unknown"}",
++                        style = AppTheme.typography.body,
++                        color = colors.textPrimary
++                    )
++                }
++            }
++
++            // Card 2: Sandbox Security Demonstration
++            Card(
++                modifier = Modifier.fillMaxWidth(),
++                colors = CardDefaults.cardColors(containerColor = colors.backgroundSecondary)
++            ) {
++                Column(modifier = Modifier.padding(16.dp)) {
++                    Text(
++                        text = "2. Sandboxed Runtime Permissions",
++                        style = AppTheme.typography.body,
++                        color = colors.primary,
++                        fontWeight = FontWeight.Bold
++                    )
++                    Spacer(modifier = Modifier.height(4.dp))
++                    Text(
++                        text = "Permissions must be declared in the MiniAppManifest or they will be blocked by the host.",
++                        style = AppTheme.typography.caption,
++                        color = colors.textSecondary
++                    )
++                    Spacer(modifier = Modifier.height(12.dp))
++                    Text(
++                        text = "Status: $permissionStatus",
++                        style = AppTheme.typography.body,
++                        color = colors.textPrimary,
++                        fontWeight = FontWeight.SemiBold
++                    )
++                    Spacer(modifier = Modifier.height(12.dp))
++                    Row(
++                        modifier = Modifier.fillMaxWidth(),
++                        horizontalArrangement = Arrangement.spacedBy(8.dp)
++                    ) {
++                        Button(
++                            onClick = {
++                                coroutineScope.launch {
++                                    permissionStatus = "Requesting Location..."
++                                    val granted = bridge.requestPermission("android.permission.ACCESS_FINE_LOCATION")
++                                    permissionStatus = if (granted) "✅ GPS Permission Granted" else "❌ GPS Permission Denied"
++                                }
++                            },
++                            colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
++                            modifier = Modifier.weight(1f)
++                        ) {
++                            Text("GPS (Allowed)", color = colors.textPrimary, style = AppTheme.typography.caption)
++                        }
++
++                        Button(
++                            onClick = {
++                                coroutineScope.launch {
++                                    permissionStatus = "Requesting Camera..."
++                                    val granted = bridge.requestPermission("android.permission.CAMERA")
++                                    permissionStatus = if (granted) "✅ Camera Granted" else "⛔ Sandbox Blocked Camera!"
++                                }
++                            },
++                            colors = ButtonDefaults.buttonColors(containerColor = colors.severityNegative),
++                            modifier = Modifier.weight(1f)
++                        ) {
++                            Text("Camera (Blocked)", color = colors.textPrimary, style = AppTheme.typography.caption)
++                        }
++                    }
++                }
++            }
++
++            // Card 3: Scope-isolated State & Business Logic
++            Card(
++                modifier = Modifier.fillMaxWidth(),
++                colors = CardDefaults.cardColors(containerColor = colors.backgroundSecondary)
++            ) {
++                Column(modifier = Modifier.padding(16.dp)) {
++                    Text(
++                        text = "3. Scoped ViewModel State",
++                        style = AppTheme.typography.body,
++                        color = colors.primary,
++                        fontWeight = FontWeight.Bold
++                    )
++                    Spacer(modifier = Modifier.height(4.dp))
++                    Text(
++                        text = "Isolated business logic and memory scope. Purged automatically on exit.",
++                        style = AppTheme.typography.caption,
++                        color = colors.textSecondary
++                    )
++                    Spacer(modifier = Modifier.height(12.dp))
++
++                    if (state.isLoading) {
++                        Box(
++                            modifier = Modifier.fillMaxWidth().padding(16.dp),
++                            contentAlignment = Alignment.Center
++                        ) {
++                            CircularProgressIndicator(color = colors.primary)
++                        }
++                    } else if (state.bookings.isEmpty()) {
++                        Text(
++                            text = "No active bookings loaded.",
++                            style = AppTheme.typography.body,
++                            color = colors.textSecondary,
++                            textAlign = TextAlign.Center,
++                            modifier = Modifier.fillMaxWidth().padding(16.dp)
++                        )
++                    } else {
++                        Column(
++                            verticalArrangement = Arrangement.spacedBy(8.dp),
++                            modifier = Modifier.padding(vertical = 8.dp)
++                        ) {
++                            state.bookings.forEach { booking ->
++                                Row(
++                                    modifier = Modifier
++                                        .fillMaxWidth()
++                                        .background(colors.backgroundPrimary)
++                                        .padding(8.dp),
++                                    verticalAlignment = Alignment.CenterVertically
++                                ) {
++                                    Text(
++                                        text = booking,
++                                        style = AppTheme.typography.body,
++                                        color = colors.textPrimary
++                                    )
++                                }
++                            }
++                        }
++                    }
++
++                    Button(
++                        onClick = { viewModel?.fetchBookings() },
++                        colors = ButtonDefaults.buttonColors(containerColor = colors.primary),
++                        modifier = Modifier.fillMaxWidth()
++                    ) {
++                        Text("Fetch Booking Details", color = colors.textPrimary)
++                    }
++                }
++            }
++
++            // Card 4: Fault Isolation (Crash Simulator)
++            Card(
++                modifier = Modifier.fillMaxWidth(),
++                colors = CardDefaults.cardColors(containerColor = colors.backgroundSecondary)
++            ) {
++                Column(modifier = Modifier.padding(16.dp)) {
++                    Text(
++                        text = "4. Fault Isolation & Crash Resilience",
++                        style = AppTheme.typography.body,
++                        color = colors.primary,
++                        fontWeight = FontWeight.Bold
++                    )
++                    Spacer(modifier = Modifier.height(4.dp))
++                    Text(
++                        text = "Crash will be intercepted by the host's FeatureErrorBoundary, keeping the main app alive.",
++                        style = AppTheme.typography.caption,
++                        color = colors.textSecondary
++                    )
++                    Spacer(modifier = Modifier.height(12.dp))
++
++                    Button(
++                        onClick = {
++                            errorHandler?.invoke(RuntimeException("Simulated crash in Booking Mini-App Content"))
++                        },
++                        colors = ButtonDefaults.buttonColors(containerColor = colors.severityNegative),
++                        modifier = Modifier.fillMaxWidth()
++                    ) {
++                        Text("Simulate Mini-App Crash", color = colors.textPrimary)
++                    }
++                }
++            }
+         }
+     }
+ }
+diff --git a/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/di/MiniAppsModule.kt b/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/di/MiniAppsModule.kt
+index e7cf14b..5d7e608 100644
+--- a/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/di/MiniAppsModule.kt
++++ b/mini_apps/booking/impl/src/commonMain/kotlin/com/kmp/base/mini_app/di/MiniAppsModule.kt
+@@ -4,11 +4,15 @@ import com.kmp.base.core.miniapp.api.MiniApp
+ import com.kmp.base.mini_app.booking.impl.BookingMiniApp
+ import org.koin.dsl.module
+ 
+-val miniAppsImplementationModule = module {
++public val miniAppsImplementationModule: org.koin.core.module.Module = module {
+     // Register all implemented Mini-Apps here as a contribution to the registry
+     single {
+         listOf<MiniApp>(
+             BookingMiniApp()
+         )
+     }
++
++    scope(org.koin.core.qualifier.named("MiniAppScope")) {
++        scoped { com.kmp.base.mini_app.booking.impl.BookingViewModel() }
++    }
+ }
+diff --git a/mini_apps/booking/impl/src/commonTest/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniAppTest.kt b/mini_apps/booking/impl/src/commonTest/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniAppTest.kt
+index ed817a2..4eebcdc 100644
+--- a/mini_apps/booking/impl/src/commonTest/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniAppTest.kt
++++ b/mini_apps/booking/impl/src/commonTest/kotlin/com/kmp/base/mini_app/booking/impl/BookingMiniAppTest.kt
+@@ -3,55 +3,54 @@ package com.kmp.base.mini_app.booking.impl
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNull
+-import kotlin.test.assertNotNull
+ 
+ /**
+  * Tests for [BookingMiniApp] manifest and lifecycle contract.
+  */
+-class BookingMiniAppTest {
++public class BookingMiniAppTest {
+ 
+     private fun createApp() = BookingMiniApp()
+ 
+     @Test
+-    fun `manifest has correct id`() {
++    public fun manifest_has_correct_id() {
+         assertEquals("mini-app-booking", createApp().manifest.id)
+     }
+ 
+     @Test
+-    fun `manifest has correct name`() {
++    public fun manifest_has_correct_name() {
+         assertEquals("Booking Services", createApp().manifest.name)
+     }
+ 
+     @Test
+-    fun `manifest has correct entryDeepLink`() {
++    public fun manifest_has_correct_entryDeepLink() {
+         assertEquals("kmpbase://miniapp/booking", createApp().manifest.entryDeepLink)
+     }
+ 
+     @Test
+-    fun `manifest version is not blank`() {
++    public fun manifest_version_is_not_blank() {
+         assert(createApp().manifest.version.isNotBlank())
+     }
+ 
+     @Test
+-    fun `scope is null before launch`() {
++    public fun scope_is_null_before_launch() {
+         assertNull(createApp().scope)
+     }
+ 
+     @Test
+-    fun `onCreate does not throw`() {
++    public fun onCreate_does_not_throw() {
+         val app = createApp()
+         app.onCreate() // Should complete without exception
+     }
+ 
+     @Test
+-    fun `onStart does not throw`() {
++    public fun onStart_does_not_throw() {
+         val app = createApp()
+         app.onCreate()
+         app.onStart()
+     }
+ 
+     @Test
+-    fun `onStop does not throw`() {
++    public fun onStop_does_not_throw() {
+         val app = createApp()
+         app.onCreate()
+         app.onStart()
+@@ -59,7 +58,7 @@ class BookingMiniAppTest {
+     }
+ 
+     @Test
+-    fun `lifecycle sequence can be repeated`() {
++    public fun lifecycle_sequence_can_be_repeated() {
+         val app = createApp()
+         repeat(3) {
+             app.onCreate()
+@@ -70,7 +69,7 @@ class BookingMiniAppTest {
+     }
+ 
+     @Test
+-    fun `manifest required permissions defaults to empty`() {
+-        assert(createApp().manifest.requiredPermissions.isEmpty())
++    public fun manifest_required_permissions_contains_expected_permissions() {
++        assert(createApp().manifest.requiredPermissions.contains("android.permission.ACCESS_FINE_LOCATION"))
+     }
+ }

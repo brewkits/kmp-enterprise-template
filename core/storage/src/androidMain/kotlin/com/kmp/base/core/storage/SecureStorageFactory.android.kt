@@ -15,5 +15,20 @@ internal actual fun createPlatformKVault(context: Any?): KVault {
 
     // 🚩 BUG FIX: Always use applicationContext to prevent Memory Leaks
     val appContext = context.applicationContext
-    return KVault(appContext, STORAGE_NAME)
+    return try {
+        KVault(appContext, STORAGE_NAME)
+    } catch (e: Exception) {
+        // If there's an encryption/decryption error (e.g. key corruption, reinstall), delete the corrupt preferences file and retry
+        try {
+            appContext.getSharedPreferences(STORAGE_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+            val sharedPrefsFile = java.io.File(appContext.filesDir.parent, "shared_prefs/$STORAGE_NAME.xml")
+            if (sharedPrefsFile.exists()) {
+                sharedPrefsFile.delete()
+            }
+        } catch (cleanupException: Exception) {
+            // Ignore cleanup exception to avoid overshadowing original error
+        }
+        // Retry creating KVault (it will re-initialize the encryption key and storage)
+        KVault(appContext, STORAGE_NAME)
+    }
 }

@@ -117,12 +117,12 @@ class DeepLinkRouterTest {
 
     @Test
     fun `toNavRoute maps Market to Home nav route`() {
-        assertEquals(NavRoute.Home, DeepLinkRouter.toNavRoute(DeepLinkRoute.Market))
+        assertEquals(NavRoute.Home("market"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Market))
     }
 
     @Test
     fun `toNavRoute maps Portfolio to Home nav route`() {
-        assertEquals(NavRoute.Home, DeepLinkRouter.toNavRoute(DeepLinkRoute.Portfolio))
+        assertEquals(NavRoute.Home("portfolio"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Portfolio))
     }
 
     @Test

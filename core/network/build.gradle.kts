@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("kmp.multiplatform.library")
     alias(libs.plugins.kotlinSerialization)
@@ -43,4 +45,34 @@ kotlin {
 
 android {
     namespace = "com.kmp.base.core.network"
+}
+
+val generateBuildConfig = tasks.register("generateBuildConfig") {
+    val localPropsFile = rootProject.file("local.properties")
+    val localProps = Properties()
+    if (localPropsFile.exists()) {
+        localProps.load(localPropsFile.inputStream())
+    }
+    val xApiKey = localProps.getProperty("x.api.key") ?: System.getenv("X_API_KEY") ?: ""
+    val outputDir = layout.buildDirectory.dir("generated/source/buildconfig/commonMain/kotlin")
+    outputs.dir(outputDir)
+    
+    doLast {
+        val out = File(outputDir.get().asFile, "com/kmp/base/core/network")
+        out.mkdirs()
+        val file = File(out, "BuildConfig.kt")
+        file.writeText("""
+            package com.kmp.base.core.network
+            
+            internal object BuildConfig {
+                const val X_API_KEY = "$xApiKey"
+            }
+        """.trimIndent())
+    }
+}
+
+kotlin {
+    sourceSets.commonMain.configure {
+        kotlin.srcDir(generateBuildConfig.map { it.outputs.files.singleFile })
+    }
 }

@@ -87,14 +87,16 @@ class BaseMviViewModelTest {
     @Test
     fun `saveState and restoreState works via SavedStateHandle`() =
         runTest {
+            val scheduler = testScheduler
+            val testDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(scheduler)
             val savedStateHandle = SavedStateHandle()
             val viewModel = TestViewModel(savedStateHandle = savedStateHandle, backgroundDispatcher = testDispatcher)
 
             viewModel.increment()
             
             // Advance virtual time to trigger the debounced save job
-            testDispatcher.scheduler.advanceTimeBy(400)
-            testDispatcher.scheduler.runCurrent()
+            scheduler.advanceTimeBy(400)
+            scheduler.runCurrent()
             
             viewModel.saveStateSync()
 

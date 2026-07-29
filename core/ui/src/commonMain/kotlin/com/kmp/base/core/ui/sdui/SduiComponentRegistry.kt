@@ -15,7 +15,15 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 object SduiComponentRegistry {
 
+    private val lock = kotlinx.atomicfu.locks.SynchronizedObject()
     private val registry = mutableMapOf<String, @Composable (JsonObject?, List<SduiComponent>?) -> Unit>()
+
+    /**
+     * Optional callback to handle button click actions from Server-Driven UI (e.g. dynamic routing).
+     * Decouples the UI component module from the Navigation module.
+     */
+    @kotlin.concurrent.Volatile
+    var onButtonClick: ((actionUrl: String) -> Unit)? = null
 
     init {
         // Register default base components
@@ -26,7 +34,12 @@ object SduiComponentRegistry {
 
         register("button") { props, _ ->
             val label = props?.get("label")?.jsonPrimitive?.content ?: "Button"
-            Button(onClick = { /* Handle SDUI actions here */ }) {
+            val actionUrl = props?.get("actionUrl")?.jsonPrimitive?.content
+            Button(onClick = {
+                actionUrl?.let { url ->
+                    onButtonClick?.invoke(url)
+                }
+            }) {
                 Text(text = label)
             }
         }
@@ -52,12 +65,16 @@ object SduiComponentRegistry {
      * Registers a new custom component type from feature modules.
      */
     fun register(type: String, composable: @Composable (JsonObject?, List<SduiComponent>?) -> Unit) {
-        registry[type.lowercase()] = composable
+        kotlinx.atomicfu.locks.synchronized(lock) {
+            registry[type.lowercase()] = composable
+        }
     }
 
     @Composable
     fun build(type: String, props: JsonObject?, children: List<SduiComponent>?) {
-        val composable = registry[type.lowercase()]
+        val composable = kotlinx.atomicfu.locks.synchronized(lock) {
+            registry[type.lowercase()]
+        }
         if (composable != null) {
             composable(props, children)
         } else {

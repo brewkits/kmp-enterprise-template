@@ -3,55 +3,54 @@ package com.kmp.base.mini_app.booking.impl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertNotNull
 
 /**
  * Tests for [BookingMiniApp] manifest and lifecycle contract.
  */
-class BookingMiniAppTest {
+public class BookingMiniAppTest {
 
     private fun createApp() = BookingMiniApp()
 
     @Test
-    fun `manifest has correct id`() {
+    public fun manifest_has_correct_id() {
         assertEquals("mini-app-booking", createApp().manifest.id)
     }
 
     @Test
-    fun `manifest has correct name`() {
+    public fun manifest_has_correct_name() {
         assertEquals("Booking Services", createApp().manifest.name)
     }
 
     @Test
-    fun `manifest has correct entryDeepLink`() {
+    public fun manifest_has_correct_entryDeepLink() {
         assertEquals("kmpbase://miniapp/booking", createApp().manifest.entryDeepLink)
     }
 
     @Test
-    fun `manifest version is not blank`() {
+    public fun manifest_version_is_not_blank() {
         assert(createApp().manifest.version.isNotBlank())
     }
 
     @Test
-    fun `scope is null before launch`() {
+    public fun scope_is_null_before_launch() {
         assertNull(createApp().scope)
     }
 
     @Test
-    fun `onCreate does not throw`() {
+    public fun onCreate_does_not_throw() {
         val app = createApp()
         app.onCreate() // Should complete without exception
     }
 
     @Test
-    fun `onStart does not throw`() {
+    public fun onStart_does_not_throw() {
         val app = createApp()
         app.onCreate()
         app.onStart()
     }
 
     @Test
-    fun `onStop does not throw`() {
+    public fun onStop_does_not_throw() {
         val app = createApp()
         app.onCreate()
         app.onStart()
@@ -59,7 +58,7 @@ class BookingMiniAppTest {
     }
 
     @Test
-    fun `lifecycle sequence can be repeated`() {
+    public fun lifecycle_sequence_can_be_repeated() {
         val app = createApp()
         repeat(3) {
             app.onCreate()
@@ -70,7 +69,7 @@ class BookingMiniAppTest {
     }
 
     @Test
-    fun `manifest required permissions defaults to empty`() {
-        assert(createApp().manifest.requiredPermissions.isEmpty())
+    public fun manifest_required_permissions_contains_expected_permissions() {
+        assert(createApp().manifest.requiredPermissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
 }

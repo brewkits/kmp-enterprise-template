@@ -65,7 +65,7 @@ sealed interface NavRoute {
     data object Login : NavRoute
 
     @Serializable
-    data object Home : NavRoute
+    data class Home(val tab: String? = null) : NavRoute
 
     @Serializable
     data object DebugFeatures : NavRoute

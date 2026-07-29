@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import com.kmp.base.config.AppBuildConfig
@@ -249,6 +250,18 @@ val appModule = module {
                 // Resolve UserRepository dynamically to avoid circular dependencies
                 val userRepo = get<UserRepository>()
                 userRepo.clearUserData()
+
+                // Clear cached HTTP clients & reset concurrency guard flag
+                val networkClient = get<com.kmp.base.core.network.NetworkClient>()
+                networkClient.clearCustomClientCache()
+                networkClient.resetLoggingOut()
+            },
+            onLoginSuccessCallback = {
+                val networkClient = get<com.kmp.base.core.network.NetworkClient>()
+                val appScope = get<kotlinx.coroutines.CoroutineScope>(org.koin.core.qualifier.named("app_scope"))
+                appScope.launch {
+                    networkClient.resetLoggingOut()
+                }
             }
         )
     }

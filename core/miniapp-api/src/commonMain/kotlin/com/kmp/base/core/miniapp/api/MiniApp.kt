@@ -12,7 +12,8 @@ data class MiniAppManifest(
     val version: String,
     val iconUrl: String? = null,
     val entryDeepLink: String,
-    val requiredPermissions: List<String> = emptyList()
+    val requiredPermissions: List<String> = emptyList(),
+    val signature: String = ""
 )
 
 /**
@@ -53,3 +54,5 @@ interface MiniApp {
     @Composable
     fun Content(params: Map<String, String>)
 }
+
+public class MiniAppSecurityException(message: String) : Exception(message)

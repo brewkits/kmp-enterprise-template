@@ -22,16 +22,16 @@ class NavigationTest {
     fun `navigation - allows Home if user is logged in`() {
         every { mockSessionManager.isLoggedIn } returns true
 
-        navigator.navigateTo(NavRoute.Home)
+        navigator.navigateTo(NavRoute.Home())
 
-        verify { mockDelegate.navigateTo(NavRoute.Home) }
+        verify { mockDelegate.navigateTo(NavRoute.Home()) }
     }
 
     @Test
     fun `navigation - redirects to Login if session is dead and targeting Home`() {
         every { mockSessionManager.isLoggedIn } returns false
 
-        navigator.navigateTo(NavRoute.Home)
+        navigator.navigateTo(NavRoute.Home())
 
         // Should ignore Home and force Login with clearing backstack
         verify { mockDelegate.navigateAndClear(NavRoute.Login) }

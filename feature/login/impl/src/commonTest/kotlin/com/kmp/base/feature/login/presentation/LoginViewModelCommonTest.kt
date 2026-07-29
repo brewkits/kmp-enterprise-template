@@ -115,7 +115,7 @@ class LoginViewModelCommonTest {
 
     @Test
     fun `initial state has empty email and no loading`() = runTest(testDispatcher) {
-        assertEquals("", viewModel.state.value.email)
+        assertEquals("demo@brewkits.dev", viewModel.state.value.email)
         assertFalse(viewModel.state.value.isLoading)
         assertNull(viewModel.state.value.emailError)
         assertNull(viewModel.state.value.passwordError)
@@ -141,6 +141,7 @@ class LoginViewModelCommonTest {
 
     @Test
     fun `login with blank email shows emailError`() = runTest(testDispatcher) {
+        viewModel.onEmailChanged("")
         viewModel.onPasswordChanged("pass123")
         advanceUntilIdle()
 
@@ -166,6 +167,7 @@ class LoginViewModelCommonTest {
     @Test
     fun `login with blank password shows passwordError`() = runTest(testDispatcher) {
         viewModel.onEmailChanged("user@test.com")
+        viewModel.onPasswordChanged("")
         advanceUntilIdle()
 
         viewModel.login()

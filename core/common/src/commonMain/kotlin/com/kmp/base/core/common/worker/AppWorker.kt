@@ -59,6 +59,7 @@ public class AppSyncWorker : Worker {
                 WorkerResult.Failure("Partial success, retrying ${result.failedIds.size} failed tasks.")
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             AppLogger.e(TAG, "❌ Background sync failed with fatal error", e)
             WorkerResult.Failure("Sync failed: ${e.message}")
         }

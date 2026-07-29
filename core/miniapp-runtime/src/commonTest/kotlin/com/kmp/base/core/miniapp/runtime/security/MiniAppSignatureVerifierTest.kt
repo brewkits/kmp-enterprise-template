@@ -1,0 +1,103 @@
+package com.kmp.base.core.miniapp.runtime.security
+
+import com.kmp.base.core.miniapp.api.MiniAppManifest
+import dev.whyoleg.cryptography.CryptographyProvider
+import dev.whyoleg.cryptography.algorithms.RSA
+import dev.whyoleg.cryptography.algorithms.SHA256
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlinx.coroutines.test.runTest
+
+@OptIn(ExperimentalEncodingApi::class)
+public class MiniAppSignatureVerifierTest {
+
+    @Test
+    public fun testDemoBypassSignature(): Unit = runTest {
+        val verifier = MiniAppSignatureVerifierImpl()
+        
+        val manifestBypass1 = MiniAppManifest(
+            id = "test-app",
+            name = "Test",
+            version = "1.0",
+            entryDeepLink = "kmpbase://miniapp/test",
+            signature = "valid_sig_test-app"
+        )
+        assertTrue(verifier.verify(manifestBypass1))
+
+        val manifestBypass2 = MiniAppManifest(
+            id = "test-app",
+            name = "Test",
+            version = "1.0",
+            entryDeepLink = "kmpbase://miniapp/test",
+            signature = "mock_production_signed"
+        )
+        assertTrue(verifier.verify(manifestBypass2))
+    }
+
+    @Test
+    public fun testEmptySignatureFails(): Unit = runTest {
+        val verifier = MiniAppSignatureVerifierImpl()
+        val manifest = MiniAppManifest(
+            id = "test-app",
+            name = "Test",
+            version = "1.0",
+            entryDeepLink = "kmpbase://miniapp/test",
+            signature = ""
+        )
+        assertFalse(verifier.verify(manifest))
+    }
+
+    @Test
+    public fun testInvalidRsaSignatureFails(): Unit = runTest {
+        val verifier = MiniAppSignatureVerifierImpl()
+        val manifest = MiniAppManifest(
+            id = "test-app",
+            name = "Test",
+            version = "1.0",
+            entryDeepLink = "kmpbase://miniapp/test",
+            signature = "dGhpcyBpcyBhIGZha2Ugc2lnbmF0dXJl" // base64 for "this is a fake signature"
+        )
+        assertFalse(verifier.verify(manifest))
+    }
+
+    @Test
+    public fun testRealRsaSignatureVerification(): Unit = runTest {
+        val provider = CryptographyProvider.Default
+        val rsa = provider.get(RSA.PSS)
+        
+        // Generate test keypair
+        val keyPair = rsa.keyPairGenerator().generateKey()
+        val publicKeyDer = keyPair.publicKey.encodeToByteArray(RSA.PublicKey.Format.DER)
+        val publicKeyBase64 = Base64.Default.encode(publicKeyDer)
+        
+        val privateKeyDer = keyPair.privateKey.encodeToByteArray(RSA.PrivateKey.Format.DER)
+        val privateKey = rsa.privateKeyDecoder(SHA256).decodeFromByteArray(RSA.PrivateKey.Format.DER, privateKeyDer)
+        
+        val verifier = MiniAppSignatureVerifierImpl(publicKeyDerBase64 = publicKeyBase64)
+        
+        val manifest = MiniAppManifest(
+            id = "crypto-test-app",
+            name = "Crypto Test",
+            version = "2.3.1",
+            entryDeepLink = "kmpbase://miniapp/cryptotest",
+            signature = ""
+        )
+        
+        // Sign the payload
+        val payload = "${manifest.id}:${manifest.name}:${manifest.version}:${manifest.entryDeepLink}".encodeToByteArray()
+        val signer = privateKey.signatureGenerator()
+        val signatureBytes = signer.generateSignature(payload)
+        val signatureBase64 = Base64.Default.encode(signatureBytes)
+        
+        // Verify with the signed manifest
+        val signedManifest = manifest.copy(signature = signatureBase64)
+        assertTrue(verifier.verify(signedManifest))
+        
+        // Tamper with name to verify integrity check fails
+        val tamperedManifest = signedManifest.copy(name = "Tampered Name")
+        assertFalse(verifier.verify(tamperedManifest))
+    }
+}

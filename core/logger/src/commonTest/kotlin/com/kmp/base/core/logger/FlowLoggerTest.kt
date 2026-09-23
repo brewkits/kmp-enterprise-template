@@ -39,7 +39,12 @@ internal class FlowLoggerTest {
             assertEquals(0, FlowLogger.logs.value.size)
 
             FlowLogger.log(Layer.UI, LogType.INFO, "Message 3")
-            assertEquals(1, FlowLogger.logs.value.first().id) // Counter reset to 1
+            assertEquals(
+                1,
+                FlowLogger.logs.value
+                    .first()
+                    .id
+            ) // Counter reset to 1
         }
 
     @Test
@@ -52,8 +57,18 @@ internal class FlowLoggerTest {
 
             // Should only keep last 500
             assertEquals(500, FlowLogger.logs.value.size)
-            assertEquals("Log 500", FlowLogger.logs.value.first().message) // Oldest kept
-            assertEquals("Log 999", FlowLogger.logs.value.last().message) // Newest
+            assertEquals(
+                "Log 500",
+                FlowLogger.logs.value
+                    .first()
+                    .message
+            ) // Oldest kept
+            assertEquals(
+                "Log 999",
+                FlowLogger.logs.value
+                    .last()
+                    .message
+            ) // Newest
         }
 
     @Test
@@ -74,7 +89,9 @@ internal class FlowLoggerTest {
         runTest {
             FlowLogger.log(Layer.UI, LogType.INFO, "Test")
 
-            val timestamp = FlowLogger.logs.value.first().timestamp
+            val timestamp = FlowLogger.logs.value
+                .first()
+                .timestamp
             // Should match ISO 8601: 2026-02-11T15:30:45.123Z
             assertTrue(timestamp.matches(Regex("\\d{4}-\\d{2}-\\d{2}T.*Z")))
         }
@@ -192,8 +209,18 @@ internal class FlowLoggerTest {
             assertEquals(500, FlowLogger.logs.value.size)
 
             // Verify oldest and newest
-            assertEquals("Spam log #9500", FlowLogger.logs.value.first().message)
-            assertEquals("Spam log #9999", FlowLogger.logs.value.last().message)
+            assertEquals(
+                "Spam log #9500",
+                FlowLogger.logs.value
+                    .first()
+                    .message
+            )
+            assertEquals(
+                "Spam log #9999",
+                FlowLogger.logs.value
+                    .last()
+                    .message
+            )
         }
 
     @Test

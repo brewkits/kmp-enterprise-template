@@ -3,7 +3,9 @@ package com.kmp.base.core.network
 import com.kmp.base.core.error.model.ApiError
 
 sealed class NetworkResult<out T> {
-    data class Success<out T>(val data: T?) : NetworkResult<T>()
+    data class Success<out T>(
+        val data: T?
+    ) : NetworkResult<T>()
 
     data class Error(
         val message: String? = null,

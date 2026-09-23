@@ -49,7 +49,9 @@ interface LogTree {
  *
  * This tree can be configured to only log in debug builds via the [buildConfig].
  */
-class DebugTree(private val buildConfig: BuildConfiguration) : LogTree {
+class DebugTree(
+    private val buildConfig: BuildConfiguration
+) : LogTree {
     override fun log(
         level: AppLogLevel,
         tag: String,

@@ -17,7 +17,9 @@ class DeviceAttestorTest {
         override suspend fun requestAttestation(nonce: String) = AttestationResult.Success("fake.jwt.token")
     }
 
-    private class FailureAttestor(private val reason: String) : DeviceAttestor() {
+    private class FailureAttestor(
+        private val reason: String
+    ) : DeviceAttestor() {
         override suspend fun requestAttestation(nonce: String) = AttestationResult.Failure(reason)
     }
 

@@ -15,7 +15,9 @@ import kotlinx.serialization.encoding.Encoder
  * **CRITICAL:** Use [use] to process data and ensure it's wiped immediately.
  */
 @Serializable(with = SecretSerializer::class)
-class Secret(private var data: CharArray?) {
+class Secret(
+    private var data: CharArray?
+) {
     /**
      * Access the raw character array.
      * WARNING: Only use this for transient operations (like JNI or encryption).
@@ -27,13 +29,12 @@ class Secret(private var data: CharArray?) {
     /**
      * Executes the [block] with the raw characters and then wipes the secret.
      */
-    fun <T> use(block: (CharArray) -> T): T {
-        return try {
+    fun <T> use(block: (CharArray) -> T): T =
+        try {
             block(raw)
         } finally {
             wipe()
         }
-    }
 
     /**
      * Manually zero-out the memory backing this secret.
@@ -67,7 +68,5 @@ object SecretSerializer : KSerializer<Secret> {
         encoder.encodeString(value.raw.concatToString())
     }
 
-    override fun deserialize(decoder: Decoder): Secret {
-        return Secret.fromString(decoder.decodeString())
-    }
+    override fun deserialize(decoder: Decoder): Secret = Secret.fromString(decoder.decodeString())
 }

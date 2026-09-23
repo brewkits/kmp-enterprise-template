@@ -10,7 +10,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.util.reflect.typeInfo
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import com.kmp.base.core.network.transformer.StandardRestTransformer
 import com.kmp.base.core.network.transformer.ResponseTransformer
 import com.kmp.base.core.network.transformer.DirectTransformer
@@ -244,8 +244,11 @@ abstract class BaseRemoteDataSource(
                 @Suppress("UNCHECKED_CAST")
                 (inFlightRequests[key] as? Deferred<NetworkResult<T>>)
                     ?: async(start = CoroutineStart.LAZY) {
-                        try { call() }
-                        finally { inFlightRequestsMutex.withLock { inFlightRequests.remove(key) } }
+                        try {
+                            call()
+                        } finally {
+                            inFlightRequestsMutex.withLock { inFlightRequests.remove(key) }
+                        }
                     }.also { inFlightRequests[key] = it }
             }
             // LAZY deferred starts here (outside the lock). Subsequent callers join the same deferred.

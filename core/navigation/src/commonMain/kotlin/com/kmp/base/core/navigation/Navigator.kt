@@ -28,6 +28,13 @@ interface Navigator {
 }
 
 /**
+ * Marker for a route reachable without an authenticated session (e.g. Login, Onboarding,
+ * ForgotPassword, OTP). A feature's own route type implements this to be recognized by
+ * GuardedNavigator, instead of composeApp having to import and whitelist every feature route.
+ */
+interface PublicRoute
+
+/**
  * The observable command stream consumed by the UI execution layer (e.g. [NavigationEventHandler]).
  * Separate interface allows the UI to collect commands without being able to emit them.
  */
@@ -44,7 +51,10 @@ sealed class NavigationCommand {
      * Navigate forward to [route]. If [clearBackStack] is true, all previous destinations
      * are removed (e.g. after Login).
      */
-    data class Push(val route: Any, val clearBackStack: Boolean = false) : NavigationCommand()
+    data class Push(
+        val route: Any,
+        val clearBackStack: Boolean = false
+    ) : NavigationCommand()
 
     /** Pop the top destination. */
     data object Pop : NavigationCommand()
@@ -62,10 +72,12 @@ sealed class NavigationCommand {
  */
 sealed interface NavRoute {
     @Serializable
-    data object Login : NavRoute
+    data object Login : NavRoute, PublicRoute
 
     @Serializable
-    data class Home(val tab: String? = null) : NavRoute
+    data class Home(
+        val tab: String? = null
+    ) : NavRoute
 
     @Serializable
     data object DebugFeatures : NavRoute

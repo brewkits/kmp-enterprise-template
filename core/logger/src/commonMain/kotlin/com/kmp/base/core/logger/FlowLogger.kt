@@ -4,7 +4,7 @@ import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 /**
  * Represents an application layer for logging purposes.
@@ -32,7 +32,9 @@ import kotlinx.datetime.Clock
  * FlowLogger.log(AuthFeature, LogType.INPUT, "Login attempt")
  * ```
  */
-open class Layer(val name: String) {
+open class Layer(
+    val name: String
+) {
     // Core built-in layers (original)
     object UI : Layer("UI")
 
@@ -88,11 +90,10 @@ open class Layer(val name: String) {
          * @param name The layer name to search for
          * @return The matching Layer, or null if not found
          */
-        fun fromName(name: String): Layer? {
-            return builtInLayers().find {
+        fun fromName(name: String): Layer? =
+            builtInLayers().find {
                 it.name.equals(name, ignoreCase = true)
             }
-        }
     }
 
     override fun toString(): String = name

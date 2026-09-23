@@ -37,7 +37,8 @@ class AndroidConnectivityObserver(
             }
         }
 
-        val request = NetworkRequest.Builder()
+        val request = NetworkRequest
+            .Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
 
@@ -51,8 +52,7 @@ class AndroidConnectivityObserver(
         awaitClose {
             connectivityManager.unregisterNetworkCallback(callback)
         }
-    }
-        .distinctUntilChanged()
+    }.distinctUntilChanged()
         .stateIn(
             scope = scope,
             started = SharingStarted.WhileSubscribed(5000),

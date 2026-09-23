@@ -12,7 +12,13 @@ public val miniAppsImplementationModule: org.koin.core.module.Module = module {
         )
     }
 
-    scope(org.koin.core.qualifier.named("MiniAppScope")) {
-        scoped { com.kmp.base.mini_app.booking.impl.BookingViewModel() }
+    scope(
+        org.koin.core.qualifier
+            .named("MiniAppScope")
+    ) {
+        scoped {
+            com.kmp.base.mini_app.booking.impl
+                .BookingViewModel()
+        }
     }
 }

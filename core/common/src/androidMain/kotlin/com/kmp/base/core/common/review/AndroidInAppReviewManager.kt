@@ -23,7 +23,6 @@ class AndroidInAppReviewManager(
     private val context: Context,
     private val activityProvider: () -> Activity?,
 ) : InAppReviewManager {
-
     private val reviewManager by lazy { ReviewManagerFactory.create(context) }
 
     override suspend fun requestReview(): Boolean =
@@ -34,14 +33,16 @@ class AndroidInAppReviewManager(
                 cont.resume(false)
                 return@suspendCancellableCoroutine
             }
-            reviewManager.requestReviewFlow()
+            reviewManager
+                .requestReviewFlow()
                 .addOnCompleteListener { requestTask ->
                     if (!requestTask.isSuccessful) {
                         AppLogger.w(TAG, "Review flow request failed: ${requestTask.exception}")
                         cont.resume(false)
                         return@addOnCompleteListener
                     }
-                    reviewManager.launchReviewFlow(activity, requestTask.result)
+                    reviewManager
+                        .launchReviewFlow(activity, requestTask.result)
                         .addOnCompleteListener { launchTask ->
                             if (launchTask.isSuccessful) {
                                 AppLogger.d(TAG, "Review flow launched successfully")

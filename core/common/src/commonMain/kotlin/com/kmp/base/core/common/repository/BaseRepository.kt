@@ -8,7 +8,7 @@ import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.core.error.model.ErrorAction
 import com.kmp.base.core.error.model.ErrorSeverity
 import kotlinx.coroutines.Dispatchers
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.firstOrNull
@@ -31,6 +31,7 @@ abstract class BaseRepository(
                         emit(DataResult.Success(null as T))
                     }
                 }
+
                 is NetworkResult.Error -> {
                     val error = result.apiError ?: ApiError(
                         code = result.code?.toString(),
@@ -67,6 +68,7 @@ abstract class BaseRepository(
                     }
                     query().collect { emit(DataResult.Success(it)) }
                 }
+
                 is NetworkResult.Error -> {
                     emit(DataResult.Error(result.apiError ?: ApiError(messageKey = "network_error")))
                 }
@@ -128,6 +130,7 @@ abstract class BaseRepository(
                     }
                     query().collect { emit(DataResult.Success(it)) }
                 }
+
                 is NetworkResult.Error -> {
                     // If we already emitted cached data, don't replace it with an error
                     if (localData == null) {

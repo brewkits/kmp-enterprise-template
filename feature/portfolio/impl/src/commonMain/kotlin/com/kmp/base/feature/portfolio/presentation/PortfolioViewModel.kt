@@ -49,7 +49,8 @@ class PortfolioViewModel(
         launchEffect {
             val portfolioFlow = portfolioRepository.getPortfolio()
             val userFlow = userRepository.getUserFlow().distinctUntilChanged()
-            val marketFlow = marketRepository.getMarketStream()
+            val marketFlow = marketRepository
+                .getMarketStream()
                 .let { if (sampleIntervalMs > 0) it.sample(sampleIntervalMs) else it }
 
             combine(
@@ -60,12 +61,16 @@ class PortfolioViewModel(
                 Triple(portfolioResult, user, marketItems)
             }.collect { (portfolioResult, user, marketItems) ->
                 when (portfolioResult) {
-                    is DataResult.Loading -> reduceState { copy(isLoading = true, error = null) }
+                    is DataResult.Loading -> {
+                        reduceState { copy(isLoading = true, error = null) }
+                    }
+
                     is DataResult.Success -> {
                         val basePortfolio = portfolioResult.data
                         val updatedAssets = basePortfolio.assets.map { asset ->
                             // Merge live market price (Double) → Money at boundary
-                            val livePrice = marketItems.find { it.symbol == asset.symbol }
+                            val livePrice = marketItems
+                                .find { it.symbol == asset.symbol }
                                 ?.currentPrice
                                 ?.let { Money.fromDollars(it) }
                                 ?: asset.currentPrice
@@ -95,7 +100,10 @@ class PortfolioViewModel(
                             )
                         }
                     }
-                    is DataResult.Error -> reduceState { copy(isLoading = false, error = portfolioResult.apiError) }
+
+                    is DataResult.Error -> {
+                        reduceState { copy(isLoading = false, error = portfolioResult.apiError) }
+                    }
                 }
             }
         }

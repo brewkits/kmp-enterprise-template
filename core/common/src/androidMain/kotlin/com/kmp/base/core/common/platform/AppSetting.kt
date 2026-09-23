@@ -11,7 +11,10 @@ class AndroidPlatform : Platform {
 
 actual fun getPlatform(): Platform = AndroidPlatform()
 
-actual fun getSystemLanguage(): String = java.util.Locale.getDefault().language
+actual fun getSystemLanguage(): String =
+    java.util.Locale
+        .getDefault()
+        .language
 
 /**
  * Holds the Application Context for use in `expect fun` top-level functions that cannot
@@ -39,12 +42,11 @@ object AppContextProvider {
     }
 }
 
-actual fun isSystemInDarkTheme(): Boolean {
-    return try {
+actual fun isSystemInDarkTheme(): Boolean =
+    try {
         val uiMode = AppContextProvider.context.resources.configuration.uiMode
         val nightMode = uiMode and Configuration.UI_MODE_NIGHT_MASK
         nightMode == Configuration.UI_MODE_NIGHT_YES
     } catch (e: Exception) {
         false
     }
-}

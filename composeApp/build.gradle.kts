@@ -33,7 +33,6 @@ kotlin {
     }
 
     listOf(
-        iosX64(),
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
@@ -55,7 +54,7 @@ kotlin {
             implementation(libs.androidx.paging.compose)
 
             // 🛡️ Firebase Services (Android Only)
-            implementation(platform("com.google.firebase:firebase-bom:33.1.0"))
+            implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.1.0"))
             implementation("com.google.firebase:firebase-messaging")
             implementation("com.google.firebase:firebase-crashlytics")
             implementation("com.google.firebase:firebase-analytics")

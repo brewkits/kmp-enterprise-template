@@ -4,7 +4,7 @@ import com.kmp.base.ui.home.HomeState
 import com.kmp.base.core.ui.model.HomeTab
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

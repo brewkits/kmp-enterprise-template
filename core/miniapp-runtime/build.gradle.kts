@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":core:common"))
             implementation(project(":core:ui"))
             implementation(project(":core:navigation"))
+            implementation(project(":core:network"))
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
             implementation(compose.runtime)

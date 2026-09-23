@@ -55,15 +55,16 @@ class CircuitBreakerRegistry(
         host: String,
         failureThreshold: Int = defaultFailureThreshold,
         resetTimeoutMs: Long = defaultResetTimeoutMs,
-    ): CircuitBreaker = mutex.withLock {
-        breakers.getOrPut(host) {
-            CircuitBreaker(
-                name = host,
-                failureThreshold = failureThreshold,
-                resetTimeoutMs = resetTimeoutMs,
-            )
+    ): CircuitBreaker =
+        mutex.withLock {
+            breakers.getOrPut(host) {
+                CircuitBreaker(
+                    name = host,
+                    failureThreshold = failureThreshold,
+                    resetTimeoutMs = resetTimeoutMs,
+                )
+            }
         }
-    }
 
     /**
      * Manually resets the circuit for [host] (e.g. after a network recovery notification).

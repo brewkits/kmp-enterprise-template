@@ -16,7 +16,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.O])
 internal class NotificationChannelManagerTest {
-
     @Test
     internal fun testSetupChannels_createsThreeChannels() {
         val context = ApplicationProvider.getApplicationContext<Context>()

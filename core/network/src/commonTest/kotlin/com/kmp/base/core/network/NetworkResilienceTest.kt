@@ -150,8 +150,10 @@ class NetworkResilienceTest {
                     refreshCount++
                     respond(
                         json.encodeToString(
-                            com.kmp.base.core.network.model.RefreshTokenResponse.serializer(),
-                            com.kmp.base.core.network.model.RefreshTokenResponse("new_token")
+                            com.kmp.base.core.network.model.RefreshTokenResponse
+                                .serializer(),
+                            com.kmp.base.core.network.model
+                                .RefreshTokenResponse("new_token")
                         ),
                         HttpStatusCode.OK,
                         headersOf(HttpHeaders.ContentType, "application/json")

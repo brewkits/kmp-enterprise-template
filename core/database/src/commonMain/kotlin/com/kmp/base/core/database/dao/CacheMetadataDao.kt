@@ -6,7 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.kmp.base.core.database.entity.CacheMetadataEntity
 
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 @Dao
 interface CacheMetadataDao {

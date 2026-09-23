@@ -173,6 +173,4 @@ class ErrorMappingRuleBuilder {
 /**
  * DSL function for creating error mapping rules.
  */
-fun errorRule(block: ErrorMappingRuleBuilder.() -> Unit): ErrorMappingRule {
-    return ErrorMappingRuleBuilder().apply(block).build()
-}
+fun errorRule(block: ErrorMappingRuleBuilder.() -> Unit): ErrorMappingRule = ErrorMappingRuleBuilder().apply(block).build()

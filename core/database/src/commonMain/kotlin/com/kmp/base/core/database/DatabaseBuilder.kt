@@ -110,7 +110,8 @@ fun getAppDatabase(
     isProd: Boolean
 ): AppDatabase {
     fun buildDb() =
-        factory.createBuilder(encryptionKey, isProd)
+        factory
+            .createBuilder(encryptionKey, isProd)
             .setQueryCoroutineContext(Dispatchers.IO)
             // 🚀 DB OPTIMIZATION: Enable Write-Ahead Logging (WAL) for better concurrent performance.
             // This allows multiple readers and one writer to work simultaneously without blocking.

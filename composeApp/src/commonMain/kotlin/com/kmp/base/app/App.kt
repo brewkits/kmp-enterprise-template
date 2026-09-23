@@ -72,15 +72,20 @@ fun App(
         // Configure SDUI button click action routing
         com.kmp.base.core.ui.sdui.SduiComponentRegistry.onButtonClick = { url ->
             try {
-                val parsed = com.kmp.base.core.navigation.DeepLinkRouter.parse(url)
+                val parsed = com.kmp.base.core.navigation.DeepLinkRouter
+                    .parse(url)
                 if (parsed != null) {
-                    val route = com.kmp.base.core.navigation.DeepLinkRouter.toNavRoute(parsed)
+                    val route = com.kmp.base.core.navigation.DeepLinkRouter
+                        .toNavRoute(parsed)
                     if (route != null) {
                         navigator.navigateTo(route)
                     }
                 }
-            } catch (e: Exception) {
-                com.kmp.base.core.logger.AppLogger.e("SDUI", "Failed to route SDUI button click: $url", e)
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception
+            ) {
+                com.kmp.base.core.logger.AppLogger
+                    .e("SDUI", "Failed to route SDUI button click: $url", e)
             }
         }
     }
@@ -135,8 +140,14 @@ private fun AppLifecycleHandler(viewModel: AppViewModel) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> viewModel.onAppBackground()
-                Lifecycle.Event.ON_START -> viewModel.onAppForeground()
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.onAppBackground()
+                }
+
+                Lifecycle.Event.ON_START -> {
+                    viewModel.onAppForeground()
+                }
+
                 else -> {}
             }
         }
@@ -159,7 +170,10 @@ private fun GlobalEventsHandler(
     LaunchedEffect(Unit) {
         GlobalMviEvents.events.collect { event ->
             when (event) {
-                is GlobalMviEvent.Logout -> navigator.navigateTo(NavRoute.Login)
+                is GlobalMviEvent.Logout -> {
+                    navigator.navigateTo(NavRoute.Login)
+                }
+
                 is GlobalMviEvent.ShowSystemMessage -> {
                     onErrorEmit(
                         ApiError(
@@ -169,6 +183,7 @@ private fun GlobalEventsHandler(
                         )
                     )
                 }
+
                 else -> {}
             }
         }

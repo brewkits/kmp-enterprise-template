@@ -23,11 +23,19 @@ sealed class UpdateAvailability {
     data object UpToDate : UpdateAvailability()
 
     /** A flexible update is available (download in background). */
-    data class FlexibleUpdateAvailable(val versionCode: Int, val versionName: String) : UpdateAvailability()
+    data class FlexibleUpdateAvailable(
+        val versionCode: Int,
+        val versionName: String
+    ) : UpdateAvailability()
 
     /** An immediate update is required (blocking — critical security patch). */
-    data class ImmediateUpdateRequired(val versionCode: Int, val versionName: String) : UpdateAvailability()
+    data class ImmediateUpdateRequired(
+        val versionCode: Int,
+        val versionName: String
+    ) : UpdateAvailability()
 
     /** Update check failed (network error, Play Services unavailable, etc.). */
-    data class CheckFailed(val cause: Throwable) : UpdateAvailability()
+    data class CheckFailed(
+        val cause: Throwable
+    ) : UpdateAvailability()
 }

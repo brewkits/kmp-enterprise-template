@@ -41,7 +41,8 @@ class AccessibilityTest {
                 PrimaryButton(title = "Sign In", onClicked = {})
             }
         }
-        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assertExists()
     }
 
@@ -63,9 +64,10 @@ class AccessibilityTest {
             }
         }
         // stateDescription = "Loading" is set in semantics when isLoading = true
-        rule.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
-        ).assertExists()
+        rule
+            .onNode(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+            ).assertExists()
     }
 
     // ── TextFormField ─────────────────────────────────────────────────────────
@@ -128,7 +130,8 @@ class AccessibilityTest {
             }
         }
         // The show/hide password icon must have a meaningful content description
-        rule.onNodeWithContentDescription("Show password", useUnmergedTree = true)
+        rule
+            .onNodeWithContentDescription("Show password", useUnmergedTree = true)
             .assertExists()
     }
 }

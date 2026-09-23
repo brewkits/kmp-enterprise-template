@@ -10,8 +10,5 @@ import com.kmp.base.core.common.security.DatabaseSecurityKeyProvider
 public class SecureEncryptionKeyProvider(
     private val securityKeyProvider: DatabaseSecurityKeyProvider
 ) : EncryptionKeyProvider {
-
-    override suspend fun getDatabaseKey(): ByteArray {
-        return securityKeyProvider.getOrCreateKey()
-    }
+    override suspend fun getDatabaseKey(): ByteArray = securityKeyProvider.getOrCreateKey()
 }

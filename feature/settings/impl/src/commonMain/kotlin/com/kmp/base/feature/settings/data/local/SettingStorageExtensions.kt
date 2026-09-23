@@ -11,14 +11,10 @@ suspend fun LocalStorage.setLanguage(languageCode: String) {
     saveString(SettingStorageKeys.LANGUAGE, languageCode)
 }
 
-suspend fun LocalStorage.getLanguage(): String? {
-    return getString(SettingStorageKeys.LANGUAGE)
-}
+suspend fun LocalStorage.getLanguage(): String? = getString(SettingStorageKeys.LANGUAGE)
 
 suspend fun LocalStorage.setTheme(themeCode: String) {
     saveString(SettingStorageKeys.THEME, themeCode)
 }
 
-suspend fun LocalStorage.getTheme(): String? {
-    return getString(SettingStorageKeys.THEME)
-}
+suspend fun LocalStorage.getTheme(): String? = getString(SettingStorageKeys.THEME)

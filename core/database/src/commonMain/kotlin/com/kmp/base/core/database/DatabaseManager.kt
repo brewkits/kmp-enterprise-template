@@ -35,7 +35,8 @@ class DatabaseManager(
             db
         } catch (e: Throwable) {
             if (isDatabaseCorruptionError(e)) {
-                com.kmp.base.core.logger.AppLogger.e("DatabaseManager", "Database decryption failed or file corrupt. Purging and recreating database...", e)
+                com.kmp.base.core.logger.AppLogger
+                    .e("DatabaseManager", "Database decryption failed or file corrupt. Purging and recreating database...", e)
                 factory.deleteDatabase()
                 val db = getAppDatabase(factory, key, isProd)
                 // Try again, let it throw if it fails now
@@ -51,7 +52,5 @@ class DatabaseManager(
     /**
      * Suspends until the database is initialized and returns the instance.
      */
-    suspend fun getDatabase(): AppDatabase {
-        return initDeferred.await()
-    }
+    suspend fun getDatabase(): AppDatabase = initDeferred.await()
 }

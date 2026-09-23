@@ -4,7 +4,9 @@ import android.view.Choreographer
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
-internal class AndroidFrameProfiler : FrameProfiler, Choreographer.FrameCallback {
+internal class AndroidFrameProfiler :
+    FrameProfiler,
+    Choreographer.FrameCallback {
     private val _frameTimeFlow = MutableSharedFlow<Double>(extraBufferCapacity = 60)
     public override val frameTimeFlow: kotlinx.coroutines.flow.SharedFlow<Double> = _frameTimeFlow.asSharedFlow()
 

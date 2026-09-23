@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
  * - Loading state suppresses onClick and announces "Loading"
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], packageName = "com.kmp.base.core.ui")
+@Config(sdk = [33])
 class PrimaryButtonSmokeTest {
     @get:Rule
     val rule = createComposeRule()
@@ -41,7 +41,8 @@ class PrimaryButtonSmokeTest {
                 PrimaryButton(title = "Submit", onClicked = {})
             }
         }
-        rule.onNodeWithContentDescription("Submit")
+        rule
+            .onNodeWithContentDescription("Submit")
             .assertIsDisplayed()
             .assertIsEnabled()
     }
@@ -53,7 +54,8 @@ class PrimaryButtonSmokeTest {
                 PrimaryButton(title = "Sign In", onClicked = {})
             }
         }
-        rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        rule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assertExists()
     }
 
@@ -122,7 +124,8 @@ class PrimaryButtonSmokeTest {
                 PrimaryButton(title = "Saving", onClicked = {}, isLoading = true)
             }
         }
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
             .assertExists()
     }
 

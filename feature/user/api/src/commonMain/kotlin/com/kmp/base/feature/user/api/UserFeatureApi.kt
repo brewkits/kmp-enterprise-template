@@ -14,7 +14,9 @@ interface UserFeatureApi {
      * e.g., Navigator.navigateTo(UserFeatureApi.Route.Profile(id = "123"))
      */
     @Serializable
-    data class ProfileRoute(val userId: String)
+    data class ProfileRoute(
+        val userId: String
+    )
 
     /**
      * Shared Domain Model.

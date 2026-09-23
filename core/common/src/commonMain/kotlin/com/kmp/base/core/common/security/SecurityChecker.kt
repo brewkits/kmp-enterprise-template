@@ -23,7 +23,9 @@ expect open class SecurityChecker() {
 /**
  * Specific threat types detected by [SecurityChecker].
  */
-enum class SecurityThreat(val description: String) {
+enum class SecurityThreat(
+    val description: String
+) {
     ROOT_BINARY_FOUND("Root binary (su/busybox) detected"),
     DANGEROUS_APP_INSTALLED("Known root management app found (Magisk, SuperSU, KingRoot)"),
     TEST_KEYS_BUILD("Device built with test-keys — unofficial ROM"),

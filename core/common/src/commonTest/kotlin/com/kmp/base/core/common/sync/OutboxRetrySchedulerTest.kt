@@ -56,7 +56,7 @@ class OutboxRetrySchedulerTest {
             OutboxRetryScheduler.nextRetryAt(it, nowMs = fakeNowMs) - fakeNowMs
         }
         for (i in 1 until delays.size) {
-            assertTrue(delays[i] > delays[i - 1], "Delay[$i]=${delays[i]} must be > delay[${i-1}]=${delays[i-1]}")
+            assertTrue(delays[i] > delays[i - 1], "Delay[$i]=${delays[i]} must be > delay[${i - 1}]=${delays[i - 1]}")
         }
     }
 }

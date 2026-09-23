@@ -1,10 +1,10 @@
 package com.kmp.base.demos.shared_to_android
 
-/**
+/*
  * Purpose: Demo Kotlin calling SharedPreferences for persistent data storage.
  */
 
-/**
+/*
  * Illustrates how Kotlin shared code uses SharedPreferences:
  * Requires Context passed from the Android platform.
  */

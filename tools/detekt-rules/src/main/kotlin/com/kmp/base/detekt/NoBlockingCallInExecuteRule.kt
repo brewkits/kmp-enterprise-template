@@ -40,7 +40,9 @@ import org.jetbrains.kotlin.psi.KtValueArgumentList
  * }
  * ```
  */
-class NoBlockingCallInExecuteRule(config: Config = Config.empty) : Rule(config) {
+class NoBlockingCallInExecuteRule(
+    config: Config = Config.empty
+) : Rule(config) {
     override val issue = Issue(
         id = "NoBlockingCallInExecute",
         severity = Severity.Performance,

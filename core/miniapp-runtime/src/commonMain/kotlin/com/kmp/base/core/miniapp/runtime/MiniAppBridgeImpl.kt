@@ -36,20 +36,18 @@ class MiniAppBridgeImpl(
         val app = miniAppManager.activeApp.value
         val manifest = app?.manifest
         if (manifest == null) return false
-        
+
         // 🛡️ Sandboxing: Ensure requested permission is declared in Manifest
         if (!manifest.requiredPermissions.contains(permission)) {
             com.kmp.base.core.logger.AppLogger.e(
-                "MiniAppBridge", 
+                "MiniAppBridge",
                 "⛔ SANDBOX BLOCK: Mini-App '${manifest.name}' attempted to request undeclared permission: $permission. Must be declared in MiniAppManifest."
             )
             return false
         }
-        
+
         return permissionProxy.requestPermission(permission, manifest.name)
     }
 
-    override fun getPublicPreferences(): Flow<Map<String, String>> {
-        return publicPreferencesProvider.getPublicPreferences()
-    }
+    override fun getPublicPreferences(): Flow<Map<String, String>> = publicPreferencesProvider.getPublicPreferences()
 }

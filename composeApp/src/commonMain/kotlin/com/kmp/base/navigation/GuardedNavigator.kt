@@ -4,6 +4,7 @@ import com.kmp.base.core.common.util.SessionManager
 import com.kmp.base.core.logger.AppLogger
 import com.kmp.base.core.navigation.NavRoute
 import com.kmp.base.core.navigation.Navigator
+import com.kmp.base.core.navigation.PublicRoute
 
 /**
  * Security Guard wrapper around [Navigator].
@@ -41,11 +42,8 @@ class GuardedNavigator(
 
     /**
      * Routes that do NOT require authentication.
-     * Extend this list if you add a new public screen (e.g. Onboarding, ForgotPassword).
+     * A feature's own route type opts in by implementing [PublicRoute]
+     * (e.g. Onboarding, ForgotPassword, OTP) — no change needed here.
      */
-    private fun isPublicRoute(route: Any): Boolean =
-        when (route) {
-            is NavRoute.Login -> true
-            else -> false
-        }
+    private fun isPublicRoute(route: Any): Boolean = route is PublicRoute
 }

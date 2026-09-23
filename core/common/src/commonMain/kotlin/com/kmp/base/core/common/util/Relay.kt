@@ -26,13 +26,12 @@ class Relay<T : Any>(
      * Dispatches an event to the stream.
      * Returns true if successfully sent, false otherwise.
      */
-    fun dispatch(event: T): Boolean {
-        return _sharedFlow.tryEmit(event).also { success ->
+    fun dispatch(event: T): Boolean =
+        _sharedFlow.tryEmit(event).also { success ->
             if (!success) {
                 AppLogger.e("KRelay", "Failed to dispatch event: $event. Buffer is full.")
             }
         }
-    }
 
     /**
      * Clears the event buffer replay cache.

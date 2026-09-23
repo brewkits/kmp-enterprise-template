@@ -74,8 +74,9 @@ class SessionManagerImpl(
     override suspend fun logout() =
         _logoutMutex.withLock {
             val shouldLogout = kotlinx.atomicfu.locks.synchronized(_lock) {
-                if (_cachedIsLoggedIn == false) false
-                else {
+                if (_cachedIsLoggedIn == false) {
+                    false
+                } else {
                     _cachedIsLoggedIn = false
                     true
                 }

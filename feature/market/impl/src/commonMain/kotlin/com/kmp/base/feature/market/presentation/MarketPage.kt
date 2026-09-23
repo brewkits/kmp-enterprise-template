@@ -173,7 +173,7 @@ private fun MarketItemRow(item: MarketItem) {
             .fillMaxWidth()
             .background(backgroundColor)
             .padding(horizontal = 20.dp, vertical = 16.dp)
-            .semantics { contentDescription = a11yDescription },  // POLISH-02
+            .semantics { contentDescription = a11yDescription }, // POLISH-02
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Icon

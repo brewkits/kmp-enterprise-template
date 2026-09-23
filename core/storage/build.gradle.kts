@@ -19,6 +19,9 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.cryptography.provider.apple)
+            // cryptography-provider-apple (CommonCrypto) has no AES.GCM case — only
+            // cryptography-provider-cryptokit (CryptoKit) implements it on Apple targets.
+            implementation(libs.cryptography.provider.cryptokit)
         }
 
         commonTest.dependencies {

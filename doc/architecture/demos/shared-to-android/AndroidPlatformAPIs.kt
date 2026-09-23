@@ -2,7 +2,7 @@ package com.kmp.base.demos.shared_to_android
 
 import android.os.Build
 
-/**
+/*
  * Purpose: Demo Kotlin calling Android Build and Context APIs.
  */
 
@@ -16,13 +16,9 @@ class AndroidInfo {
     /**
      * Demo accessing Build configuration info
      */
-    fun getDeviceModel(): String {
-        return "${Build.MANUFACTURER} ${Build.MODEL}"
-    }
+    fun getDeviceModel(): String = "${Build.MANUFACTURER} ${Build.MODEL}"
 
-    fun getAndroidVersion(): Int {
-        return Build.VERSION.SDK_INT
-    }
+    fun getAndroidVersion(): Int = Build.VERSION.SDK_INT
 }
 
 /*

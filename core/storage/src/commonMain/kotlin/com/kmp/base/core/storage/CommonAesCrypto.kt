@@ -9,6 +9,14 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import com.kmp.base.core.logger.AppLogger
 
 /**
+ * Platform-selected provider for AES.GCM.
+ * cryptography-provider-apple (CommonCrypto) does not implement AES.GCM on Apple targets —
+ * only cryptography-provider-cryptokit does — so this can't use CryptographyProvider.Default,
+ * which resolves to a single highest-priority provider rather than merging per-algorithm.
+ */
+internal expect fun aesGcmProvider(): CryptographyProvider
+
+/**
  * Unified AES-GCM-256 implementation using cryptography-kotlin (whyoleg/cryptography-kotlin).
  *
  * This single implementation replaces AndroidAesCrypto (AES-GCM) and IosAesCrypto (AES-CBC),
@@ -24,12 +32,13 @@ import com.kmp.base.core.logger.AppLogger
  * HKDF derivation is handled upstream by SecureEncryptionKeyProvider.
  */
 @OptIn(ExperimentalEncodingApi::class)
-class CommonAesCrypto(private val keyProvider: EncryptionKeyProvider) : AesCrypto {
-    private val provider = CryptographyProvider.Default
-    private val aesGcm by lazy { provider.get(AES.GCM) }
+class CommonAesCrypto(
+    private val keyProvider: EncryptionKeyProvider
+) : AesCrypto {
+    private val aesGcm by lazy { aesGcmProvider().get(AES.GCM) }
 
-    override suspend fun encrypt(plainText: String): String {
-        return try {
+    override suspend fun encrypt(plainText: String): String =
+        try {
             val rawKey = keyProvider.getDatabaseKey()
             val format = dev.whyoleg.cryptography.algorithms.AES.Key.Format.RAW
             val key = aesGcm.keyDecoder().decodeFromByteArray(format, rawKey)
@@ -42,10 +51,9 @@ class CommonAesCrypto(private val keyProvider: EncryptionKeyProvider) : AesCrypt
             AppLogger.e("CommonAesCrypto", "Encryption failed: ${e.message}", e)
             throw e
         }
-    }
 
-    override suspend fun decrypt(cipherText: String): String {
-        return try {
+    override suspend fun decrypt(cipherText: String): String =
+        try {
             val decoded = Base64.UrlSafe.decode(cipherText)
             val rawKey = keyProvider.getDatabaseKey()
             val format = dev.whyoleg.cryptography.algorithms.AES.Key.Format.RAW
@@ -58,5 +66,4 @@ class CommonAesCrypto(private val keyProvider: EncryptionKeyProvider) : AesCrypt
             AppLogger.e("CommonAesCrypto", "Decryption failed: ${e.message}", e)
             throw e
         }
-    }
 }

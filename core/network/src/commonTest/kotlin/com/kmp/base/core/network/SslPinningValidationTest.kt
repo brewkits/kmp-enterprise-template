@@ -5,11 +5,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Validates SSL pinning configuration in [Environment.PRODUCTION].
+ * Validates SSL pin format-checking helpers, and that neither bundled [Environment] constant
+ * ships hardcoded pins.
  *
- * These tests enforce the "always ship 2 pins" rotation protocol documented in
- * [Environment.Companion.PRODUCTION]. They run in CI on every build and fail
- * loudly if pins are missing, malformed, or still contain placeholder values.
+ * Real production pins are never baked into `core:network` — [Environment.PRODUCTION] must stay
+ * empty here, since this module can't see per-platform build config (see the KDoc on
+ * [Environment.Companion.PRODUCTION]). `:composeApp`'s `AppModule` injects the real pins from
+ * `AppBuildConfig.sslPin1/sslPin2` and fails fast at startup if they still look like placeholders —
+ * that fail-fast guard is what actually enforces the "always ship 2 real pins" rotation protocol.
  */
 class SslPinningValidationTest {
     // ── Format helpers ────────────────────────────────────────────────────────
@@ -27,46 +30,14 @@ class SslPinningValidationTest {
     // ── PRODUCTION environment ────────────────────────────────────────────────
 
     @Test
-    fun `PRODUCTION environment has SSL pins configured`() {
+    fun `PRODUCTION environment ships with no hardcoded SSL pins`() {
         assertTrue(
-            Environment.PRODUCTION.sslPins.isNotEmpty(),
-            "Production environment must have SSL certificate pins configured"
+            Environment.PRODUCTION.sslPins.isEmpty(),
+            "Environment.PRODUCTION must not carry hardcoded pins — real pins are injected by " +
+                "composeApp's AppModule from AppBuildConfig at composition time. A non-empty value " +
+                "here would be used verbatim by anything that constructs Environment.PRODUCTION " +
+                "directly, bypassing that injection and its placeholder fail-fast guard."
         )
-    }
-
-    @Test
-    fun `PRODUCTION SSL pins follow sha256-slash format`() {
-        Environment.PRODUCTION.sslPins.forEach { (domain, pins) ->
-            pins.forEach { pin ->
-                assertTrue(
-                    pin.isWellFormedPin(),
-                    "Pin '$pin' for domain '$domain' is not in 'sha256/<base64>' format"
-                )
-            }
-        }
-    }
-
-    @Test
-    fun `PRODUCTION SSL pins contain at least 2 entries per domain for rotation safety`() {
-        Environment.PRODUCTION.sslPins.forEach { (domain, pins) ->
-            assertTrue(
-                pins.size >= 2,
-                "Domain '$domain' must have at least 2 SSL pins (current + backup). Got ${pins.size}. " +
-                    "See rotation protocol in Environment.Companion.PRODUCTION."
-            )
-        }
-    }
-
-    @Test
-    fun `PRODUCTION SSL pins do not contain placeholder values`() {
-        Environment.PRODUCTION.sslPins.forEach { (domain, pins) ->
-            pins.forEach { pin ->
-                assertFalse(
-                    pin.looksLikePlaceholder(),
-                    "Pin '$pin' for domain '$domain' looks like a placeholder. Replace it with the real SPKI SHA-256 hash before shipping."
-                )
-            }
-        }
     }
 
     // ── DEMO environment ──────────────────────────────────────────────────────

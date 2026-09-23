@@ -15,7 +15,9 @@ import kotlin.test.AfterTest
 import app.cash.turbine.test
 
 @Serializable
-data class TestState(val count: Int = 0)
+data class TestState(
+    val count: Int = 0
+)
 
 sealed class TestSideEffect {
     object Success : TestSideEffect()
@@ -93,11 +95,11 @@ class BaseMviViewModelTest {
             val viewModel = TestViewModel(savedStateHandle = savedStateHandle, backgroundDispatcher = testDispatcher)
 
             viewModel.increment()
-            
+
             // Advance virtual time to trigger the debounced save job
             scheduler.advanceTimeBy(400)
             scheduler.runCurrent()
-            
+
             viewModel.saveStateSync()
 
             // Create new ViewModel with the same SavedStateHandle

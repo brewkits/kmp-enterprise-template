@@ -57,16 +57,38 @@ class AuthFlowIntegrationTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     private class FakeLocalStorage : LocalStorage {
-        override suspend fun saveString(key: String, value: String) { /* no-op */ }
+        override suspend fun saveString(
+            key: String,
+            value: String
+        ) { /* no-op */ }
+
         override suspend fun getString(key: String): String? = null
-        override suspend fun saveInt(key: String, value: Int) { /* no-op */ }
+
+        override suspend fun saveInt(
+            key: String,
+            value: Int
+        ) { /* no-op */ }
+
         override suspend fun getInt(key: String): Int? = null
-        override suspend fun saveBoolean(key: String, value: Boolean) { /* no-op */ }
+
+        override suspend fun saveBoolean(
+            key: String,
+            value: Boolean
+        ) { /* no-op */ }
+
         override suspend fun getBoolean(key: String): Boolean? = null
-        override suspend fun saveLong(key: String, value: Long) { /* no-op */ }
+
+        override suspend fun saveLong(
+            key: String,
+            value: Long
+        ) { /* no-op */ }
+
         override suspend fun getLong(key: String): Long? = null
+
         override suspend fun remove(key: String) { /* no-op */ }
+
         override suspend fun clear() { /* no-op */ }
+
         override suspend fun exists(key: String): Boolean = false
     }
 
@@ -163,10 +185,12 @@ class AuthFlowIntegrationTest {
             val navigator = FakeNavigator()
             val localStorage = FakeLocalStorage()
 
+            val loginResponse = LoginResponse("user-1", "access-123", "refresh-456")
             val repo = object : LoginRepository {
-                override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> {
-                    return flowOf(DataResult.Success(LoginResponse("user-1", "access-123", "refresh-456")))
-                }
+                override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> =
+                    flowOf(
+                        DataResult.Success(loginResponse)
+                    )
             }
 
             val useCase = LoginUseCase(repo, tokenProvider, localStorage)
@@ -283,15 +307,21 @@ class AuthFlowIntegrationTest {
             val mockEngine = MockEngine { request ->
                 val path = request.url.pathSegments.lastOrNull() ?: ""
                 when {
-                    path == "refresh" -> respond(
-                        """{"access_token":"new-access"}""",
-                        HttpStatusCode.OK,
-                        headersOf(HttpHeaders.ContentType, "application/json")
-                    )
-                    request.headers[HttpHeaders.Authorization] == "Bearer new-access" ->
+                    path == "refresh" -> {
+                        respond(
+                            """{"access_token":"new-access"}""",
+                            HttpStatusCode.OK,
+                            headersOf(HttpHeaders.ContentType, "application/json")
+                        )
+                    }
+
+                    request.headers[HttpHeaders.Authorization] == "Bearer new-access" -> {
                         respond("protected-data", HttpStatusCode.OK)
-                    else ->
+                    }
+
+                    else -> {
                         respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+                    }
                 }
             }
 

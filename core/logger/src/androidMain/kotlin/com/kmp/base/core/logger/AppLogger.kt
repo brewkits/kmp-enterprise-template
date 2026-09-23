@@ -9,8 +9,14 @@ actual fun platformLog(
     throwable: Throwable?
 ) {
     when (level) {
-        AppLogLevel.DEBUG -> Log.d(tag, message)
-        AppLogLevel.INFO -> Log.i(tag, message)
+        AppLogLevel.DEBUG -> {
+            Log.d(tag, message)
+        }
+
+        AppLogLevel.INFO -> {
+            Log.i(tag, message)
+        }
+
         AppLogLevel.WARNING -> {
             if (throwable != null) {
                 Log.w(tag, message, throwable)
@@ -18,6 +24,7 @@ actual fun platformLog(
                 Log.w(tag, message)
             }
         }
+
         AppLogLevel.ERROR -> {
             if (throwable != null) {
                 Log.e(tag, message, throwable)

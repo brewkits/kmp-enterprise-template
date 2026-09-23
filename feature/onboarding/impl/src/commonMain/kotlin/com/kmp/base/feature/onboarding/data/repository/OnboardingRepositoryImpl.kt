@@ -8,9 +8,7 @@ private const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
 class OnboardingRepositoryImpl(
     private val secureStorage: SecureStorage,
 ) : OnboardingRepository {
-
-    override suspend fun isOnboardingCompleted(): Boolean =
-        secureStorage.getBoolean(KEY_ONBOARDING_COMPLETED) == true
+    override suspend fun isOnboardingCompleted(): Boolean = secureStorage.getBoolean(KEY_ONBOARDING_COMPLETED) == true
 
     override suspend fun markOnboardingCompleted() {
         secureStorage.saveBoolean(KEY_ONBOARDING_COMPLETED, true)

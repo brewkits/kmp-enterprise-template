@@ -6,7 +6,9 @@ sealed class OtpMethod {
     data object Totp : OtpMethod()
 
     /** SMS-based one-time password. */
-    data class Sms(val maskedPhone: String) : OtpMethod()
+    data class Sms(
+        val maskedPhone: String
+    ) : OtpMethod()
 }
 
 /** Result of a successful OTP verification. */

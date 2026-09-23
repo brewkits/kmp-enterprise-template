@@ -91,9 +91,10 @@ actual fun createHttpClient(
                                     CoroutineScope(Dispatchers.Default).launch {
                                         try {
                                             // Research Implementation: Using cryptography provider for SHA-256
-                                            val hasher = dev.whyoleg.cryptography.CryptographyProvider.Default.get(
-                                                dev.whyoleg.cryptography.algorithms.SHA256
-                                            ).hasher()
+                                            val hasher = dev.whyoleg.cryptography.CryptographyProvider.Default
+                                                .get(
+                                                    dev.whyoleg.cryptography.algorithms.SHA256
+                                                ).hasher()
                                             val hashBytes = hasher.hash(bytes)
                                             val hashBase64 = hashBytes.encodeBase64()
                                             val pinString = "sha256/$hashBase64"
@@ -103,7 +104,7 @@ actual fun createHttpClient(
                                                 completionHandler(0, credential)
                                             } else {
                                                 platform.Foundation.NSLog(
-                                                    "SSL Pinning: Pin mismatch for host $serverHost. Expected one of ${expectedPins}, got $pinString"
+                                                    "SSL Pinning: Pin mismatch for host $serverHost. Expected one of $expectedPins, got $pinString"
                                                 )
                                                 completionHandler(2, null)
                                             }

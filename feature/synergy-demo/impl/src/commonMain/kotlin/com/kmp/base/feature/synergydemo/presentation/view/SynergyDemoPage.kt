@@ -79,7 +79,7 @@ fun SynergyDemoPage(viewModel: SynergyDemoViewModel) {
             }
 
             Spacer(Modifier.weight(1f))
-            
+
             Text("Check Logcat for [MVI_OBSERVER] Live Logs", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
         }
     }

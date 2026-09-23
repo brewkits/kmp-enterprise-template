@@ -29,17 +29,16 @@ class IosRoomDatabaseFactory : RoomDatabaseFactory {
         // Apply NSFileProtectionComplete to the database file.
         applyFileProtectionToDbFile(dbFilePath)
 
-        return Room.databaseBuilder<AppDatabase>(
-            name = dbFilePath
-        )
-            .addMigrations(*AppMigrations.ALL)
+        return Room
+            .databaseBuilder<AppDatabase>(
+                name = dbFilePath
+            ).addMigrations(*AppMigrations.ALL)
             .apply {
                 // Safety: Never destructively migrate in Production.
                 if (!isProd) {
                     fallbackToDestructiveMigration(dropAllTables = true)
                 }
-            }
-            .setDriver(BundledSQLiteDriver())
+            }.setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
     }

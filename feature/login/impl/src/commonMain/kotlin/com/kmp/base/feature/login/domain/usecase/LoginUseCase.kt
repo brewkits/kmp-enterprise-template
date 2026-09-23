@@ -19,12 +19,15 @@ class LoginUseCase(
     private val tokenProvider: TokenProvider,
     private val localStorage: LocalStorage
 ) {
-    suspend operator fun invoke(email: String, secretPassword: Secret): Flow<DataResult<LoginResponse>> {
+    suspend operator fun invoke(
+        email: String,
+        secretPassword: Secret
+    ): Flow<DataResult<LoginResponse>> {
         // Validation logic previously mapped in ViewModel, returning domain-specific API errors
         if (email.isBlank() || !ValidateUtil.isValidEmail(email)) {
             return flow { emit(DataResult.Error(ApiError(messageKey = "validation.email.invalid"))) }
         }
-        
+
         return loginRepository.login(LoginRequest(email, secretPassword)).transform { result ->
             if (result is DataResult.Success) {
                 val data = result.data

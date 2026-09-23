@@ -62,7 +62,7 @@ class SanitizedLogger(
         /**
          * Default sensitive field names that are always redacted.
          *
-         * Performance: These 45 keys are compiled into a single regex pattern
+         * Performance: These keys are compiled into a single regex pattern
          * (password|token|cvv|...) for optimal performance.
          */
         private val defaultSensitiveKeys = setOf(
@@ -77,12 +77,16 @@ class SanitizedLogger(
             "sessionToken",
             "bearer",
             "privateKey",
+            "privateKeyHex",
             "clientSecret",
+            "seedPhrase",
             // Security & Verification
             "pin",
             "mpin",
+            "pinCode",
             "otp",
             "otpCode",
+            "smsCode",
             "verificationCode",
             "twoFactorCode",
             "securityCode",
@@ -93,6 +97,9 @@ class SanitizedLogger(
             "cvc",
             "expiryDate",
             "cardHolder",
+            "iban",
+            "accountNumber",
+            "walletAddress",
             // Personal Identifiable Information (PII)
             "ssn",
             "socialSecurityNumber",

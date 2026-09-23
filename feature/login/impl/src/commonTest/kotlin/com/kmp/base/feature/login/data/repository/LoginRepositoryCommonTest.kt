@@ -18,17 +18,20 @@ import io.ktor.client.engine.mock.respond
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginRepositoryCommonTest {
-
     private val testDispatcher = StandardTestDispatcher()
 
-    private fun mockNetworkClient(status: io.ktor.http.HttpStatusCode, responseContent: String): com.kmp.base.core.network.NetworkClient {
+    private fun mockNetworkClient(
+        status: io.ktor.http.HttpStatusCode,
+        responseContent: String
+    ): com.kmp.base.core.network.NetworkClient {
         val engine = io.ktor.client.engine.mock.MockEngine { _ ->
             respond(
                 content = responseContent,
                 status = status,
                 headers = io.ktor.http.headersOf(
                     io.ktor.http.HttpHeaders.ContentType,
-                    io.ktor.http.ContentType.Application.Json.toString()
+                    io.ktor.http.ContentType.Application.Json
+                        .toString()
                 )
             )
         }
@@ -37,10 +40,15 @@ class LoginRepositoryCommonTest {
             environment = com.kmp.base.core.network.Environment.DEMO,
             tokenProvider = object : TokenProvider {
                 override suspend fun updateAccessToken(newToken: String) {}
+
                 override suspend fun updateRefreshToken(newToken: String) {}
+
                 override suspend fun getAccessToken(): String? = null
+
                 override suspend fun getRefreshToken(): String? = null
+
                 override suspend fun clearTokens() {}
+
                 override suspend fun notifyUnauthenticated() {}
             },
             authConfig = com.kmp.base.core.network.AuthConfig.EMPTY,
@@ -49,50 +57,66 @@ class LoginRepositoryCommonTest {
         )
     }
 
-    private fun mockErrorNormalizer() = object : com.kmp.base.core.error.normalizer.ErrorNormalizer {
-        override fun normalize(
-            httpStatusCode: Int?,
-            apiError: com.kmp.base.core.error.model.ApiError?,
-            throwable: Throwable?
-        ): com.kmp.base.core.error.model.ApiError {
-            return com.kmp.base.core.error.model.ApiError(
-                code = "UNKNOWN",
-                messageKey = throwable?.message ?: "Unknown",
-                severity = com.kmp.base.core.error.model.ErrorSeverity.CRITICAL,
-                action = com.kmp.base.core.error.model.ErrorAction.NONE
-            )
+    private fun mockErrorNormalizer() =
+        object : com.kmp.base.core.error.normalizer.ErrorNormalizer {
+            override fun normalize(
+                httpStatusCode: Int?,
+                apiError: com.kmp.base.core.error.model.ApiError?,
+                throwable: Throwable?
+            ): com.kmp.base.core.error.model.ApiError =
+                com.kmp.base.core.error.model.ApiError(
+                    code = "UNKNOWN",
+                    messageKey = throwable?.message ?: "Unknown",
+                    severity = com.kmp.base.core.error.model.ErrorSeverity.CRITICAL,
+                    action = com.kmp.base.core.error.model.ErrorAction.NONE
+                )
         }
-    }
 
     @Test
-    fun `successful login returns DataResult Success`() = runTest(testDispatcher) {
-        val remoteDataSource = LoginRemoteDataSource(
-            mockNetworkClient(io.ktor.http.HttpStatusCode.OK, """{"data": {"id":"u1","accessToken":"acc_token","refreshToken":"ref_token"}}"""),
-            mockErrorNormalizer()
-        )
-        val repo = LoginRepositoryImpl(
-            loginRemoteDataSource = remoteDataSource,
-            ioDispatcher = testDispatcher,
-        )
+    fun `successful login returns DataResult Success`() =
+        runTest(testDispatcher) {
+            val remoteDataSource = LoginRemoteDataSource(
+                mockNetworkClient(io.ktor.http.HttpStatusCode.OK, """{"data": {"id":"u1","accessToken":"acc_token","refreshToken":"ref_token"}}"""),
+                mockErrorNormalizer()
+            )
+            val repo = LoginRepositoryImpl(
+                loginRemoteDataSource = remoteDataSource,
+                ioDispatcher = testDispatcher,
+            )
 
-        val result = repo.login(LoginRequest("a@b.com", com.kmp.base.core.common.util.Secret.fromString("pass"))).first()
+            val result = repo
+                .login(
+                    LoginRequest(
+                        "a@b.com",
+                        com.kmp.base.core.common.util.Secret
+                            .fromString("pass")
+                    )
+                ).first()
 
-        assertIs<DataResult.Success<LoginResponse>>(result)
-    }
+            assertIs<DataResult.Success<LoginResponse>>(result)
+        }
 
     @Test
-    fun `failed login emits DataResult Error`() = runTest(testDispatcher) {
-        val remoteDataSource = LoginRemoteDataSource(
-            mockNetworkClient(io.ktor.http.HttpStatusCode.BadRequest, """{"error": {"messageKey":"Network error"}}"""),
-            mockErrorNormalizer()
-        )
-        val repo = LoginRepositoryImpl(
-            loginRemoteDataSource = remoteDataSource,
-            ioDispatcher = testDispatcher,
-        )
+    fun `failed login emits DataResult Error`() =
+        runTest(testDispatcher) {
+            val remoteDataSource = LoginRemoteDataSource(
+                mockNetworkClient(io.ktor.http.HttpStatusCode.BadRequest, """{"error": {"messageKey":"Network error"}}"""),
+                mockErrorNormalizer()
+            )
+            val repo = LoginRepositoryImpl(
+                loginRemoteDataSource = remoteDataSource,
+                ioDispatcher = testDispatcher,
+            )
 
-        val result = repo.login(LoginRequest("a@b.com", com.kmp.base.core.common.util.Secret.fromString("pass"))).first()
+            val result = repo
+                .login(
+                    LoginRequest(
+                        "a@b.com",
+                        com.kmp.base.core.common.util.Secret
+                            .fromString("pass")
+                    )
+                ).first()
 
-        assertIs<DataResult.Error>(result)
-    }
+            assertIs<DataResult.Error>(result)
+        }
 }

@@ -14,7 +14,9 @@ data class UserState(
 sealed class UserSideEffect {
     data object OpenCamera : UserSideEffect()
 
-    data class NotifyError(val message: String) : UserSideEffect()
+    data class NotifyError(
+        val message: String
+    ) : UserSideEffect()
 }
 
 class UserViewModel(

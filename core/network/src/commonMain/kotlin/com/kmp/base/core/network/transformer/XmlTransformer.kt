@@ -38,8 +38,8 @@ open class XmlTransformer : ResponseTransformer {
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> {
-        return try {
+    ): NetworkResult<T> =
+        try {
             val xmlContent = response.bodyAsText()
 
             // Basic implementation: return raw XML as string
@@ -54,7 +54,6 @@ open class XmlTransformer : ResponseTransformer {
                 apiError = null
             )
         }
-    }
 
     override fun canHandle(response: HttpResponse): Boolean {
         val contentType = response.contentType()
@@ -79,10 +78,9 @@ open class XmlTransformer : ResponseTransformer {
     protected open fun <T> parseXml(
         xmlContent: String,
         typeInfo: TypeInfo
-    ): T {
+    ): T =
         throw NotImplementedError(
             "XML parsing not implemented. " +
                 "Please override parseXml() method or use a library like kotlinx-serialization-xml"
         )
-    }
 }

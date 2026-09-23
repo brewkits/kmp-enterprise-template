@@ -151,14 +151,20 @@ class AppViewModel(
             _securityThreats.emit(threats)
         }
 
-        val nonce = com.kmp.base.core.common.util.generateNonce()
+        val nonce = com.kmp.base.core.common.util
+            .generateNonce()
         when (val result = deviceAttestor.requestAttestation(nonce)) {
-            is AttestationResult.Success ->
+            is AttestationResult.Success -> {
                 AppLogger.d("AppViewModel", "Device attestation succeeded (token length=${result.token.length})")
-            is AttestationResult.Failure ->
+            }
+
+            is AttestationResult.Failure -> {
                 AppLogger.w("AppViewModel", "Device attestation failed: ${result.reason}")
-            AttestationResult.Unavailable ->
+            }
+
+            AttestationResult.Unavailable -> {
                 AppLogger.d("AppViewModel", "Device attestation not available on this build/device")
+            }
         }
     }
 
@@ -199,7 +205,8 @@ class AppViewModel(
     }
 
     fun handleDeepLink(uri: String) {
-        val route = com.kmp.base.core.navigation.DeepLinkRouter.parse(uri)
+        val route = com.kmp.base.core.navigation.DeepLinkRouter
+            .parse(uri)
         if (route != null) {
             queueDeepLink(route)
         }

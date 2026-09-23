@@ -21,9 +21,7 @@ internal class SecureStorageTest {
             storage[key] = value
         }
 
-        override suspend fun getString(key: String): String? {
-            return storage[key] as? String
-        }
+        override suspend fun getString(key: String): String? = storage[key] as? String
 
         override suspend fun saveInt(
             key: String,
@@ -32,9 +30,7 @@ internal class SecureStorageTest {
             storage[key] = value
         }
 
-        override suspend fun getInt(key: String): Int? {
-            return storage[key] as? Int
-        }
+        override suspend fun getInt(key: String): Int? = storage[key] as? Int
 
         override suspend fun saveBoolean(
             key: String,
@@ -43,9 +39,7 @@ internal class SecureStorageTest {
             storage[key] = value
         }
 
-        override suspend fun getBoolean(key: String): Boolean? {
-            return storage[key] as? Boolean
-        }
+        override suspend fun getBoolean(key: String): Boolean? = storage[key] as? Boolean
 
         override suspend fun saveLong(
             key: String,
@@ -68,9 +62,7 @@ internal class SecureStorageTest {
             storage.clear()
         }
 
-        override suspend fun exists(key: String): Boolean {
-            return storage.containsKey(key)
-        }
+        override suspend fun exists(key: String): Boolean = storage.containsKey(key)
     }
 
     private lateinit var secureStorage: SecureStorage

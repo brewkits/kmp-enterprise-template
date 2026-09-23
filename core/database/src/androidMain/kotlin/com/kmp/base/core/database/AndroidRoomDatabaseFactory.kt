@@ -32,11 +32,11 @@ class AndroidRoomDatabaseFactory(
             }
         }
 
-        return Room.databaseBuilder<AppDatabase>(
-            context = appContext,
-            name = dbFile.absolutePath
-        )
-            .addMigrations(*AppMigrations.ALL)
+        return Room
+            .databaseBuilder<AppDatabase>(
+                context = appContext,
+                name = dbFile.absolutePath
+            ).addMigrations(*AppMigrations.ALL)
             .apply {
                 // Safety: Never destructively migrate in Production.
                 // If isProd=true, any missing migration will cause a Crash (fail-fast),
@@ -44,8 +44,7 @@ class AndroidRoomDatabaseFactory(
                 if (!isProd) {
                     fallbackToDestructiveMigration(dropAllTables = true)
                 }
-            }
-            .openHelperFactory(SupportOpenHelperFactory(encryptionKey, hook, true))
+            }.openHelperFactory(SupportOpenHelperFactory(encryptionKey, hook, true))
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
     }
 

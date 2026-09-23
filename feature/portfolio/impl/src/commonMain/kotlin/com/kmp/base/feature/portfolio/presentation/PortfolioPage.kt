@@ -117,8 +117,7 @@ private fun BalanceCard(state: PortfolioState) {
                     Brush.linearGradient(
                         colors = listOf(colors.primary, colors.primary.copy(alpha = 0.8f))
                     )
-                )
-                .padding(24.dp)
+                ).padding(24.dp)
         ) {
             Column {
                 Text(
@@ -184,7 +183,7 @@ private fun AssetRow(asset: PortfolioAsset) {
             .clip(RoundedCornerShape(16.dp))
             .background(colors.backgroundPrimarySurface)
             .padding(16.dp)
-            .semantics { contentDescription = a11yDescription },  // POLISH-02
+            .semantics { contentDescription = a11yDescription }, // POLISH-02
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -214,6 +213,3 @@ private fun AssetRow(asset: PortfolioAsset) {
         }
     }
 }
-
-
-

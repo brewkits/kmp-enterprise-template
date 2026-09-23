@@ -1,0 +1,5 @@
+public abstract interface class com/kmp/base/feature/synergydemo/api/SynergyDemoFeatureApi {
+	public abstract fun SynergyScreen (Landroidx/compose/runtime/Composer;I)V
+	public abstract fun getRoute ()Lcom/kmp/base/core/navigation/NavRoute;
+}
+

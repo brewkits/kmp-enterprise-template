@@ -19,12 +19,15 @@ import kotlin.test.assertTrue
 internal class MviStressTest {
     private val testDispatcher = UnconfinedTestDispatcher()
 
-    data class StressState(val count: Int = 0)
+    data class StressState(
+        val count: Int = 0
+    )
 
     sealed class StressSideEffect
 
-    class StressViewModel(dispatcher: kotlinx.coroutines.CoroutineDispatcher) :
-        BaseMviViewModel<StressState, StressSideEffect>(
+    class StressViewModel(
+        dispatcher: kotlinx.coroutines.CoroutineDispatcher
+    ) : BaseMviViewModel<StressState, StressSideEffect>(
             initialState = StressState(),
             backgroundDispatcher = dispatcher
         ) {

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.kmp.base.benchmark"
-    compileSdk = 35
+    compileSdk = libs.versions.android.compileSdk.get().toInt()
     targetProjectPath = ":composeApp"
 }
 

@@ -18,5 +18,9 @@ interface OutboxDataSource {
      * Schedules a retry using exponential backoff.
      * Increments [OutboxTask.retryCount] and sets [nextRetryAt] computed by [OutboxRetryScheduler].
      */
-    suspend fun scheduleRetry(id: Long, nextRetryAt: Long, lastError: String?)
+    suspend fun scheduleRetry(
+        id: Long,
+        nextRetryAt: Long,
+        lastError: String?
+    )
 }

@@ -10,7 +10,6 @@ import kotlin.test.assertTrue
  * Tests for [MiniAppManifest] and [MiniAppRegistry].
  */
 class MiniAppManifestTest {
-
     @Test
     fun `manifest stores all fields correctly`() {
         val manifest = MiniAppManifest(
@@ -51,8 +50,9 @@ class MiniAppManifestTest {
 }
 
 class MiniAppRegistryTest {
-
-    private class FakeMiniApp(id: String) : MiniApp {
+    private class FakeMiniApp(
+        id: String
+    ) : MiniApp {
         override val manifest = MiniAppManifest(
             id = id,
             name = id.replaceFirstChar { it.uppercase() },
@@ -60,8 +60,11 @@ class MiniAppRegistryTest {
             entryDeepLink = "kmpbase://miniapp/$id",
         )
         override var scope: Scope? = null
+
         override fun onCreate() {}
+
         override fun onStart() {}
+
         override fun onStop() {}
 
         @androidx.compose.runtime.Composable

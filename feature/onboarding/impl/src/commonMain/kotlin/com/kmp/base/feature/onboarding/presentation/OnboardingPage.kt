@@ -124,8 +124,11 @@ fun OnboardingPage(
                     Surface(
                         modifier = Modifier.size(if (isSelected) 12.dp else 8.dp),
                         shape = CircleShape,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant
+                        },
                     ) {}
                 }
             }

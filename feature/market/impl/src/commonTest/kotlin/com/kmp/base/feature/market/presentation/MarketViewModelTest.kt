@@ -69,7 +69,10 @@ class MarketViewModelTest {
     fun `initial state is loading with disconnected connection state`() =
         runTest(testDispatcher) {
             assertTrue(viewModel.state.value.isLoading)
-            assertTrue(viewModel.state.value.items.isEmpty())
+            assertTrue(
+                viewModel.state.value.items
+                    .isEmpty()
+            )
             assertEquals(WebSocketConnectionState.Disconnected, viewModel.state.value.connectionState)
         }
 
@@ -92,7 +95,11 @@ class MarketViewModelTest {
             repository.emit(listOf(MarketItem("1", "BTC", "Bitcoin", 51000.0, 0.0, 0.0, 100L)))
             repository.emit(listOf(MarketItem("1", "BTC", "Bitcoin", 52000.0, 0.0, 0.0, 100L)))
 
-            assertEquals(52000.0, viewModel.state.value.items[0].currentPrice)
+            assertEquals(
+                52000.0,
+                viewModel.state.value.items[0]
+                    .currentPrice
+            )
         }
 
     @Test

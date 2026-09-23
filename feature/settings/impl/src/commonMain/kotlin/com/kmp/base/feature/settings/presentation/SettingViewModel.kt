@@ -22,7 +22,9 @@ data class SettingState(
 sealed class SettingSideEffect {
     data object LogoutSuccess : SettingSideEffect()
 
-    data class ShowError(val message: String) : SettingSideEffect()
+    data class ShowError(
+        val message: String
+    ) : SettingSideEffect()
 
     data object NavigateToEmailSignature : SettingSideEffect()
 
@@ -30,7 +32,9 @@ sealed class SettingSideEffect {
 
     data object NavigateToRateApp : SettingSideEffect()
 
-    data class ShowToast(val message: String) : SettingSideEffect()
+    data class ShowToast(
+        val message: String
+    ) : SettingSideEffect()
 }
 
 @OptIn(com.kmp.base.core.common.mvi.UnsafeMviApi::class)

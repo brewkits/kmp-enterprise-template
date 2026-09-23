@@ -56,19 +56,23 @@ class FileTooLargeException(
  * field and no `error` field — an ambiguous contract violation that would silently produce
  * a null payload in calling code.
  */
-class DataPayloadMissingException(httpStatus: Int) : Exception(
-    "Server returned HTTP $httpStatus with an empty data payload and no error field."
-)
+class DataPayloadMissingException(
+    httpStatus: Int
+) : Exception(
+        "Server returned HTTP $httpStatus with an empty data payload and no error field."
+    )
 
 /**
  * Thrown during token refresh when the refresh endpoint returns a transient server error
  * (5xx, 408, 429). Distinct from [TokenExpiredException]: the session is still valid,
  * the request should be retried when the network recovers — the user must NOT be logged out.
  */
-class TokenRefreshTransientException(statusCode: Int) : Exception(
-    "Token refresh failed with transient error ($statusCode). " +
-        "Session preserved — original request aborted. Retry when network recovers."
-)
+class TokenRefreshTransientException(
+    statusCode: Int
+) : Exception(
+        "Token refresh failed with transient error ($statusCode). " +
+            "Session preserved — original request aborted. Retry when network recovers."
+    )
 
 /**
  * Ktor client plugin that checks network connectivity before each request.
@@ -96,12 +100,12 @@ private fun createConnectivityPlugin(isConnected: () -> Boolean) =
         on(io.ktor.client.plugins.api.SendingRequest) { request, _ ->
             if (!isConnected()) {
                 // 🛡️ TRANSIENT NETWORK HANDOFF: Wait 1500ms before failing.
-                // We ONLY do this for GET requests. For time-sensitive mutations (POST/PUT trades), 
+                // We ONLY do this for GET requests. For time-sensitive mutations (POST/PUT trades),
                 // we fail fast to let the UI react instantly rather than causing a 1500ms stutter.
                 if (request.method == io.ktor.http.HttpMethod.Get) {
                     kotlinx.coroutines.delay(1500L)
                 }
-                
+
                 if (!isConnected()) {
                     throw NoConnectivityException()
                 }
@@ -135,6 +139,7 @@ class NetworkClient(
      */
     private val logoutMutex = Mutex()
     private var isLoggingOut = false
+
     fun getEnvironment() = environment
 
     // 🚀 LRU Cache for custom Ktor clients (S3, CDN, 3rd party APIs)
@@ -157,7 +162,7 @@ class NetworkClient(
                 val oldestKey = customClientCache.keys.first()
                 customClientCache.remove(oldestKey)?.close()
             }
-            
+
             val newClient = createHttpClient(environment, engine) {
                 defaultRequest {
                     url(customBaseUrl)
@@ -234,7 +239,7 @@ class NetworkClient(
         if (environment.xApiKey.isNotBlank()) {
             install(HmacPlugin) {
                 apiKey = environment.xApiKey
-                deviceIdProvider = { "kmp-device-id" }
+                deviceIdProvider = { hashedDeviceIdentifier() }
             }
         }
 
@@ -316,8 +321,12 @@ class NetworkClient(
                         if (status == 401 || status == 403) {
                             AppLogger.e("NetworkClient", "Refresh token invalid ($status) — forcing logout")
                             val shouldLogout = logoutMutex.withLock {
-                                if (isLoggingOut) false
-                                else { isLoggingOut = true; true }
+                                if (isLoggingOut) {
+                                    false
+                                } else {
+                                    isLoggingOut = true
+                                    true
+                                }
                             }
                             if (shouldLogout) {
                                 tokenProvider.clearTokens()
@@ -332,8 +341,12 @@ class NetworkClient(
                         if (status == 400) {
                             AppLogger.e("NetworkClient", "Refresh failed with 400 — session compromised")
                             val shouldLogout = logoutMutex.withLock {
-                                if (isLoggingOut) false
-                                else { isLoggingOut = true; true }
+                                if (isLoggingOut) {
+                                    false
+                                } else {
+                                    isLoggingOut = true
+                                    true
+                                }
                             }
                             if (shouldLogout) {
                                 tokenProvider.clearTokens()
@@ -358,7 +371,7 @@ class NetworkClient(
                     } catch (e: Exception) {
                         if (e is TokenRefreshTransientException) throw e
                         if (e is kotlinx.coroutines.CancellationException) throw e
-                        
+
                         AppLogger.e("NetworkClient", "Token refresh failed with network/timeout exception", e)
                         throw TokenRefreshTransientException(503)
                     }

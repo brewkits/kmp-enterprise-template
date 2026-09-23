@@ -36,7 +36,11 @@ class DatabaseIndexTest {
         val indexes = queryIndexNames(db, "outbox")
         db.close()
 
-        assert(indexes.any { it.contains("type") && it.contains("retryCount") || it.contains("type_retryCount") }) {
+        assert(
+            indexes.any {
+                (it.contains("type") && it.contains("retryCount")) || it.contains("type_retryCount")
+            }
+        ) {
             "Expected composite index on outbox(type, retryCount), found: $indexes"
         }
     }

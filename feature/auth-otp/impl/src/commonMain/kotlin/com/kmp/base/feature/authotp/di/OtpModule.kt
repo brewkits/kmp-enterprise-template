@@ -14,8 +14,8 @@ import org.koin.dsl.module
 val otpModule = module {
     singleOf(::OtpRemoteDataSource)
     singleOf(::OtpRepositoryImpl) bind OtpRepository::class
-    
+
     viewModel { OtpViewModel(get(), get(), get()) }
-    
+
     singleOf(::AuthOtpFeatureImpl) bind AuthOtpFeatureApi::class
 }

@@ -12,6 +12,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.mp.KoinPlatform
 
 import com.kmp.base.core.common.platform.AppContextProvider
+import com.kmp.base.core.network.NetworkContextHolder
 
 class MyApplication : Application() {
     override fun onCreate() {
@@ -19,9 +20,12 @@ class MyApplication : Application() {
 
         // Init before Koin so platform functions (isSystemInDarkTheme, etc.) work immediately.
         AppContextProvider.init(this)
-        
+        // Init before Koin so HmacPlugin's deviceIdProvider (reads Settings.Secure.ANDROID_ID) works.
+        NetworkContextHolder.init(this)
+
         // Setup notification channels
-        com.kmp.base.core.notifications.NotificationChannelManager.setupChannels(this)
+        com.kmp.base.core.notifications.NotificationChannelManager
+            .setupChannels(this)
 
         initKoin {
             androidContext(this@MyApplication)

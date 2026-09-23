@@ -31,16 +31,12 @@ import kotlin.reflect.KClass
  * ```
  */
 object NativeViewModelBridge : KoinComponent {
-    fun <T : Any> getViewModel(clazz: KClass<T>): T {
-        return KoinPlatform.getKoin().get(clazz)
-    }
+    fun <T : Any> getViewModel(clazz: KClass<T>): T = KoinPlatform.getKoin().get(clazz)
 
     fun <T : Any> getViewModelWithParams(
         clazz: KClass<T>,
         params: List<Any>
-    ): T {
-        return KoinPlatform.getKoin().get(clazz) { parametersOf(*params.toTypedArray()) }
-    }
+    ): T = KoinPlatform.getKoin().get(clazz) { parametersOf(*params.toTypedArray()) }
 
     /**
      * Clears [viewModel]'s coroutine scope and internal resources.

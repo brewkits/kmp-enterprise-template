@@ -28,7 +28,9 @@ class SecurityCheckerTest {
         override fun isCompromised() = detectThreats().isNotEmpty()
     }
 
-    private class SingleThreatChecker(private val threat: SecurityThreat) : SecurityChecker() {
+    private class SingleThreatChecker(
+        private val threat: SecurityThreat
+    ) : SecurityChecker() {
         override fun detectThreats() = listOf(threat)
 
         override fun isCompromised() = true

@@ -1,6 +1,6 @@
 package com.kmp.base.core.common.error
 
-/**
+/*
  * Standardized error classification for analytics, Crashlytics, and Sentry.
  *
  * Provides a structured way to categorize errors so that monitoring dashboards
@@ -67,12 +67,13 @@ data class CategorizedError(
     val isAlertWorthy: Boolean get() = severity == ErrorSeverity.FATAL
 
     /** Properties map for analytics services (Crashlytics custom keys, Sentry tags). */
-    fun toAnalyticsMap(): Map<String, String> = buildMap {
-        put("error_category", category.name)
-        put("error_severity", severity.name)
-        put("error_code", code)
-        message?.let { put("error_message", it) }
-    }
+    fun toAnalyticsMap(): Map<String, String> =
+        buildMap {
+            put("error_category", category.name)
+            put("error_severity", severity.name)
+            put("error_code", code)
+            message?.let { put("error_message", it) }
+        }
 }
 
 /**

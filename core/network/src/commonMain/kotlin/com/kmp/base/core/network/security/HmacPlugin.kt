@@ -10,7 +10,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.util.AttributeKey
 import io.ktor.http.content.TextContent
 import io.ktor.http.fromHttpToGmtDate
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 /**
  * Ktor HttpClient Plugin that signs every outgoing request using HMAC-SHA256.
@@ -62,12 +62,16 @@ class HmacPlugin private constructor(
             return HmacPlugin(signer)
         }
 
-        override fun install(plugin: HmacPlugin, scope: HttpClient) {
+        override fun install(
+            plugin: HmacPlugin,
+            scope: HttpClient
+        ) {
             // ── Request: sign before sending ──────────────────────────────────
             scope.requestPipeline.intercept(HttpRequestPipeline.State) {
                 try {
                     val path = context.url.buildString()
-                    val queryParams = context.url.parameters.entries()
+                    val queryParams = context.url.parameters
+                        .entries()
                         .associate { (k, v) -> k to (v.firstOrNull() ?: "") }
 
                     // Extract body text for signature (empty for GET)

@@ -6,7 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
-/**
+/*
  * Purpose: Illustrates Shared ViewModel being called from Android
  * with detailed logging to understand the flow.
  */
@@ -27,12 +27,18 @@ sealed class LoginState {
 
     object Loading : LoginState()
 
-    data class Success(val token: String) : LoginState()
+    data class Success(
+        val token: String
+    ) : LoginState()
 
-    data class Error(val message: String) : LoginState()
+    data class Error(
+        val message: String
+    ) : LoginState()
 }
 
-class SharedLoginViewModel(private val authRepository: IAuthRepository) {
+class SharedLoginViewModel(
+    private val authRepository: IAuthRepository
+) {
     private val _uiState = MutableStateFlow<LoginState>(LoginState.Idle)
     val uiState: StateFlow<LoginState> = _uiState
 

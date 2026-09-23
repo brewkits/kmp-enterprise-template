@@ -116,41 +116,31 @@ class RuleBasedStrategy(
         httpCode: Int?,
         apiError: ApiError?,
         throwable: Throwable?
-    ): ErrorSeverity {
-        return findMatchingRule(httpCode, apiError, throwable)?.severity ?: ErrorSeverity.LOW
-    }
+    ): ErrorSeverity = findMatchingRule(httpCode, apiError, throwable)?.severity ?: ErrorSeverity.LOW
 
     override fun mapAction(
         httpCode: Int?,
         apiError: ApiError?,
         throwable: Throwable?
-    ): ErrorAction {
-        return findMatchingRule(httpCode, apiError, throwable)?.action ?: ErrorAction.NONE
-    }
+    ): ErrorAction = findMatchingRule(httpCode, apiError, throwable)?.action ?: ErrorAction.NONE
 
     override fun mapMessageKey(
         httpCode: Int?,
         apiError: ApiError?,
         throwable: Throwable?
-    ): String {
-        return findMatchingRule(httpCode, apiError, throwable)?.messageKey ?: "error_unknown"
-    }
+    ): String = findMatchingRule(httpCode, apiError, throwable)?.messageKey ?: "error_unknown"
 
     override fun mapActionData(
         httpCode: Int?,
         apiError: ApiError?,
         throwable: Throwable?
-    ): String? {
-        return findMatchingRule(httpCode, apiError, throwable)?.actionData
-    }
+    ): String? = findMatchingRule(httpCode, apiError, throwable)?.actionData
 
     private fun findMatchingRule(
         httpCode: Int?,
         apiError: ApiError?,
         throwable: Throwable?
-    ): ErrorMappingRule? {
-        return sortedRules.firstOrNull { it.matches(httpCode, apiError, throwable) }
-    }
+    ): ErrorMappingRule? = sortedRules.firstOrNull { it.matches(httpCode, apiError, throwable) }
 
     companion object {
         /**

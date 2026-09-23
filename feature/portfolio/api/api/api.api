@@ -4,47 +4,47 @@ public abstract interface class com/kmp/base/feature/portfolio/api/PortfolioFeat
 
 public final class com/kmp/base/feature/portfolio/api/model/PortfolioAsset {
 	public static final field $stable I
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;DDDDDD)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DDDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DJJJJDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DJJJJDLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()D
-	public final fun component4 ()D
-	public final fun component5 ()D
-	public final fun component6 ()D
-	public final fun component7 ()D
+	public final fun component4-wDPfQlM ()J
+	public final fun component5-wDPfQlM ()J
+	public final fun component6-wDPfQlM ()J
+	public final fun component7-wDPfQlM ()J
 	public final fun component8 ()D
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;DDDDDD)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
-	public static synthetic fun copy$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;Ljava/lang/String;Ljava/lang/String;DDDDDDILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
+	public final fun copy-FELh5tE (Ljava/lang/String;Ljava/lang/String;DJJJJD)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
+	public static synthetic fun copy-FELh5tE$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;Ljava/lang/String;Ljava/lang/String;DJJJJDILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAveragePrice ()D
-	public final fun getCurrentPrice ()D
+	public final fun getAveragePrice-wDPfQlM ()J
+	public final fun getCurrentPrice-wDPfQlM ()J
 	public final fun getName ()Ljava/lang/String;
-	public final fun getProfitLoss ()D
+	public final fun getProfitLoss-wDPfQlM ()J
 	public final fun getProfitLossPercent ()D
 	public final fun getQuantity ()D
 	public final fun getSymbol ()Ljava/lang/String;
-	public final fun getTotalValue ()D
+	public final fun getTotalValue-wDPfQlM ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/kmp/base/feature/portfolio/api/model/PortfolioInfo {
 	public static final field $stable I
-	public fun <init> (DDDDLkotlinx/collections/immutable/ImmutableList;)V
-	public final fun component1 ()D
-	public final fun component2 ()D
-	public final fun component3 ()D
+	public synthetic fun <init> (JJJDLkotlinx/collections/immutable/ImmutableList;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-wDPfQlM ()J
+	public final fun component2-wDPfQlM ()J
+	public final fun component3-wDPfQlM ()J
 	public final fun component4 ()D
 	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableList;
-	public final fun copy (DDDDLkotlinx/collections/immutable/ImmutableList;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
-	public static synthetic fun copy$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;DDDDLkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
+	public final fun copy-lwqVOLo (JJJDLkotlinx/collections/immutable/ImmutableList;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
+	public static synthetic fun copy-lwqVOLo$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;JJJDLkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAssets ()Lkotlinx/collections/immutable/ImmutableList;
-	public final fun getAvailableCash ()D
-	public final fun getDailyChange ()D
+	public final fun getAvailableCash-wDPfQlM ()J
+	public final fun getDailyChange-wDPfQlM ()J
 	public final fun getDailyChangePercent ()D
-	public final fun getTotalBalance ()D
+	public final fun getTotalBalance-wDPfQlM ()J
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

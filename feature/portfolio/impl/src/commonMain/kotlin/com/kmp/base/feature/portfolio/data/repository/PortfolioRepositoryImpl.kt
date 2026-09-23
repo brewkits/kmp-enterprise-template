@@ -11,7 +11,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
-class PortfolioRepositoryImpl : BaseRepository(), PortfolioRepository {
+class PortfolioRepositoryImpl :
+    BaseRepository(),
+    PortfolioRepository {
     override fun getPortfolio(): Flow<DataResult<PortfolioInfo>> =
         flow {
             emit(DataResult.Loading)
@@ -21,10 +23,10 @@ class PortfolioRepositoryImpl : BaseRepository(), PortfolioRepository {
 
             // 💰 All prices stored as Money (Long cents) — no floating-point arithmetic
             val assets = listOf(
-                PortfolioAsset("AAPL", "Apple Inc.",    10.0, Money.fromDollars(150.00), Money.fromDollars(185.20)),
-                PortfolioAsset("BTC",  "Bitcoin",        0.5, Money.fromDollars(45000.00), Money.fromDollars(64200.00)),
-                PortfolioAsset("NVDA", "NVIDIA Corp.",   5.0, Money.fromDollars(400.00), Money.fromDollars(890.50)),
-                PortfolioAsset("ETH",  "Ethereum",       2.0, Money.fromDollars(2500.00), Money.fromDollars(3450.00))
+                PortfolioAsset("AAPL", "Apple Inc.", 10.0, Money.fromDollars(150.00), Money.fromDollars(185.20)),
+                PortfolioAsset("BTC", "Bitcoin", 0.5, Money.fromDollars(45000.00), Money.fromDollars(64200.00)),
+                PortfolioAsset("NVDA", "NVIDIA Corp.", 5.0, Money.fromDollars(400.00), Money.fromDollars(890.50)),
+                PortfolioAsset("ETH", "Ethereum", 2.0, Money.fromDollars(2500.00), Money.fromDollars(3450.00))
             )
 
             val totalValue = assets.fold(Money.ZERO) { acc, a -> acc + a.totalValue }
@@ -41,4 +43,3 @@ class PortfolioRepositoryImpl : BaseRepository(), PortfolioRepository {
             emit(DataResult.Success(info))
         }
 }
-

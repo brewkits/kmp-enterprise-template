@@ -24,12 +24,11 @@ class OnboardingViewModel(
     private val onboardingRepository: OnboardingRepository,
     backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : BaseMviViewModel<OnboardingState, OnboardingSideEffect>(
-    initialState = OnboardingState(
-        isLastStep = DEFAULT_ONBOARDING_STEPS.size == 1,
-    ),
-    backgroundDispatcher = backgroundDispatcher,
-) {
-
+        initialState = OnboardingState(
+            isLastStep = DEFAULT_ONBOARDING_STEPS.size == 1,
+        ),
+        backgroundDispatcher = backgroundDispatcher,
+    ) {
     fun onNextClick() {
         execute {
             val next = state.currentIndex + 1

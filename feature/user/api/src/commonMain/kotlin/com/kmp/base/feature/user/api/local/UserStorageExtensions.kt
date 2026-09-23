@@ -17,25 +17,19 @@ suspend fun LocalStorage.setUserAccessToken(token: String) {
     saveString(UserStorageKeys.ACCESS_TOKEN, token)
 }
 
-suspend fun LocalStorage.getUserAccessToken(): String? {
-    return getString(UserStorageKeys.ACCESS_TOKEN)
-}
+suspend fun LocalStorage.getUserAccessToken(): String? = getString(UserStorageKeys.ACCESS_TOKEN)
 
 suspend fun LocalStorage.setUserRefreshToken(token: String) {
     saveString(UserStorageKeys.REFRESH_TOKEN, token)
 }
 
-suspend fun LocalStorage.getUserRefreshToken(): String? {
-    return getString(UserStorageKeys.REFRESH_TOKEN)
-}
+suspend fun LocalStorage.getUserRefreshToken(): String? = getString(UserStorageKeys.REFRESH_TOKEN)
 
 suspend fun LocalStorage.setUserId(userId: String) {
     saveString(UserStorageKeys.USER_ID, userId)
 }
 
-suspend fun LocalStorage.getUserId(): String? {
-    return getString(UserStorageKeys.USER_ID)
-}
+suspend fun LocalStorage.getUserId(): String? = getString(UserStorageKeys.USER_ID)
 
 suspend fun LocalStorage.removeUserAccessToken() {
     remove(UserStorageKeys.ACCESS_TOKEN)

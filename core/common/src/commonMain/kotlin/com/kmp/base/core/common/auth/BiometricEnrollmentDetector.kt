@@ -47,7 +47,9 @@ interface BiometricEnrollmentStore {
  * | "B"            | "A"             | `true`  | saves "B" as new baseline |
  * | store throws   | —               | `false` | none (fail-safe)          |
  */
-class BiometricEnrollmentDetector(private val store: BiometricEnrollmentStore) {
+class BiometricEnrollmentDetector(
+    private val store: BiometricEnrollmentStore
+) {
     /**
      * Returns `true` if the enrolled biometrics have changed since the last call.
      * Always returns `false` on the first call (baseline establishment).
@@ -70,6 +72,7 @@ class BiometricEnrollmentDetector(private val store: BiometricEnrollmentStore) {
                     store.saveBaseline(current)
                     false
                 }
+
                 current != baseline -> {
                     // Enrollment changed — update baseline for next comparison.
                     AppLogger.w(
@@ -79,7 +82,10 @@ class BiometricEnrollmentDetector(private val store: BiometricEnrollmentStore) {
                     store.saveBaseline(current)
                     true
                 }
-                else -> false
+
+                else -> {
+                    false
+                }
             }
         } catch (e: Exception) {
             AppLogger.e("BiometricEnrollmentDetector", "Failed to compare baselines — treating as no change", e)

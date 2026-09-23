@@ -26,7 +26,8 @@ class MiniAppManager(
         // Verify cryptographic signature before initializing scope or calling onCreate
         if (!signatureVerifier.verify(app.manifest)) {
             val errorMsg = "FATAL: Mini-App ${app.manifest.name} (id: $id) has an invalid or unsigned signature! Aborting launch."
-            com.kmp.base.core.logger.AppLogger.e("MiniAppManager", errorMsg)
+            com.kmp.base.core.logger.AppLogger
+                .e("MiniAppManager", errorMsg)
             try {
                 val globalErrorManager = koin.get<com.kmp.base.core.common.error.GlobalErrorManager>()
                 globalErrorManager.emitError(
@@ -37,9 +38,11 @@ class MiniAppManager(
                     )
                 )
             } catch (e: Exception) {
-                com.kmp.base.core.logger.AppLogger.e("MiniAppManager", "Failed to report security failure to GlobalErrorManager", e)
+                com.kmp.base.core.logger.AppLogger
+                    .e("MiniAppManager", "Failed to report security failure to GlobalErrorManager", e)
             }
-            throw com.kmp.base.core.miniapp.api.MiniAppSecurityException(errorMsg)
+            throw com.kmp.base.core.miniapp.api
+                .MiniAppSecurityException(errorMsg)
         }
 
         // Stop current app if any

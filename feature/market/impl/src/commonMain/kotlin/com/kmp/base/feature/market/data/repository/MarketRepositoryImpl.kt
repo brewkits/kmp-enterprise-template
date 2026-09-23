@@ -40,7 +40,6 @@ class MarketRepositoryImpl(
         .replace("http://", "ws://")
         .trimEnd('/') + "/market/ws",
 ) : MarketRepository {
-
     private val _connectionState = MutableStateFlow<WebSocketConnectionState>(WebSocketConnectionState.Disconnected)
     override val connectionState: StateFlow<WebSocketConnectionState> = _connectionState.asStateFlow()
 
@@ -53,58 +52,62 @@ class MarketRepositoryImpl(
 
     // ── Real WebSocket path ──────────────────────────────────────────────────
 
-    private fun webSocketFlow(): Flow<List<MarketItem>> = flow {
-        var attempt = 0
-        while (currentCoroutineContext().isActive) {
-            _connectionState.value = WebSocketConnectionState.Connecting
-            try {
-                httpClient.webSocket(wsUrl) {
-                    attempt = 0
-                    _connectionState.value = WebSocketConnectionState.Connected
-                    AppLogger.d(TAG, "WebSocket connected: $wsUrl")
+    private fun webSocketFlow(): Flow<List<MarketItem>> =
+        flow {
+            var attempt = 0
+            while (currentCoroutineContext().isActive) {
+                _connectionState.value = WebSocketConnectionState.Connecting
+                try {
+                    httpClient.webSocket(wsUrl) {
+                        attempt = 0
+                        _connectionState.value = WebSocketConnectionState.Connected
+                        AppLogger.d(TAG, "WebSocket connected: $wsUrl")
 
-                    for (frame in incoming) {
-                        if (frame is Frame.Text) {
-                            parseMarketUpdate(frame.readText())?.let { emit(it) }
+                        for (frame in incoming) {
+                            if (frame is Frame.Text) {
+                                parseMarketUpdate(frame.readText())?.let { emit(it) }
+                            }
                         }
                     }
+                    // Session closed gracefully — server-side disconnect
+                    _connectionState.value = WebSocketConnectionState.Disconnected
+                } catch (e: CancellationException) {
+                    _connectionState.value = WebSocketConnectionState.Disconnected
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Exception
+                ) {
+                    val delayMs = BACKOFF_DELAYS_MS.getOrElse(attempt) { BACKOFF_DELAYS_MS.last() }
+                    AppLogger.w(TAG, "WebSocket error (attempt $attempt), retrying in ${delayMs}ms: ${e.message}")
+                    _connectionState.value = WebSocketConnectionState.Reconnecting(
+                        attemptNumber = attempt + 1,
+                        delayMs = delayMs
+                    )
+                    delay(delayMs)
+                    attempt++
                 }
-                // Session closed gracefully — server-side disconnect
-                _connectionState.value = WebSocketConnectionState.Disconnected
-            } catch (e: CancellationException) {
-                _connectionState.value = WebSocketConnectionState.Disconnected
-                throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-                val delayMs = BACKOFF_DELAYS_MS.getOrElse(attempt) { BACKOFF_DELAYS_MS.last() }
-                AppLogger.w(TAG, "WebSocket error (attempt $attempt), retrying in ${delayMs}ms: ${e.message}")
-                _connectionState.value = WebSocketConnectionState.Reconnecting(
-                    attemptNumber = attempt + 1,
-                    delayMs = delayMs
-                )
-                delay(delayMs)
-                attempt++
             }
         }
-    }
 
-    private fun parseMarketUpdate(text: String): List<MarketItem>? = runCatching {
-        val root = Json.parseToJsonElement(text).jsonObject
-        val data = root["data"]?.jsonArray ?: return@runCatching null
-        data.map { el ->
-            val obj = el.jsonObject
-            MarketItem(
-                id = obj["id"]!!.jsonPrimitive.content,
-                symbol = obj["symbol"]!!.jsonPrimitive.content,
-                name = obj["name"]!!.jsonPrimitive.content,
-                currentPrice = obj["price"]!!.jsonPrimitive.double,
-                change = obj["change"]!!.jsonPrimitive.double,
-                changePercent = obj["changePercent"]!!.jsonPrimitive.double,
-                volume = obj["volume"]!!.jsonPrimitive.long,
-                isTrendingUp = obj["isTrendingUp"]?.jsonPrimitive?.boolean ?: true,
-            )
-        }
-    }.onFailure { AppLogger.w(TAG, "Failed to parse WS message: ${it.message}") }
-        .getOrNull()
+    private fun parseMarketUpdate(text: String): List<MarketItem>? =
+        runCatching {
+            val root = Json.parseToJsonElement(text).jsonObject
+            val data = root["data"]?.jsonArray ?: return@runCatching null
+            data.map { el ->
+                val obj = el.jsonObject
+                MarketItem(
+                    id = obj["id"]!!.jsonPrimitive.content,
+                    symbol = obj["symbol"]!!.jsonPrimitive.content,
+                    name = obj["name"]!!.jsonPrimitive.content,
+                    currentPrice = obj["price"]!!.jsonPrimitive.double,
+                    change = obj["change"]!!.jsonPrimitive.double,
+                    changePercent = obj["changePercent"]!!.jsonPrimitive.double,
+                    volume = obj["volume"]!!.jsonPrimitive.long,
+                    isTrendingUp = obj["isTrendingUp"]?.jsonPrimitive?.boolean ?: true,
+                )
+            }
+        }.onFailure { AppLogger.w(TAG, "Failed to parse WS message: ${it.message}") }
+            .getOrNull()
 
     // ── Simulated local flow (DEMO / DEV) ────────────────────────────────────
 
@@ -142,32 +145,33 @@ class MarketRepositoryImpl(
         )
     }
 
-    private fun simulatedFlow(): Flow<List<MarketItem>> = flow {
-        _connectionState.value = WebSocketConnectionState.Connected
-        var currentItems = initialItems.toList()
-        emit(currentItems)
-
-        while (currentCoroutineContext().isActive) {
-            delay(300)
-
-            val count = Random.nextInt(10, 20)
-            val updated = currentItems.toMutableList()
-            repeat(count) {
-                val idx = Random.nextInt(0, currentItems.size)
-                val item = updated[idx]
-                val maxChange = item.currentPrice * 0.02
-                val changeAmt = Random.nextDouble(-maxChange, maxChange)
-                val newPrice = (item.currentPrice + changeAmt).coerceAtLeast(0.01)
-                updated[idx] = item.copy(
-                    currentPrice = newPrice,
-                    change = newPrice - item.currentPrice,
-                    changePercent = ((newPrice - item.currentPrice) / item.currentPrice) * 100,
-                    isTrendingUp = changeAmt >= 0,
-                    volume = item.volume + Random.nextLong(10, 100),
-                )
-            }
-            currentItems = updated
+    private fun simulatedFlow(): Flow<List<MarketItem>> =
+        flow {
+            _connectionState.value = WebSocketConnectionState.Connected
+            var currentItems = initialItems.toList()
             emit(currentItems)
+
+            while (currentCoroutineContext().isActive) {
+                delay(300)
+
+                val count = Random.nextInt(10, 20)
+                val updated = currentItems.toMutableList()
+                repeat(count) {
+                    val idx = Random.nextInt(0, currentItems.size)
+                    val item = updated[idx]
+                    val maxChange = item.currentPrice * 0.02
+                    val changeAmt = Random.nextDouble(-maxChange, maxChange)
+                    val newPrice = (item.currentPrice + changeAmt).coerceAtLeast(0.01)
+                    updated[idx] = item.copy(
+                        currentPrice = newPrice,
+                        change = newPrice - item.currentPrice,
+                        changePercent = ((newPrice - item.currentPrice) / item.currentPrice) * 100,
+                        isTrendingUp = changeAmt >= 0,
+                        volume = item.volume + Random.nextLong(10, 100),
+                    )
+                }
+                currentItems = updated
+                emit(currentItems)
+            }
         }
-    }
 }

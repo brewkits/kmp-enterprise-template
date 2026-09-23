@@ -11,10 +11,9 @@ class LoginRemoteDataSource(
     networkClient: NetworkClient,
     errorNormalizer: ErrorNormalizer
 ) : BaseRemoteDataSource(networkClient, errorNormalizer) {
-    suspend fun login(request: LoginRequest): NetworkResult<LoginResponse> {
-        return post<LoginResponse>(
+    suspend fun login(request: LoginRequest): NetworkResult<LoginResponse> =
+        post<LoginResponse>(
             path = "v1/auth/login",
             body = request
         )
-    }
 }

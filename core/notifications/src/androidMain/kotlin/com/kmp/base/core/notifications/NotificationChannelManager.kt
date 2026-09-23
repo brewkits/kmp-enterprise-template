@@ -21,7 +21,6 @@ import com.kmp.base.core.logger.AppLogger
  * - GENERAL: Low priority — news, promotions, system messages
  */
 object NotificationChannelManager {
-
     const val CHANNEL_TRANSACTIONAL = "channel_transactional"
     const val CHANNEL_MARKET_ALERTS = "channel_market_alerts"
     const val CHANNEL_GENERAL = "channel_general"
@@ -72,7 +71,8 @@ object NotificationChannelManager {
         bigText: String? = null,
         smallIconRes: Int = android.R.drawable.ic_dialog_info,
     ) {
-        val builder = NotificationCompat.Builder(context, channelId)
+        val builder = NotificationCompat
+            .Builder(context, channelId)
             .setSmallIcon(smallIconRes)
             .setContentTitle(title)
             .setContentText(body)
@@ -82,8 +82,7 @@ object NotificationChannelManager {
                     CHANNEL_MARKET_ALERTS -> NotificationCompat.PRIORITY_DEFAULT
                     else -> NotificationCompat.PRIORITY_LOW
                 }
-            )
-            .setAutoCancel(true)
+            ).setAutoCancel(true)
 
         bigText?.let {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(it))

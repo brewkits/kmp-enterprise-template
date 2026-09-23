@@ -39,8 +39,10 @@ import org.koin.compose.viewmodel.koinViewModel
 
 import com.kmp.base.core.miniapp.runtime.ui.MiniAppContainer
 import com.kmp.base.core.miniapp.runtime.MiniAppManager
+import com.kmp.base.core.navigation.DeepLinkRouter
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList")
 @Composable
 fun HomePage(
     viewModel: HomeViewModel = koinViewModel(),
@@ -52,8 +54,18 @@ fun HomePage(
 ) {
     LaunchedEffect(initialTabName) {
         viewModel.initFromSession()
-        if (initialTabName != null) {
-            viewModel.selectTabByName(initialTabName)
+        when {
+            initialTabName == null -> {
+                Unit
+            }
+
+            initialTabName.startsWith(DeepLinkRouter.MINI_APP_TAB_PREFIX) -> {
+                miniAppManager.launchApp(initialTabName.removePrefix(DeepLinkRouter.MINI_APP_TAB_PREFIX))
+            }
+
+            else -> {
+                viewModel.selectTabByName(initialTabName)
+            }
         }
     }
 
@@ -136,11 +148,13 @@ private fun HomeFeatureContent(
                 marketFeature.MarketScreen()
             }
         }
+
         HomeTab.PORTFOLIO -> {
             FeatureErrorBoundary("Portfolio", onReset = {}) {
                 portfolioFeature.PortfolioScreen()
             }
         }
+
         HomeTab.SETTINGS -> {
             FeatureErrorBoundary("Settings", onReset = {}) {
                 settingsFeature.SettingsScreen()

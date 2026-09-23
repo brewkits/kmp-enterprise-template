@@ -1,10 +1,10 @@
 package com.kmp.base.demos.shared_to_android
 
-/**
+/*
  * Purpose: Demo setup Koin Dependency Injection for Android platform.
  */
 
-/**
+/*
  * Illustrates how to setup Dependency Injection for the Android platform:
  * - Inject services into Shared code.
  * - Provide Android-specific implementations.

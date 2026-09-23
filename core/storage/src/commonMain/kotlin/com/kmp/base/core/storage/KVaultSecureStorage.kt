@@ -6,7 +6,9 @@ import com.liftric.kvault.KVault
  * Internal implementation of SecureStorage using KVault
  * This class is not exported outside the module
  */
-internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
+internal class KVaultSecureStorage(
+    private val kVault: KVault
+) : SecureStorage {
     override suspend fun saveString(
         key: String,
         value: String
@@ -18,14 +20,13 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         }
     }
 
-    override suspend fun getString(key: String): String? {
-        return try {
+    override suspend fun getString(key: String): String? =
+        try {
             kVault.string(key)
         } catch (e: Exception) {
             handleStorageError(e, "read", key)
             null
         }
-    }
 
     private fun handleStorageError(
         e: Exception,
@@ -33,7 +34,8 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         key: String
     ) {
         val message = e.message ?: ""
-        com.kmp.base.core.logger.AppLogger.e("SECURE_STORAGE", "Failed to $operation key: $key", e)
+        com.kmp.base.core.logger.AppLogger
+            .e("SECURE_STORAGE", "Failed to $operation key: $key", e)
 
         // 🚨 EDGE CASE: Hardware Key Invalidation
         // If the user changed biometrics or OS was upgraded, the encryption key might be invalidated.
@@ -41,7 +43,8 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         if (message.contains("KeyPermanentlyInvalidated", ignoreCase = true) ||
             message.contains("UnrecoverableKeyException", ignoreCase = true)
         ) {
-            com.kmp.base.core.logger.AppLogger.w("SECURE_STORAGE", "Hardware key permanently invalidated. Clearing storage for recovery.")
+            com.kmp.base.core.logger.AppLogger
+                .w("SECURE_STORAGE", "Hardware key permanently invalidated. Clearing storage for recovery.")
             kVault.clear()
         }
     }
@@ -53,9 +56,7 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         kVault.set(key, value)
     }
 
-    override suspend fun getInt(key: String): Int? {
-        return kVault.int(key)
-    }
+    override suspend fun getInt(key: String): Int? = kVault.int(key)
 
     override suspend fun saveBoolean(
         key: String,
@@ -68,14 +69,13 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         }
     }
 
-    override suspend fun getBoolean(key: String): Boolean? {
-        return try {
+    override suspend fun getBoolean(key: String): Boolean? =
+        try {
             kVault.bool(key)
         } catch (e: Exception) {
             handleStorageError(e, "read", key)
             null
         }
-    }
 
     override suspend fun saveLong(
         key: String,
@@ -113,12 +113,11 @@ internal class KVaultSecureStorage(private val kVault: KVault) : SecureStorage {
         }
     }
 
-    override suspend fun exists(key: String): Boolean {
-        return try {
+    override suspend fun exists(key: String): Boolean =
+        try {
             kVault.existsObject(key)
         } catch (e: Exception) {
             handleStorageError(e, "check_exists", key)
             false
         }
-    }
 }

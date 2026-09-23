@@ -1,6 +1,8 @@
 package com.kmp.base.feature.settings.data.model
 
-enum class AppLanguage(val code: String) {
+enum class AppLanguage(
+    val code: String
+) {
     JAPANESE("ja"),
     ENGLISH("en"),
     VIETNAMESE("vi");

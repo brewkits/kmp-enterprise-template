@@ -26,6 +26,4 @@ internal expect fun createPlatformKVault(context: Any?): KVault
  * single<SecureStorage> { createSecureStorage(null) }
  * ```
  */
-fun createSecureStorage(context: Any? = null): SecureStorage {
-    return KVaultSecureStorage(createPlatformKVault(context))
-}
+fun createSecureStorage(context: Any? = null): SecureStorage = KVaultSecureStorage(createPlatformKVault(context))

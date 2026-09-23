@@ -37,8 +37,8 @@ class DirectTransformer : ResponseTransformer {
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> {
-        return try {
+    ): NetworkResult<T> =
+        try {
             // Use Ktor's body() with TypeInfo for dynamic deserialization
             val data = response.body<T>(typeInfo)
             NetworkResult.Success(data)
@@ -49,7 +49,6 @@ class DirectTransformer : ResponseTransformer {
                 apiError = null
             )
         }
-    }
 
     override fun canHandle(response: HttpResponse): Boolean {
         // Can handle any content type, but should be explicitly chosen

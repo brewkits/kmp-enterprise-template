@@ -22,7 +22,9 @@ import com.kmp.base.core.network.NetworkResult
 import com.kmp.base.core.network.model.ApiResponse
 
 @Serializable
-data class TestData(val name: String)
+data class TestData(
+    val name: String
+)
 
 class StandardRestTransformerTest {
     private val json = Json { ignoreUnknownKeys = true }

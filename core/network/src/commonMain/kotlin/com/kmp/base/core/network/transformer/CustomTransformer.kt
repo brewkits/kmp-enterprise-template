@@ -67,15 +67,11 @@ abstract class CustomTransformer : ResponseTransformer {
      * Helper method to get response body as text.
      * Useful for custom parsing logic.
      */
-    protected suspend fun HttpResponse.textContent(): String {
-        return bodyAsText()
-    }
+    protected suspend fun HttpResponse.textContent(): String = bodyAsText()
 
     /**
      * Helper method to get response body as bytes.
      * Useful for binary formats like Protobuf.
      */
-    protected suspend fun HttpResponse.binaryContent(): ByteArray {
-        return readRawBytes()
-    }
+    protected suspend fun HttpResponse.binaryContent(): ByteArray = readRawBytes()
 }

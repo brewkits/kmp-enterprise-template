@@ -64,7 +64,10 @@ val appModule = module {
     single { GlobalNavigator(get()) }
     single<NavigationBus> { get<GlobalNavigator>() } // UI collects commands here
     single<Navigator> { GuardedNavigator(get(), get()) } // Auth-guarded entry point
-    single { com.kmp.base.core.common.error.GlobalErrorManager() }
+    single {
+        com.kmp.base.core.common.error
+            .GlobalErrorManager()
+    }
     single { PushNotificationDispatcher(handlers = getAll<PushNotificationHandler>()) }
 
     // ── Network Resilience ────────────────────────────────────────────────────
@@ -82,8 +85,8 @@ val appModule = module {
     single<com.kmp.base.core.miniapp.api.PublicPreferencesProvider> {
         val settingRepository = get<com.kmp.base.feature.settings.data.repository.SettingRepository>()
         object : com.kmp.base.core.miniapp.api.PublicPreferencesProvider {
-            override fun getPublicPreferences(): kotlinx.coroutines.flow.Flow<Map<String, String>> {
-                return kotlinx.coroutines.flow.combine(
+            override fun getPublicPreferences(): kotlinx.coroutines.flow.Flow<Map<String, String>> =
+                kotlinx.coroutines.flow.combine(
                     settingRepository.appTheme,
                     settingRepository.appLanguage
                 ) { theme, lang ->
@@ -93,16 +96,19 @@ val appModule = module {
                         "currency" to "USD"
                     )
                 }
-            }
         }
     }
 
     // ── Performance Profiling ────────────────────────────────────────────────
-    single { com.kmp.base.core.telemetry.createFrameProfiler() }
-    single<com.kmp.base.core.telemetry.LeakTracker> { 
-        com.kmp.base.core.telemetry.RealLeakTracker(get(named("app_scope"))) 
+    single {
+        com.kmp.base.core.telemetry
+            .createFrameProfiler()
     }
-    single { 
+    single<com.kmp.base.core.telemetry.LeakTracker> {
+        com.kmp.base.core.telemetry
+            .RealLeakTracker(get(named("app_scope")))
+    }
+    single {
         com.kmp.base.core.telemetry.PerformanceMonitor(
             profiler = get(),
             appScope = get(named("app_scope"))
@@ -111,14 +117,15 @@ val appModule = module {
 
     // Initialize Bridges
     single(createdAtStart = true) {
-        com.kmp.base.core.telemetry.LeakCanaryBridge.init(get())
+        com.kmp.base.core.telemetry.LeakCanaryBridge
+            .init(get())
     }
 
     // ─────────────────────────────────────────────────────────────────────────
 
     single<Environment> {
         // SSL pins are injected from build-time config (env vars in CI, Info.plist on iOS).
-        // Environment.PRODUCTION has placeholder pins for reference only — override here.
+        // Environment.PRODUCTION ships with sslPins empty — real pins only ever exist here.
         if (AppBuildConfig.isDebug) {
             Environment.DEMO
         } else {
@@ -165,8 +172,12 @@ val appModule = module {
     // Background Sync
     single { SyncWorker(handlers = getAll(), json = get()) }
 
-    // Registry for platform Workers (not Koin-managed)
-    single(createdAtStart = true) {
+    // Registry for platform Workers (not Koin-managed).
+    // NOT createdAtStart: resolving this eagerly forces the blocking runBlocking(Dispatchers.IO)
+    // AppDatabase single (above) onto whatever thread calls initKoin() — the main thread, via
+    // Application.onCreate() — a real ANR risk. Resolved asynchronously off app_scope instead,
+    // right after startKoin() returns — see Di.kt#initKoin.
+    single(named("worker_dependencies_init")) {
         WorkerDependencies.init(syncWorker = get(), outboxDataSource = get())
     }
 
@@ -200,7 +211,10 @@ val appModule = module {
         NetworkClient(env, get(), get(), get(), engine, connectivityChecker)
     }
 
-    single<com.kmp.base.core.network.AuthConfig> { com.kmp.base.core.network.AuthConfig.commonRestPattern() }
+    single<com.kmp.base.core.network.AuthConfig> {
+        com.kmp.base.core.network.AuthConfig
+            .commonRestPattern()
+    }
 
     single<ErrorNormalizer> { AppErrorNormalizer(get()) }
 
@@ -258,7 +272,10 @@ val appModule = module {
             },
             onLoginSuccessCallback = {
                 val networkClient = get<com.kmp.base.core.network.NetworkClient>()
-                val appScope = get<kotlinx.coroutines.CoroutineScope>(org.koin.core.qualifier.named("app_scope"))
+                val appScope = get<kotlinx.coroutines.CoroutineScope>(
+                    org.koin.core.qualifier
+                        .named("app_scope")
+                )
                 appScope.launch {
                     networkClient.resetLoggingOut()
                 }

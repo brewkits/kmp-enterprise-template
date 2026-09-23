@@ -24,7 +24,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OtpViewModelTest {
-
     private val testDispatcher = StandardTestDispatcher()
 
     private val validSession = OtpSession(
@@ -39,19 +38,29 @@ class OtpViewModelTest {
     ) : OtpRepository {
         override fun sendSmsOtp(phoneNumber: String) = flowOf(DataResult.Success(Unit))
 
-        override fun verifyOtp(code: String, sessionToken: String) =
-            if (verifySuccess)
-                flowOf(DataResult.Success(OtpVerifyResult(upgradeToken = "upg_tok", userId = "u1")))
-            else
-                flowOf(DataResult.Error(com.kmp.base.core.error.model.ApiError(messageKey = "otp.code.invalid")))
+        override fun verifyOtp(
+            code: String,
+            sessionToken: String
+        ) = if (verifySuccess) {
+            flowOf(DataResult.Success(OtpVerifyResult(upgradeToken = "upg_tok", userId = "u1")))
+        } else {
+            flowOf(
+                DataResult.Error(
+                    com.kmp.base.core.error.model
+                        .ApiError(messageKey = "otp.code.invalid")
+                )
+            )
+        }
 
         override fun resendOtp(sessionToken: String) = flowOf(DataResult.Success(Unit))
 
-        override fun generateTotpSecret(userId: String) =
-            flowOf(DataResult.Success(TotpEnrollment("secret", "otpauth://totp/KMP?secret=secret")))
+        override fun generateTotpSecret(userId: String) = flowOf(DataResult.Success(TotpEnrollment("secret", "otpauth://totp/KMP?secret=secret")))
 
-        override fun confirmTotpEnrollment(userId: String, secret: String, code: String) =
-            flowOf(DataResult.Success(Unit))
+        override fun confirmTotpEnrollment(
+            userId: String,
+            secret: String,
+            code: String
+        ) = flowOf(DataResult.Success(Unit))
     }
 
     private lateinit var viewModel: OtpViewModel
@@ -72,70 +81,80 @@ class OtpViewModelTest {
     }
 
     @Test
-    fun `initial state has empty code and session`() = runTest(testDispatcher) {
-        assertEquals("", viewModel.state.value.code)
-        assertFalse(viewModel.state.value.isLoading)
-        assertNotNull(viewModel.state.value.otpSession)
-        assertEquals(60, viewModel.state.value.resendCountdownSec)
-        assertFalse(viewModel.state.value.isResendEnabled)
-    }
+    fun `initial state has empty code and session`() =
+        runTest(testDispatcher) {
+            assertEquals("", viewModel.state.value.code)
+            assertFalse(viewModel.state.value.isLoading)
+            assertNotNull(viewModel.state.value.otpSession)
+            assertEquals(60, viewModel.state.value.resendCountdownSec)
+            assertFalse(viewModel.state.value.isResendEnabled)
+        }
 
     @Test
-    fun `onCodeChanged filters non-digits and caps at 6 chars`() = runTest(testDispatcher) {
-        viewModel.onCodeChanged("12a3b4c5d6e7")
-        advanceUntilIdle()
-        assertEquals("123456", viewModel.state.value.code)
-    }
+    fun `onCodeChanged filters non-digits and caps at 6 chars`() =
+        runTest(testDispatcher) {
+            viewModel.onCodeChanged("12a3b4c5d6e7")
+            advanceUntilIdle()
+            assertEquals("123456", viewModel.state.value.code)
+        }
 
     @Test
-    fun `verify with short code shows error`() = runTest(testDispatcher) {
-        viewModel.onCodeChanged("123")
-        advanceUntilIdle()
+    fun `verify with short code shows error`() =
+        runTest(testDispatcher) {
+            viewModel.onCodeChanged("123")
+            advanceUntilIdle()
 
-        viewModel.onVerifyClick()
-        advanceUntilIdle()
+            viewModel.onVerifyClick()
+            advanceUntilIdle()
 
-        assertNotNull(viewModel.state.value.codeError)
-        assertEquals(OtpViewModel.ERROR_INVALID_CODE, viewModel.state.value.codeError?.messageKey)
-    }
-
-    @Test
-    fun `verify success clears loading`() = runTest(testDispatcher) {
-        viewModel.onCodeChanged("654321")
-        advanceUntilIdle()
-
-        viewModel.onVerifyClick()
-        advanceUntilIdle()
-
-        assertFalse(viewModel.state.value.isLoading)
-    }
+            assertNotNull(viewModel.state.value.codeError)
+            assertEquals(
+                OtpViewModel.ERROR_INVALID_CODE,
+                viewModel.state.value.codeError
+                    ?.messageKey
+            )
+        }
 
     @Test
-    fun `verify failure sets codeError`() = runTest(testDispatcher) {
-        Dispatchers.resetMain()
-        Dispatchers.setMain(testDispatcher)
-        val vm = OtpViewModel(
-            otpRepository = FakeOtpRepository(verifySuccess = false),
-            session = validSession,
-            backgroundDispatcher = testDispatcher,
-        )
-        vm.onCodeChanged("999999")
-        advanceUntilIdle()
+    fun `verify success clears loading`() =
+        runTest(testDispatcher) {
+            viewModel.onCodeChanged("654321")
+            advanceUntilIdle()
 
-        vm.onVerifyClick()
-        advanceUntilIdle()
+            viewModel.onVerifyClick()
+            advanceUntilIdle()
 
-        assertNotNull(vm.state.value.codeError)
-        assertFalse(vm.state.value.isLoading)
-    }
+            assertFalse(viewModel.state.value.isLoading)
+        }
 
     @Test
-    fun `resend click when not enabled does nothing`() = runTest(testDispatcher) {
-        // resendEnabled is false initially
-        assertFalse(viewModel.state.value.isResendEnabled)
-        viewModel.onResendClick()
-        advanceUntilIdle()
-        // loading should not have been triggered
-        assertFalse(viewModel.state.value.isLoading)
-    }
+    fun `verify failure sets codeError`() =
+        runTest(testDispatcher) {
+            Dispatchers.resetMain()
+            Dispatchers.setMain(testDispatcher)
+            val vm = OtpViewModel(
+                otpRepository = FakeOtpRepository(verifySuccess = false),
+                session = validSession,
+                backgroundDispatcher = testDispatcher,
+            )
+            vm.onCodeChanged("999999")
+            advanceUntilIdle()
+
+            vm.onVerifyClick()
+            advanceUntilIdle()
+
+            assertNotNull(vm.state.value.codeError)
+            assertFalse(vm.state.value.isLoading)
+        }
+
+    @Test
+    fun `resend click when not enabled does nothing`() =
+        runTest(testDispatcher) {
+            // resendEnabled is false initially
+            assertFalse(viewModel.state.value.isResendEnabled)
+            viewModel.onResendClick()
+            advanceUntilIdle()
+            // loading should not have been triggered
+            assertFalse(viewModel.state.value.isLoading)
+        }
 }

@@ -14,7 +14,6 @@ import kotlinx.serialization.json.jsonPrimitive
  * Similar to SDUIComponentRegistry in Flutter.
  */
 object SduiComponentRegistry {
-
     private val lock = kotlinx.atomicfu.locks.SynchronizedObject()
     private val registry = mutableMapOf<String, @Composable (JsonObject?, List<SduiComponent>?) -> Unit>()
 
@@ -64,14 +63,21 @@ object SduiComponentRegistry {
     /**
      * Registers a new custom component type from feature modules.
      */
-    fun register(type: String, composable: @Composable (JsonObject?, List<SduiComponent>?) -> Unit) {
+    fun register(
+        type: String,
+        composable: @Composable (JsonObject?, List<SduiComponent>?) -> Unit
+    ) {
         kotlinx.atomicfu.locks.synchronized(lock) {
             registry[type.lowercase()] = composable
         }
     }
 
     @Composable
-    fun build(type: String, props: JsonObject?, children: List<SduiComponent>?) {
+    fun build(
+        type: String,
+        props: JsonObject?,
+        children: List<SduiComponent>?
+    ) {
         val composable = kotlinx.atomicfu.locks.synchronized(lock) {
             registry[type.lowercase()]
         }

@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
  * the CMP resource ContentProvider initialization that Robolectric does not run.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], packageName = "com.kmp.base.core.ui")
+@Config(sdk = [33])
 class TextFormFieldSmokeTest {
     @get:Rule
     val rule = createComposeRule()
@@ -108,7 +108,8 @@ class TextFormFieldSmokeTest {
                 TextFormField(value = captured, onValueChange = { captured = it })
             }
         }
-        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
+        rule
+            .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.EditableText))
             .performTextInput("hello")
         rule.waitForIdle()
         assert(captured == "hello") { "Expected 'hello', got '$captured'" }

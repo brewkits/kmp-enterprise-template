@@ -2,6 +2,7 @@ package com.kmp.base.core.miniapp.runtime.security
 
 import com.kmp.base.core.miniapp.api.MiniAppManifest
 import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.core.network.AppFlavor
 import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.RSA
 import dev.whyoleg.cryptography.algorithms.SHA256
@@ -25,15 +26,16 @@ public interface MiniAppSignatureVerifier {
  */
 @OptIn(ExperimentalEncodingApi::class)
 public class MiniAppSignatureVerifierImpl(
+    private val flavor: AppFlavor,
     private val publicKeyDerBase64: String = DEFAULT_PUBLIC_KEY
 ) : MiniAppSignatureVerifier {
     public companion object {
         // 2048-bit RSA Public Key in DER format (Base64 encoded)
         // In production, this matches the publisher certificate key.
-        public const val DEFAULT_PUBLIC_KEY: String = 
+        public const val DEFAULT_PUBLIC_KEY: String =
             "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz6lS2jKxlYI5vT7W6zUeBwYFkCfe" +
-            "wOG2Jl7QU3hywNmDUHx1bKdrFFCNW5tEj0JNAi/AeN3+O3Y6FVGNLkdrB3tMbQBYceg4ejOh" +
-            "5cO+0gP2B8qSCVeuMaBwape8J0zS5TkEb1n3GuZYEDl0h+cL9fvgOok39FzZx1hvpPaXHQ== "
+                "wOG2Jl7QU3hywNmDUHx1bKdrFFCNW5tEj0JNAi/AeN3+O3Y6FVGNLkdrB3tMbQBYceg4ejOh" +
+                "5cO+0gP2B8qSCVeuMaBwape8J0zS5TkEb1n3GuZYEDl0h+cL9fvgOok39FzZx1hvpPaXHQ=="
     }
 
     override suspend fun verify(manifest: MiniAppManifest): Boolean {
@@ -46,8 +48,12 @@ public class MiniAppSignatureVerifierImpl(
         }
 
         // ── DEMO BYPASS / BACKWARD COMPATIBILITY ──────────────────────────────────
-        // Allows testing without generating new signatures for local developments.
-        if (signature == "valid_sig_$appId" || signature == "mock_production_signed") {
+        // Allows testing without generating new signatures for local development.
+        // Never honored in PRODUCTION/STAGING — those bypass strings are extractable
+        // from the shipped binary and must not skip real verification there.
+        if (flavor != AppFlavor.PRODUCTION && flavor != AppFlavor.STAGING &&
+            (signature == "valid_sig_$appId" || signature == "mock_production_signed")
+        ) {
             AppLogger.i("MiniAppSecurity", "Mini-App $appId signature bypass verified (Demo Mode).")
             return true
         }
@@ -75,4 +81,3 @@ public class MiniAppSignatureVerifierImpl(
         }
     }
 }
-

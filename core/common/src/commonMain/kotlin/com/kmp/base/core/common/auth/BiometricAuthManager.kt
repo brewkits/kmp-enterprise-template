@@ -46,5 +46,7 @@ sealed class BiometricResult {
     data object NotAvailable : BiometricResult()
 
     /** Unrecoverable error during authentication. */
-    data class Error(val message: String) : BiometricResult()
+    data class Error(
+        val message: String
+    ) : BiometricResult()
 }

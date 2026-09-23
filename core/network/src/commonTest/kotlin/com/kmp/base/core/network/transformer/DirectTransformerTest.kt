@@ -20,7 +20,10 @@ import kotlin.test.assertTrue
 import com.kmp.base.core.network.NetworkResult
 
 @Serializable
-data class TestUser(val id: Int, val name: String)
+data class TestUser(
+    val id: Int,
+    val name: String
+)
 
 class DirectTransformerTest {
     private val json = Json { ignoreUnknownKeys = true }

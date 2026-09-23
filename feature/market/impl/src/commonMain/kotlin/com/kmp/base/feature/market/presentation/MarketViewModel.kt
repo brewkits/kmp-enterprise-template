@@ -45,11 +45,11 @@ class MarketViewModel(
         // PERF: Batch high-frequency updates to prevent MVI Intent Flooding.
         // In production, we sample at 500ms. In tests, we can disable this by passing 0.
         launchEffect {
-            marketRepository.getMarketStream()
+            marketRepository
+                .getMarketStream()
                 .let { flow ->
                     if (sampleIntervalMs > 0) flow.sample(sampleIntervalMs) else flow
-                }
-                .collect { newItems ->
+                }.collect { newItems ->
                     execute {
                         reduce {
                             if (isLoading) {

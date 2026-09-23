@@ -22,15 +22,17 @@ import com.kmp.base.core.error.normalizer.ErrorNormalizer
 import com.kmp.base.core.network.resilience.CircuitBreaker
 
 @Serializable
-data class TestResponse(val id: Int, val name: String)
+data class TestResponse(
+    val id: Int,
+    val name: String
+)
 
 class TestRemoteDataSource(
     networkClient: NetworkClient,
     errorNormalizer: ErrorNormalizer,
     circuitBreaker: CircuitBreaker? = null
 ) : BaseRemoteDataSource(networkClient, errorNormalizer, circuitBreaker = circuitBreaker) {
-    suspend fun fetchDeduped(key: String = "GET /test"): NetworkResult<TestResponse> =
-        deduplicatedGet(key) { getRaw("/test") }
+    suspend fun fetchDeduped(key: String = "GET /test"): NetworkResult<TestResponse> = deduplicatedGet(key) { getRaw("/test") }
 }
 
 class BaseRemoteDataSourceTest {
@@ -41,9 +43,7 @@ class BaseRemoteDataSourceTest {
             httpStatusCode: Int?,
             apiError: ApiError?,
             throwable: Throwable?
-        ): ApiError {
-            return apiError ?: ApiError(code = httpStatusCode?.toString(), messageKey = "normalized_error")
-        }
+        ): ApiError = apiError ?: ApiError(code = httpStatusCode?.toString(), messageKey = "normalized_error")
     }
 
     private val mockTokenProvider = object : TokenProvider {

@@ -63,8 +63,8 @@ object BuiltInStrategies {
      * @param stringKeyMapper Optional mapper to customize string resource keys.
      *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
-    fun standard(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy {
-        return RuleBasedStrategy.create {
+    fun standard(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy =
+        RuleBasedStrategy.create {
             // Authentication errors - highest priority
             rule {
                 whenExactly(401)
@@ -161,8 +161,11 @@ object BuiltInStrategies {
             rule {
                 whenException {
                     (it != null) && (
-                        it.message?.contains("ConnectException", ignoreCase = true) == true ||
-                            it.message?.contains("UnknownHostException", ignoreCase = true) == true ||
+                        // Class name check, not message: on the JVM, ConnectException's own
+                        // message is typically just "Connection refused" — it never contains
+                        // the class name itself, so a message-substring check never matched.
+                        it::class.simpleName?.contains("ConnectException", ignoreCase = true) == true ||
+                            it::class.simpleName?.contains("UnknownHostException", ignoreCase = true) == true ||
                             it.message?.contains("error -1009", ignoreCase = true) == true || // iOS NSURLErrorNotConnectedToInternet
                             it.message?.contains("No internet", ignoreCase = true) == true
                     )
@@ -194,7 +197,6 @@ object BuiltInStrategies {
                 describe("Default fallback")
             }
         }
-    }
 
     /**
      * Strict strategy - treats most errors as high severity.
@@ -213,8 +215,8 @@ object BuiltInStrategies {
      * @param stringKeyMapper Optional mapper to customize string resource keys.
      *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
-    fun strict(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy {
-        return RuleBasedStrategy.create {
+    fun strict(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy =
+        RuleBasedStrategy.create {
             // FIX: 401 and 403 were merged into one rule sharing a single message key.
             // 401 = session expired (re-login may fix it).
             // 403 = access denied (re-login will NOT fix it — user lacks permission).
@@ -273,7 +275,6 @@ object BuiltInStrategies {
                 priority(0)
             }
         }
-    }
 
     /**
      * Lenient strategy - treats most errors as low severity.
@@ -291,8 +292,8 @@ object BuiltInStrategies {
      * @param stringKeyMapper Optional mapper to customize string resource keys.
      *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
-    fun lenient(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy {
-        return RuleBasedStrategy.create {
+    fun lenient(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy =
+        RuleBasedStrategy.create {
             // Authentication - medium severity (less alarming)
             rule {
                 whenExactly(401)
@@ -320,7 +321,6 @@ object BuiltInStrategies {
                 priority(0)
             }
         }
-    }
 
     /**
      * Retry-focused strategy - emphasizes retry over other actions.
@@ -340,8 +340,8 @@ object BuiltInStrategies {
      * @param stringKeyMapper Optional mapper to customize string resource keys.
      *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
-    fun retryFocused(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy {
-        return RuleBasedStrategy.create {
+    fun retryFocused(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy =
+        RuleBasedStrategy.create {
             // Still need to logout on auth errors
             rule {
                 whenExactly(401)
@@ -387,7 +387,6 @@ object BuiltInStrategies {
                 priority(0)
             }
         }
-    }
 
     /**
      * E-commerce strategy - tailored for shopping apps.
@@ -401,25 +400,19 @@ object BuiltInStrategies {
      * - 5xx → HIGH + RETRY
      * - Others → standard mapping
      *
-     * @param stringKeyMapper Optional mapper to customize string resource keys.
-     *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
-     */
-
-    /**
-     * E-commerce strategy - tailored for shopping apps.
-     *
      * @param paymentUrl URL to open when a 402 Payment Required response is received.
      *                   Required for [ErrorAction.OPEN_WEB] to navigate the user to the
      *                   payment page. Defaults to empty string (no-op navigation).
      * @param stringKeyMapper Optional mapper to customize string resource keys.
+     *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
     // FIX: paymentUrl added — previously OPEN_WEB action had no actionData, so the
     // UI would attempt to open an empty URL. Callers must now pass the payment URL.
     fun ecommerce(
         paymentUrl: String = "",
         stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY
-    ): RuleBasedStrategy {
-        return RuleBasedStrategy.create {
+    ): RuleBasedStrategy =
+        RuleBasedStrategy.create {
             // Authentication
             rule {
                 whenExactly(401)
@@ -484,5 +477,4 @@ object BuiltInStrategies {
                 priority(0)
             }
         }
-    }
 }

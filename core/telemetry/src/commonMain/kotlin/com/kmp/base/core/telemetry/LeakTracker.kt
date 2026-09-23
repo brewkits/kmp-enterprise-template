@@ -7,7 +7,10 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 public interface LeakTracker {
-    public fun watch(instance: Any, name: String)
+    public fun watch(
+        instance: Any,
+        name: String
+    )
 }
 
 /** Platform-specific weak reference creation. */
@@ -41,8 +44,10 @@ public class RealLeakTracker(
     internal val postGcCheckMs: Long = 2_000L,
     private val reporter: (name: String) -> Unit = defaultReporter,
 ) : LeakTracker {
-
-    public override fun watch(instance: Any, name: String) {
+    public override fun watch(
+        instance: Any,
+        name: String
+    ) {
         val weakRef = createWeakReference(instance)
         appScope.launch {
             delay(gracePeriodMs)

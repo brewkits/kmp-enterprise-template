@@ -16,6 +16,7 @@ internal class IosFrameProfiler : FrameProfiler {
     public override val frameTimeFlow: kotlinx.coroutines.flow.SharedFlow<Double> = _frameTimeFlow.asSharedFlow()
 
     private var displayLink: CADisplayLink? = null
+
     // Hold a strong reference so ARC doesn't collect the target while displayLink is alive
     private var displayLinkTarget: DisplayLinkTarget? = null
 
@@ -43,7 +44,9 @@ internal class IosFrameProfiler : FrameProfiler {
         displayLinkTarget = null
     }
 
-    private class DisplayLinkTarget(private val callback: (Double) -> Unit) : NSObject() {
+    private class DisplayLinkTarget(
+        private val callback: (Double) -> Unit
+    ) : NSObject() {
         // @ObjCAction (requires BetaInteropApi opt-in) exposes this method to the
         // Objective-C runtime under the exact selector name used in displayLinkWithTarget.
         // Without this annotation the selector is unrecognised at runtime → crash.

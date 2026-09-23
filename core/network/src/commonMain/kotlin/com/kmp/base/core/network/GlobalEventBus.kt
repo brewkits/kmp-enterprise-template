@@ -11,7 +11,9 @@ import com.kmp.base.core.logger.AppLogger
 sealed class GlobalEvent {
     data object Logout : GlobalEvent()
 
-    data class ShowSystemMaintenance(val message: String) : GlobalEvent()
+    data class ShowSystemMaintenance(
+        val message: String
+    ) : GlobalEvent()
 }
 
 class GlobalEventBus {

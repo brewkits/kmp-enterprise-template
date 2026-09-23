@@ -5,7 +5,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 internal class PushPayloadTest {
-
     @Test
     internal fun testPushPayload_creation() {
         val data = mapOf("id" to "123", "action" to "open_order")

@@ -2,7 +2,7 @@ package com.kmp.base.core.database.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 /**
  * Stores TTL metadata for cache entries managed by [networkBoundResource].

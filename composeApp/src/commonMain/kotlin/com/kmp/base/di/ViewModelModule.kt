@@ -12,7 +12,7 @@ val viewModelModule = module {
 
     // 🚩 BUG FIX: ViewModel MUST NOT be a singleton (single).
     // It must be a ViewModel type to respect lifecycle onCleared()
-    viewModel { 
+    viewModel {
         AppViewModel(
             databaseManager = get(),
             biometricAuthManager = get(),
@@ -24,7 +24,7 @@ val viewModelModule = module {
             performanceMonitor = get(),
             buildConfiguration = get(),
             inAppUpdateManager = getOrNull()
-        ) 
+        )
     }
 
     viewModelOf(::DebugFeatureViewModel)

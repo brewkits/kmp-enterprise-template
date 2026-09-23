@@ -89,8 +89,7 @@ fun PrimaryButton(
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }
-            .background(gradientBrush, shape = RoundedCornerShape(radius))
+            }.background(gradientBrush, shape = RoundedCornerShape(radius))
             .semantics {
                 role = Role.Button
                 contentDescription = title

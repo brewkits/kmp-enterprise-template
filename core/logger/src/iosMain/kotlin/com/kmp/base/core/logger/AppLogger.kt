@@ -20,8 +20,14 @@ actual fun platformLog(
     throwable: Throwable?
 ) {
     val formattedMessage = when (level) {
-        AppLogLevel.DEBUG -> "DEBUG [$tag]: $message"
-        AppLogLevel.INFO -> "INFO [$tag]: $message"
+        AppLogLevel.DEBUG -> {
+            "DEBUG [$tag]: $message"
+        }
+
+        AppLogLevel.INFO -> {
+            "INFO [$tag]: $message"
+        }
+
         AppLogLevel.WARNING -> {
             if (throwable != null) {
                 val className = throwable::class.simpleName ?: "Exception"
@@ -31,6 +37,7 @@ actual fun platformLog(
                 "WARNING [$tag]: $message"
             }
         }
+
         AppLogLevel.ERROR -> {
             if (throwable != null) {
                 val className = throwable::class.simpleName ?: "Exception"

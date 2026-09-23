@@ -2,7 +2,13 @@ package com.kmp.base.core.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import okhttp3.CertificatePinner
+import okhttp3.ConnectionPool
+import okhttp3.Protocol
+import java.util.concurrent.TimeUnit
+import com.appmattus.certificatetransparency.certificateTransparencyInterceptor
 
 /**
  * Creates an Android HttpClient using OkHttp engine.
@@ -66,14 +72,6 @@ import io.ktor.client.engine.okhttp.OkHttp
  * @param config Ktor client configuration block
  * @return Configured HttpClient instance
  */
-import okhttp3.CertificatePinner
-import okhttp3.ConnectionPool
-import okhttp3.Protocol
-import java.util.concurrent.TimeUnit
-import com.appmattus.certificatetransparency.certificateTransparencyInterceptor
-
-import io.ktor.client.engine.HttpClientEngine
-
 actual fun createHttpClient(
     environment: Environment,
     engine: HttpClientEngine?,
@@ -129,4 +127,7 @@ actual fun createHttpClient(
     }
 }
 
-actual fun randomUUID(): String = java.util.UUID.randomUUID().toString()
+actual fun randomUUID(): String =
+    java.util.UUID
+        .randomUUID()
+        .toString()

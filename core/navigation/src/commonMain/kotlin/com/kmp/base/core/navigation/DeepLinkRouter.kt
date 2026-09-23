@@ -9,6 +9,9 @@ object DeepLinkRouter {
     private const val SCHEME = "kmpbase"
     private val UNIVERSAL_HOSTS = setOf("kmpbase.com", "www.kmpbase.com")
 
+    /** Prefix used to encode a Mini-App target inside [NavRoute.Home.tab]. See [toNavRoute]. */
+    const val MINI_APP_TAB_PREFIX = "miniapp:"
+
     fun parse(uri: String): DeepLinkRoute? {
         // Support both kmpbase:// custom scheme and https:// Universal/App Links
         val normalizedUri = when {
@@ -23,7 +26,8 @@ object DeepLinkRouter {
 
         val lowerUri = cleanedUri.lowercase()
         if (lowerUri.contains("<script>") || lowerUri.contains("javascript:") || lowerUri.contains("data:")) {
-            com.kmp.base.core.logger.AppLogger.w("DEEP_LINK", "Blocked potentially malicious deep link: $uri")
+            com.kmp.base.core.logger.AppLogger
+                .w("DEEP_LINK", "Blocked potentially malicious deep link: $uri")
             return null
         }
 
@@ -36,46 +40,113 @@ object DeepLinkRouter {
         val queryParams = if (parts.size > 1) parseQuery(parts[1]) else emptyMap()
 
         return when {
-            hostAndPath == "market" -> DeepLinkRoute.Market
-            hostAndPath == "portfolio" -> DeepLinkRoute.Portfolio
-            hostAndPath == "settings" -> DeepLinkRoute.Settings
-            hostAndPath == "login" -> DeepLinkRoute.Login
-            hostAndPath == "home" -> DeepLinkRoute.Home
-            hostAndPath == "profile" -> DeepLinkRoute.UserProfile
-            hostAndPath == "debug/features" -> DeepLinkRoute.DebugFeatures
+            hostAndPath == "market" -> {
+                DeepLinkRoute.Market
+            }
+
+            hostAndPath == "portfolio" -> {
+                DeepLinkRoute.Portfolio
+            }
+
+            hostAndPath == "settings" -> {
+                DeepLinkRoute.Settings
+            }
+
+            hostAndPath == "login" -> {
+                DeepLinkRoute.Login
+            }
+
+            hostAndPath == "home" -> {
+                DeepLinkRoute.Home
+            }
+
+            hostAndPath == "profile" -> {
+                DeepLinkRoute.UserProfile
+            }
+
+            hostAndPath == "debug/features" -> {
+                DeepLinkRoute.DebugFeatures
+            }
+
             hostAndPath.startsWith("miniapp/") -> {
                 val appId = hostAndPath.removePrefix("miniapp/").substringBefore("/")
                 DeepLinkRoute.MiniApp(appId, queryParams)
             }
-            else -> DeepLinkRoute.Unknown
+
+            else -> {
+                DeepLinkRoute.Unknown
+            }
         }
     }
 
     /**
      * Maps a parsed deep link to a shell [NavRoute] for the app host to execute.
      */
-    fun toNavRoute(route: DeepLinkRoute): NavRoute? {
-        return when (route) {
+    fun toNavRoute(route: DeepLinkRoute): NavRoute? =
+        when (route) {
             DeepLinkRoute.Market -> NavRoute.Home("market")
+
             DeepLinkRoute.Portfolio -> NavRoute.Home("portfolio")
+
             DeepLinkRoute.Settings -> NavRoute.Home("settings")
+
             DeepLinkRoute.Login -> NavRoute.Login
+
             DeepLinkRoute.Home -> NavRoute.Home(null)
+
             DeepLinkRoute.UserProfile -> NavRoute.Home("profile")
+
             DeepLinkRoute.DebugFeatures -> NavRoute.DebugFeatures
-            is DeepLinkRoute.MiniApp -> NavRoute.Home(null) // For now, all miniapps hosted on Home (as a layer)
+
+            // Mini-apps are hosted on Home as a layer; encode the target appId in `tab`
+            // so the host can launch it. Query params aren't carried through yet —
+            // MiniAppManager.launchApp(id) has no params parameter to receive them.
+            is DeepLinkRoute.MiniApp -> NavRoute.Home(tab = "$MINI_APP_TAB_PREFIX${route.appId}")
+
             DeepLinkRoute.Unknown -> null
+
             is DeepLinkRoute.Web -> null
         }
-    }
 
     private fun parseQuery(query: String): Map<String, String> =
-        query.split("&")
+        query
+            .split("&")
             .mapNotNull { param ->
                 val kv = param.split("=", limit = 2)
-                if (kv.size == 2) kv[0] to kv[1] else null
+                if (kv.size == 2) decodeUrlComponent(kv[0]) to decodeUrlComponent(kv[1]) else null
+            }.toMap()
+
+    /** Minimal application/x-www-form-urlencoded decoder: '+' → space, %XX → byte. */
+    private fun decodeUrlComponent(value: String): String {
+        val bytes = mutableListOf<Byte>()
+        var i = 0
+        while (i < value.length) {
+            when (val c = value[i]) {
+                '+' -> {
+                    bytes.add(' '.code.toByte())
+                    i++
+                }
+
+                '%' -> {
+                    val hex = value.getOrNull(i + 1)?.toString().orEmpty() + value.getOrNull(i + 2)?.toString().orEmpty()
+                    val byte = hex.toIntOrNull(16)
+                    if (byte != null && hex.length == 2) {
+                        bytes.add(byte.toByte())
+                        i += 3
+                    } else {
+                        bytes.add(c.code.toByte())
+                        i++
+                    }
+                }
+
+                else -> {
+                    bytes.add(c.code.toByte())
+                    i++
+                }
             }
-            .toMap()
+        }
+        return bytes.toByteArray().decodeToString()
+    }
 
     /**
      * Converts an https:// Universal Link / App Link into a kmpbase:// URI so

@@ -38,7 +38,10 @@ fun PermissionButton(
             scope.launch {
                 val status = permissionManager.requestPermission(permission)
                 when (status) {
-                    PermissionState.GRANTED -> onClicked()
+                    PermissionState.GRANTED -> {
+                        onClicked()
+                    }
+
                     else -> {
                         // Provides a hook for UI to show "Go to Settings" dialog
                         onPermissionDenied?.invoke(status)

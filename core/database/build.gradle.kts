@@ -16,7 +16,6 @@ kotlin {
         }
     }
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -61,7 +60,6 @@ dependencies {
     // an `actual AppDatabaseConstructor` in the metadata output which conflicts with the
     // `expect` in source when both are in the same compilation unit.
     add("kspAndroid", libs.androidx.room.compiler)
-    add("kspIosX64", libs.androidx.room.compiler)
     add("kspIosArm64", libs.androidx.room.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }

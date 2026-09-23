@@ -14,5 +14,7 @@ interface EncryptionKeyProvider {
 }
 
 /** Thrown when the stored database encryption key cannot be decoded. */
-class DatabaseKeyCorruptedException(message: String, cause: Throwable? = null) :
-    Exception(message, cause)
+class DatabaseKeyCorruptedException(
+    message: String,
+    cause: Throwable? = null
+) : Exception(message, cause)

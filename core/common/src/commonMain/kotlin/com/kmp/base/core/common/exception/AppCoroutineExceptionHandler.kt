@@ -22,7 +22,9 @@ object AppCoroutineExceptionHandler {
     val handler: CoroutineExceptionHandler = CoroutineExceptionHandler { _, exception ->
         AppLogger.e("CRITICAL", "Caught unhandled coroutine exception: ${exception.message}", exception)
         try {
-            val globalErrorManager = org.koin.mp.KoinPlatform.getKoin().get<com.kmp.base.core.common.error.GlobalErrorManager>()
+            val globalErrorManager = org.koin.mp.KoinPlatform
+                .getKoin()
+                .get<com.kmp.base.core.common.error.GlobalErrorManager>()
             val apiError = com.kmp.base.core.error.model.ApiError(
                 messageKey = "error_critical_crash",
                 messageArgs = listOf(exception.message ?: "Unknown crash"),

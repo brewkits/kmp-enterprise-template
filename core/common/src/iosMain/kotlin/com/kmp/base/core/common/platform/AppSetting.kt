@@ -17,6 +17,4 @@ actual fun getPlatform(): Platform = IOSPlatform()
 
 actual fun getSystemLanguage(): String = platform.Foundation.NSLocale.currentLocale.languageCode
 
-actual fun isSystemInDarkTheme(): Boolean {
-    return UITraitCollection.currentTraitCollection.userInterfaceStyle == UIUserInterfaceStyle.UIUserInterfaceStyleDark
-}
+actual fun isSystemInDarkTheme(): Boolean = UITraitCollection.currentTraitCollection.userInterfaceStyle == UIUserInterfaceStyle.UIUserInterfaceStyleDark

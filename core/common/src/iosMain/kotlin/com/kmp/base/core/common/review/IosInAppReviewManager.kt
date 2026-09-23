@@ -8,11 +8,11 @@ public class IosInAppReviewManager : InAppReviewManager {
     public override suspend fun requestReview(): Boolean {
         // Attempt to find the active UIWindowScene to request review
         val scenes = UIApplication.sharedApplication.connectedScenes
-        val activeScene = scenes.firstOrNull { 
+        val activeScene = scenes.firstOrNull {
             val scene = it as? UIWindowScene
             scene != null && scene.activationState == platform.UIKit.UISceneActivationStateForegroundActive
         } as? UIWindowScene
-        
+
         return if (activeScene != null) {
             SKStoreReviewController.requestReviewInScene(activeScene)
             true

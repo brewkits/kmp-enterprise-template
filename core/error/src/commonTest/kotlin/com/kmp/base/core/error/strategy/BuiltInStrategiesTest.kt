@@ -5,6 +5,7 @@ import com.kmp.base.core.error.model.ErrorSeverity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BuiltInStrategiesTest {
     // ── standard() ────────────────────────────────────────────────────────────
@@ -78,7 +79,8 @@ class BuiltInStrategiesTest {
     @Test
     fun `standard - timeout exception maps to LOW RETRY`() {
         val s = BuiltInStrategies.standard()
-        val ex = io.ktor.client.plugins.HttpRequestTimeoutException("url", 30_000L)
+        val ex = io.ktor.client.plugins
+            .HttpRequestTimeoutException("url", 30_000L)
         assertEquals(ErrorSeverity.LOW, s.mapSeverity(null, null, ex))
         assertEquals(ErrorAction.RETRY, s.mapAction(null, null, ex))
     }

@@ -71,13 +71,17 @@ class AppViewModelSecurityTest {
         override suspend fun getLanguage(): AppLanguage? = AppLanguage.ENGLISH
     }
 
-    private class FakeSecurityChecker(private val threats: List<SecurityThreat>) : SecurityChecker() {
+    private class FakeSecurityChecker(
+        private val threats: List<SecurityThreat>
+    ) : SecurityChecker() {
         override fun detectThreats() = threats
 
         override fun isCompromised() = threats.isNotEmpty()
     }
 
-    private class FakeDeviceAttestor(private val result: AttestationResult) : DeviceAttestor() {
+    private class FakeDeviceAttestor(
+        private val result: AttestationResult
+    ) : DeviceAttestor() {
         override suspend fun requestAttestation(nonce: String) = result
     }
 
@@ -108,14 +112,17 @@ class AppViewModelSecurityTest {
         override val buildNumber: String = "1"
     }
 
-    private fun fakePerformanceMonitor() = com.kmp.base.core.telemetry.PerformanceMonitor(
-        profiler = object : com.kmp.base.core.telemetry.FrameProfiler {
-            override fun start() { /* No-op */ }
-            override fun stop() { /* No-op */ }
-            override val frameTimeFlow = MutableSharedFlow<Double>().asSharedFlow()
-        },
-        appScope = CoroutineScope(testDispatcher)
-    )
+    private fun fakePerformanceMonitor() =
+        com.kmp.base.core.telemetry.PerformanceMonitor(
+            profiler = object : com.kmp.base.core.telemetry.FrameProfiler {
+                override fun start() { /* No-op */ }
+
+                override fun stop() { /* No-op */ }
+
+                override val frameTimeFlow = MutableSharedFlow<Double>().asSharedFlow()
+            },
+            appScope = CoroutineScope(testDispatcher)
+        )
 
     private fun fakeDatabaseManager() =
         DatabaseManager(

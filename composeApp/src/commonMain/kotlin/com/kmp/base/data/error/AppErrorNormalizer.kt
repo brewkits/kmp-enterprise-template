@@ -39,6 +39,7 @@ class AppErrorNormalizer(
                 action = ErrorAction.DEEP_LINK,
                 actionData = "app://deposit"
             )
+
             "2001" -> ApiError(
                 code = "2001",
                 messageKey = "error.verification_required",
@@ -46,6 +47,7 @@ class AppErrorNormalizer(
                 action = ErrorAction.DEEP_LINK,
                 actionData = "app://kyc"
             )
+
             "9999" -> ApiError(
                 code = "9999",
                 messageKey = "error.update_required",
@@ -53,6 +55,7 @@ class AppErrorNormalizer(
                 action = ErrorAction.OPEN_WEB,
                 actionData = if (environment.isAndroid) environment.playStoreUrl else environment.appStoreUrl
             )
+
             else -> delegate.normalize(httpStatusCode, apiError, throwable)
         }
     }

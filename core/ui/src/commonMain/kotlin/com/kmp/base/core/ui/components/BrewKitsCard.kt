@@ -38,8 +38,7 @@ fun BrewKitsCard(
                 shape = RoundedCornerShape(cornerRadius),
                 ambientColor = Color.Black.copy(alpha = 0.05f),
                 spotColor = AppTheme.colors.primary.copy(alpha = 0.1f)
-            )
-            .clip(RoundedCornerShape(cornerRadius))
+            ).clip(RoundedCornerShape(cornerRadius))
             .background(backgroundColor)
     ) {
         content()

@@ -57,4 +57,3 @@ val loginModule = module {
     // Feature API
     single<LoginFeatureApi> { LoginFeatureImpl() }
 }
-

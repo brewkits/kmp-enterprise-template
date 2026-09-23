@@ -14,7 +14,6 @@ kotlin {
         }
     }
     jvmToolchain(21)
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -28,7 +27,7 @@ kotlin {
 
 android {
     namespace = "com.kmp.base.feature.authotp.api"
-    compileSdk = 35
+    compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig { minSdk = 26 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

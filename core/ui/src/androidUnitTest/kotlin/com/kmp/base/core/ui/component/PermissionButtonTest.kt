@@ -13,13 +13,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], packageName = "com.kmp.base.core.ui")
+@Config(sdk = [33])
 internal class PermissionButtonTest {
     @get:Rule
     internal val composeRule = createComposeRule()
 
     // A simple mock of PermissionManager for testing
-    class FakePermissionManager(private val result: PermissionState) : PermissionManager {
+    class FakePermissionManager(
+        private val result: PermissionState
+    ) : PermissionManager {
         var callCount = 0
 
         override suspend fun checkPermission(permission: AppPermission): PermissionState = result

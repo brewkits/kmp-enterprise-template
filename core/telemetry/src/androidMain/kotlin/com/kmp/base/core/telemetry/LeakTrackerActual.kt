@@ -9,6 +9,4 @@ public actual fun triggerGc() {
 
 public actual fun createWeakReference(instance: Any): Any = WeakReference(instance)
 
-public actual fun isAlive(weakRef: Any): Boolean {
-    return (weakRef as WeakReference<*>).get() != null
-}
+public actual fun isAlive(weakRef: Any): Boolean = (weakRef as WeakReference<*>).get() != null

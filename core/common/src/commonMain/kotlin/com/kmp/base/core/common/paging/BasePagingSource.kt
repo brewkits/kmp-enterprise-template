@@ -16,12 +16,11 @@ abstract class BasePagingSource<T : Any> : PagingSource<Int, T>() {
         limit: Int
     ): NetworkResult<PaginatedResponse<T>>
 
-    override fun getRefreshKey(state: PagingState<Int, T>): Int? {
-        return state.anchorPosition?.let { anchorPosition ->
+    override fun getRefreshKey(state: PagingState<Int, T>): Int? =
+        state.anchorPosition?.let { anchorPosition ->
             state.closestPageToPosition(anchorPosition)?.prevKey?.plus(1)
                 ?: state.closestPageToPosition(anchorPosition)?.nextKey?.minus(1)
         }
-    }
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> {
         val page = params.key ?: 1
@@ -36,6 +35,7 @@ abstract class BasePagingSource<T : Any> : PagingSource<Int, T>() {
                     nextKey = if (data.items.isEmpty()) null else page + 1
                 )
             }
+
             is NetworkResult.Error -> {
                 LoadResult.Error(result.exception ?: Exception(result.message))
             }

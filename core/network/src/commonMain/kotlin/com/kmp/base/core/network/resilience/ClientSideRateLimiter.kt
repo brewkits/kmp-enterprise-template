@@ -1,7 +1,7 @@
 package com.kmp.base.core.network.resilience
 
 import com.kmp.base.core.logger.AppLogger
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 

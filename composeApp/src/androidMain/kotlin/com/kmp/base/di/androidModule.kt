@@ -63,7 +63,8 @@ val androidModule = module {
     }
 
     single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
-        com.kmp.base.core.database.AndroidDatabaseSecurityKeyProvider(androidContext())
+        com.kmp.base.core.database
+            .AndroidDatabaseSecurityKeyProvider(androidContext())
     }
 
     // Connectivity
@@ -84,17 +85,17 @@ val androidModule = module {
     single<com.kmp.base.core.common.update.InAppUpdateManager> {
         com.kmp.base.core.common.update.AndroidInAppUpdateManager(
             context = androidContext(),
-            activityProvider = { 
-                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity 
+            activityProvider = {
+                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity
             }
         )
     }
-    
+
     single<com.kmp.base.core.common.review.InAppReviewManager> {
         com.kmp.base.core.common.review.AndroidInAppReviewManager(
             context = androidContext(),
-            activityProvider = { 
-                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity 
+            activityProvider = {
+                com.kmp.base.core.common.util.ActivityHolder.currentActivity.value as? android.app.Activity
             }
         )
     }

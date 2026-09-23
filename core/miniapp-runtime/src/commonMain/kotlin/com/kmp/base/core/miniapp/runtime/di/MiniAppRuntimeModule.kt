@@ -6,12 +6,14 @@ import com.kmp.base.core.miniapp.api.PermissionProxy
 import com.kmp.base.core.miniapp.runtime.MiniAppBridgeImpl
 import com.kmp.base.core.miniapp.runtime.MiniAppManager
 import com.kmp.base.core.miniapp.runtime.permission.HostPermissionProxy
+import com.kmp.base.core.network.Environment
 import org.koin.dsl.module
 
 public val miniAppRuntimeModule = module {
     single { MiniAppRegistry() }
     single<com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier> {
-        com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifierImpl()
+        com.kmp.base.core.miniapp.runtime.security
+            .MiniAppSignatureVerifierImpl(flavor = get<Environment>().flavor)
     }
     single { MiniAppManager(get(), getKoin(), get()) }
     single<PermissionProxy> { HostPermissionProxy(get()) }

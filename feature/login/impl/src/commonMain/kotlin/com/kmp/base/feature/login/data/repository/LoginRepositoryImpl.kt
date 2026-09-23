@@ -13,10 +13,10 @@ import kotlinx.coroutines.IO
 class LoginRepositoryImpl(
     private val loginRemoteDataSource: LoginRemoteDataSource,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-) : BaseRepository(ioDispatcher), LoginRepository {
+) : BaseRepository(ioDispatcher),
+    LoginRepository {
     override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> =
         requestApi {
             loginRemoteDataSource.login(request)
         }
 }
-

@@ -26,9 +26,13 @@ expect open class DeviceAttestor() {
 }
 
 sealed class AttestationResult {
-    data class Success(val token: String) : AttestationResult()
+    data class Success(
+        val token: String
+    ) : AttestationResult()
 
-    data class Failure(val reason: String) : AttestationResult()
+    data class Failure(
+        val reason: String
+    ) : AttestationResult()
 
     data object Unavailable : AttestationResult()
 }

@@ -107,19 +107,21 @@ object MockNetworkEngine {
                     val totalItems = 100
                     val totalPages = (totalItems + perPage - 1) / perPage
 
-                    val items = (0 until perPage).map { i ->
-                        val id = (page - 1) * perPage + i + 1
-                        if (id > totalItems) return@map null
-                        """
-                        {
-                            "id": $id,
-                            "title": "Customer Support #$id",
-                            "lastMessage": "This is the last message of conversation $id",
-                            "updatedAt": "2024-04-15T${10 + (id % 12)}:00:00Z",
-                            "unreadCount": ${if (id % 5 == 0) 2 else 0}
-                        }
-                        """.trimIndent()
-                    }.filterNotNull().joinToString(",")
+                    val items = (0 until perPage)
+                        .map { i ->
+                            val id = (page - 1) * perPage + i + 1
+                            if (id > totalItems) return@map null
+                            """
+                            {
+                                "id": $id,
+                                "title": "Customer Support #$id",
+                                "lastMessage": "This is the last message of conversation $id",
+                                "updatedAt": "2024-04-15T${10 + (id % 12)}:00:00Z",
+                                "unreadCount": ${if (id % 5 == 0) 2 else 0}
+                            }
+                            """.trimIndent()
+                        }.filterNotNull()
+                        .joinToString(",")
 
                     respond(
                         content = ByteReadChannel(
@@ -148,20 +150,22 @@ object MockNetworkEngine {
                     val totalPages = (totalItems + perPage - 1) / perPage
                     val convId = path.split("/").find { it.toIntOrNull() != null } ?: "1"
 
-                    val items = (0 until perPage).map { i ->
-                        val id = (page - 1) * perPage + i + 1
-                        if (id > totalItems) return@map null
-                        val isMe = id % 2 == 0
-                        """
-                        {
-                            "id": $id,
-                            "conversationId": $convId,
-                            "senderId": "${if (isMe) "1" else "agent_1"}",
-                            "text": "Message #$id in conversation $convId",
-                            "createdAt": "2024-04-15T09:${id % 60}:00Z"
-                        }
-                        """.trimIndent()
-                    }.filterNotNull().joinToString(",")
+                    val items = (0 until perPage)
+                        .map { i ->
+                            val id = (page - 1) * perPage + i + 1
+                            if (id > totalItems) return@map null
+                            val isMe = id % 2 == 0
+                            """
+                            {
+                                "id": $id,
+                                "conversationId": $convId,
+                                "senderId": "${if (isMe) "1" else "agent_1"}",
+                                "text": "Message #$id in conversation $convId",
+                                "createdAt": "2024-04-15T09:${id % 60}:00Z"
+                            }
+                            """.trimIndent()
+                        }.filterNotNull()
+                        .joinToString(",")
 
                     respond(
                         content = ByteReadChannel(

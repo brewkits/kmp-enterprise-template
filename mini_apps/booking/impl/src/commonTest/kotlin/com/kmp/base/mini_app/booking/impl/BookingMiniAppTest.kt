@@ -3,12 +3,12 @@ package com.kmp.base.mini_app.booking.impl
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Tests for [BookingMiniApp] manifest and lifecycle contract.
  */
 public class BookingMiniAppTest {
-
     private fun createApp() = BookingMiniApp()
 
     @Test
@@ -28,7 +28,7 @@ public class BookingMiniAppTest {
 
     @Test
     public fun manifest_version_is_not_blank() {
-        assert(createApp().manifest.version.isNotBlank())
+        assertTrue(createApp().manifest.version.isNotBlank())
     }
 
     @Test
@@ -70,6 +70,6 @@ public class BookingMiniAppTest {
 
     @Test
     public fun manifest_required_permissions_contains_expected_permissions() {
-        assert(createApp().manifest.requiredPermissions.contains("android.permission.ACCESS_FINE_LOCATION"))
+        assertTrue(createApp().manifest.requiredPermissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
 }

@@ -67,12 +67,13 @@ internal class DatabaseMigrationTest {
     internal fun `migration 1 to 2 succeeds and validates schema`() {
         helper.createDatabase(TEST_DB_NAME, 1)
         // runMigrationsAndValidate re-opens the DB, runs migrations, and checks identity hash
-        helper.runMigrationsAndValidate(
-            TEST_DB_NAME,
-            2,
-            true,
-            AppMigrations.MIGRATION_1_2
-        ).close()
+        helper
+            .runMigrationsAndValidate(
+                TEST_DB_NAME,
+                2,
+                true,
+                AppMigrations.MIGRATION_1_2
+            ).close()
     }
 
     @Test

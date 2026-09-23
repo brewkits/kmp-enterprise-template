@@ -13,21 +13,25 @@ actual open class DeviceAttestor actual constructor() {
             val integrityManager = IntegrityManagerFactory.createStandard(context)
 
             val tokenProvider = suspendCancellableCoroutine<StandardIntegrityManager.StandardIntegrityTokenProvider?> { cont ->
-                integrityManager.prepareIntegrityToken(
-                    StandardIntegrityManager.PrepareIntegrityTokenRequest.builder()
-                        // Replace 0L with your Google Cloud Project Number from Cloud Console.
-                        .setCloudProjectNumber(0L)
-                        .build()
-                ).addOnSuccessListener { cont.resume(it) }
+                integrityManager
+                    .prepareIntegrityToken(
+                        StandardIntegrityManager.PrepareIntegrityTokenRequest
+                            .builder()
+                            // Replace 0L with your Google Cloud Project Number from Cloud Console.
+                            .setCloudProjectNumber(0L)
+                            .build()
+                    ).addOnSuccessListener { cont.resume(it) }
                     .addOnFailureListener { cont.resume(null) }
             } ?: return AttestationResult.Unavailable
 
             val token = suspendCancellableCoroutine<String?> { cont ->
-                tokenProvider.request(
-                    StandardIntegrityManager.StandardIntegrityTokenRequest.builder()
-                        .setRequestHash(nonce.take(500))
-                        .build()
-                ).addOnSuccessListener { cont.resume(it.token()) }
+                tokenProvider
+                    .request(
+                        StandardIntegrityManager.StandardIntegrityTokenRequest
+                            .builder()
+                            .setRequestHash(nonce.take(500))
+                            .build()
+                    ).addOnSuccessListener { cont.resume(it.token()) }
                     .addOnFailureListener { cont.resume(null) }
             }
 

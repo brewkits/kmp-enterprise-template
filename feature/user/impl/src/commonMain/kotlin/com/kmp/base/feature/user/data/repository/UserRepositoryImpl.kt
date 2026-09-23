@@ -30,7 +30,8 @@ class UserRepositoryImpl(
     private val localStorage: LocalStorage,
     private val crypto: AesCrypto,
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
-) : BaseRepository(), UserRepository {
+) : BaseRepository(),
+    UserRepository {
     init {
         // Register with GlobalCleanupRegistry so logout/account-deletion handlers
         // automatically clear user data without each new feature having to be manually
@@ -69,6 +70,7 @@ class UserRepositoryImpl(
                         emit(DataResult.Success(user))
                     }
                 }
+
                 is NetworkResult.Error -> {
                     // Emit error only if there was no cached data — having stale data is
                     // better than showing an error screen when the user is offline.
@@ -85,21 +87,21 @@ class UserRepositoryImpl(
             }
         }.flowOn(ioDispatcher)
 
-    override fun getUserFlow(): Flow<User?> {
-        return userDao.getAllUsersFlow().map { list ->
-            list.firstOrNull()?.let { decryptUser(it) }
-        }.flowOn(ioDispatcher)
-    }
+    override fun getUserFlow(): Flow<User?> =
+        userDao
+            .getAllUsersFlow()
+            .map { list ->
+                list.firstOrNull()?.let { decryptUser(it) }
+            }.flowOn(ioDispatcher)
 
-    private suspend fun decryptUser(entity: UserEntity): User {
-        return User(
+    private suspend fun decryptUser(entity: UserEntity): User =
+        User(
             id = entity.id,
             email = crypto.decrypt(entity.email),
             name = entity.name,
             avatar = entity.avatar,
             phone = entity.phone?.let { crypto.decrypt(it) }
         )
-    }
 
     private suspend fun encryptAndSaveUser(user: User) {
         val encryptedEntity = UserEntity(

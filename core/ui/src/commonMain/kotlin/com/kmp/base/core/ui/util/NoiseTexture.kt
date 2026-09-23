@@ -31,8 +31,10 @@ fun Modifier.subtleNoise(
                 val y = random.nextFloat() * height
                 drawRect(
                     color = Color.Black.copy(alpha = alpha),
-                    topLeft = androidx.compose.ui.geometry.Offset(x, y),
-                    size = androidx.compose.ui.geometry.Size(grainSize, grainSize),
+                    topLeft = androidx.compose.ui.geometry
+                        .Offset(x, y),
+                    size = androidx.compose.ui.geometry
+                        .Size(grainSize, grainSize),
                     style = Fill
                 )
             }

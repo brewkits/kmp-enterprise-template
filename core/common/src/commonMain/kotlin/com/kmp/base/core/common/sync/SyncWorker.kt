@@ -1,6 +1,50 @@
 package com.kmp.base.core.common.sync
 
 import com.kmp.base.core.logger.AppLogger
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+
+/**
+ * The result of a [SyncWorker.doWork] run.
+ *
+ * The caller MUST immediately remove [succeededIds] from the outbox DB.
+ * Only [failedIds] should be scheduled for retry — never re-run succeeded tasks.
+ */
+data class SyncResult(
+    val succeededIds: List<Long>,
+    val failedIds: List<Long>,
+) {
+    /** True only if every task succeeded and there is nothing to retry. */
+    val isFullSuccess: Boolean get() = failedIds.isEmpty()
+
+    /** True if at least one task succeeded (useful for optimistic UI updates). */
+    val hasPartialSuccess: Boolean get() = succeededIds.isNotEmpty()
+}
+
+/**
+ * Interface for feature-specific outbox task handlers.
+ * Implementation should be provided by feature modules and injected via DI.
+ *
+ * Contract:
+ * - [canHandle] returns true if this handler owns the given task type.
+ * - [handle] executes the operation AND deletes/marks the task DONE in DB on success.
+ *   On failure, it must NOT delete the task — the worker will add it to [SyncResult.failedIds].
+ */
+interface OutboxTaskHandler {
+    /**
+     * Returns true if this handler is responsible for [task].
+     * Called BEFORE [handle] — prevents false-returns from leaking to unrelated handlers.
+     */
+    fun canHandle(task: OutboxTask): Boolean
+
+    /**
+     * Executes and cleans up [task] from the DB on success.
+     * @return true on success (task deleted), false on recoverable failure (task kept for retry).
+     */
+    suspend fun handle(task: OutboxTask): Boolean
+}
 
 /**
  * Outbox-pattern background synchronization worker.
@@ -49,50 +93,6 @@ import com.kmp.base.core.logger.AppLogger
  *
  * See `core/notifications` module for the push notification handler infrastructure.
  */
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
-
-/**
- * The result of a [SyncWorker.doWork] run.
- *
- * The caller MUST immediately remove [succeededIds] from the outbox DB.
- * Only [failedIds] should be scheduled for retry — never re-run succeeded tasks.
- */
-data class SyncResult(
-    val succeededIds: List<Long>,
-    val failedIds: List<Long>,
-) {
-    /** True only if every task succeeded and there is nothing to retry. */
-    val isFullSuccess: Boolean get() = failedIds.isEmpty()
-
-    /** True if at least one task succeeded (useful for optimistic UI updates). */
-    val hasPartialSuccess: Boolean get() = succeededIds.isNotEmpty()
-}
-
-/**
- * Interface for feature-specific outbox task handlers.
- * Implementation should be provided by feature modules and injected via DI.
- *
- * Contract:
- * - [canHandle] returns true if this handler owns the given task type.
- * - [handle] executes the operation AND deletes/marks the task DONE in DB on success.
- *   On failure, it must NOT delete the task — the worker will add it to [SyncResult.failedIds].
- */
-interface OutboxTaskHandler {
-    /**
-     * Returns true if this handler is responsible for [task].
-     * Called BEFORE [handle] — prevents false-returns from leaking to unrelated handlers.
-     */
-    fun canHandle(task: OutboxTask): Boolean
-
-    /**
-     * Executes and cleans up [task] from the DB on success.
-     * @return true on success (task deleted), false on recoverable failure (task kept for retry).
-     */
-    suspend fun handle(task: OutboxTask): Boolean
-}
 class SyncWorker(
     private val handlers: List<OutboxTaskHandler>,
     private val json: Json

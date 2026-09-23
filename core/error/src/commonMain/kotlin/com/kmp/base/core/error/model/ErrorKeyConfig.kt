@@ -279,8 +279,8 @@ data class ErrorKeyConfig(
      * // sessionExpired: "error_session_expired" -> "msg.errors.error_session_expired"
      * ```
      */
-    fun withPrefix(prefix: String): ErrorKeyConfig {
-        return copy(
+    fun withPrefix(prefix: String): ErrorKeyConfig =
+        copy(
             sessionExpired = "$prefix$sessionExpired",
             accessDenied = "$prefix$accessDenied",
             auth = "$prefix$auth",
@@ -308,7 +308,6 @@ data class ErrorKeyConfig(
             tryAgain = "$prefix$tryAgain",
             somethingWrong = "$prefix$somethingWrong"
         )
-    }
 
     /**
      * Creates a new config with a suffix added to all keys.
@@ -319,8 +318,8 @@ data class ErrorKeyConfig(
      * // sessionExpired: "error_session_expired" -> "error_session_expired_message"
      * ```
      */
-    fun withSuffix(suffix: String): ErrorKeyConfig {
-        return copy(
+    fun withSuffix(suffix: String): ErrorKeyConfig =
+        copy(
             sessionExpired = "$sessionExpired$suffix",
             accessDenied = "$accessDenied$suffix",
             auth = "$auth$suffix",
@@ -348,7 +347,6 @@ data class ErrorKeyConfig(
             tryAgain = "$tryAgain$suffix",
             somethingWrong = "$somethingWrong$suffix"
         )
-    }
 
     companion object {
         /**

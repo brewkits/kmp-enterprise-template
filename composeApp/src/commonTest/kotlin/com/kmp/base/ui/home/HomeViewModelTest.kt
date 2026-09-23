@@ -19,7 +19,9 @@ internal class HomeViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var viewModel: HomeViewModel
 
-    private class FakeSessionManager(private val userIdValue: String? = null) : SessionManager {
+    private class FakeSessionManager(
+        private val userIdValue: String? = null
+    ) : SessionManager {
         override val isLoggedIn = userIdValue != null
         override val userId get() = userIdValue
 

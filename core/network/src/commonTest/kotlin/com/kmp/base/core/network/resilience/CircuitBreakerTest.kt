@@ -7,8 +7,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.Clock
-import kotlinx.datetime.Instant
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -21,7 +21,9 @@ import kotlin.test.assertTrue
  * Advance [currentMillis] to simulate the passage of time without real sleeps.
  * Every call to [now] returns an Instant constructed from [currentMillis].
  */
-private class FakeClock(initialMillis: Long = 0L) : Clock {
+private class FakeClock(
+    initialMillis: Long = 0L
+) : Clock {
     var currentMillis: Long = initialMillis
 
     override fun now(): Instant = Instant.fromEpochMilliseconds(currentMillis)
@@ -202,16 +204,17 @@ class CircuitBreakerTest {
             }
 
             // Probes 2–5: run while probe1 is suspended (probeInFlight = true).
-            val others = (2..5).map {
-                async {
-                    runCatching {
-                        cb.execute {
-                            networkCallCount++
-                            "other"
+            val others = (2..5)
+                .map {
+                    async {
+                        runCatching {
+                            cb.execute {
+                                networkCallCount++
+                                "other"
+                            }
                         }
                     }
-                }
-            }.awaitAll()
+                }.awaitAll()
 
             // Release probe1 and let it close the circuit.
             probeGate.complete(Unit)

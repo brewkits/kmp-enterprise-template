@@ -12,7 +12,10 @@ interface OtpRepository {
     fun sendSmsOtp(phoneNumber: String): Flow<DataResult<Unit>>
 
     /** Verify a 6-digit OTP code (SMS or TOTP). */
-    fun verifyOtp(code: String, sessionToken: String): Flow<DataResult<OtpVerifyResult>>
+    fun verifyOtp(
+        code: String,
+        sessionToken: String
+    ): Flow<DataResult<OtpVerifyResult>>
 
     /** Resend OTP — respects server-side cooldown. */
     fun resendOtp(sessionToken: String): Flow<DataResult<Unit>>

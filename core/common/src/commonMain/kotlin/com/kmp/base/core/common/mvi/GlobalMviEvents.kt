@@ -35,7 +35,11 @@ object GlobalMviEvents {
 sealed class GlobalMviEvent {
     data object Logout : GlobalMviEvent()
 
-    data class ForceUpdate(val url: String) : GlobalMviEvent()
+    data class ForceUpdate(
+        val url: String
+    ) : GlobalMviEvent()
 
-    data class ShowSystemMessage(val message: String) : GlobalMviEvent()
+    data class ShowSystemMessage(
+        val message: String
+    ) : GlobalMviEvent()
 }

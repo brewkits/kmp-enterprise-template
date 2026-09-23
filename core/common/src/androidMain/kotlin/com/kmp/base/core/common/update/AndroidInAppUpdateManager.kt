@@ -33,7 +33,6 @@ class AndroidInAppUpdateManager(
     private val context: Context,
     private val activityProvider: () -> Activity?,
 ) : InAppUpdateManager {
-
     private val playUpdateManager by lazy { AppUpdateManagerFactory.create(context) }
 
     override suspend fun checkForUpdate(): UpdateAvailability =
@@ -49,12 +48,14 @@ class AndroidInAppUpdateManager(
                                 UpdateAvailability.FlexibleUpdateAvailable(vc, vc.toString())
                             }
                         }
-                        else -> UpdateAvailability.UpToDate
+
+                        else -> {
+                            UpdateAvailability.UpToDate
+                        }
                     }
                     AppLogger.d(TAG, "Update check result: $result")
                     cont.resume(result)
-                }
-                .addOnFailureListener { e ->
+                }.addOnFailureListener { e ->
                     AppLogger.w(TAG, "Update check failed", e)
                     cont.resume(UpdateAvailability.CheckFailed(e))
                 }
@@ -68,8 +69,11 @@ class AndroidInAppUpdateManager(
         playUpdateManager.appUpdateInfo
             .addOnSuccessListener { info ->
                 if (info.updateAvailability() == PlayUpdateAvailability.UPDATE_AVAILABLE) {
-                    val updateType = if (info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE))
-                        AppUpdateType.IMMEDIATE else AppUpdateType.FLEXIBLE
+                    val updateType = if (info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) {
+                        AppUpdateType.IMMEDIATE
+                    } else {
+                        AppUpdateType.FLEXIBLE
+                    }
                     playUpdateManager.startUpdateFlow(
                         info,
                         activity,

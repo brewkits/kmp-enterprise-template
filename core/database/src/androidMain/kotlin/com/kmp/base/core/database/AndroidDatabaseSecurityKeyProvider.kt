@@ -1,6 +1,7 @@
 package com.kmp.base.core.database
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -21,7 +22,6 @@ import com.kmp.base.core.common.security.DatabaseSecurityKeyProvider
 public class AndroidDatabaseSecurityKeyProvider(
     private val context: Context
 ) : DatabaseSecurityKeyProvider {
-
     private companion object {
         private const val KEY_ALIAS = "db_master_key_alias"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
@@ -34,30 +34,39 @@ public class AndroidDatabaseSecurityKeyProvider(
 
     override fun getOrCreateKey(): ByteArray {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        
+
         // 1. Ensure master key exists in Android Keystore
         if (!keyStore.containsAlias(KEY_ALIAS)) {
             val keyGenerator = KeyGenerator.getInstance(
                 KeyProperties.KEY_ALGORITHM_AES,
                 ANDROID_KEYSTORE
             )
-            val builder = KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setKeySize(256)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                
-            // StrongBox security backing if available
-            try {
-                builder.setIsStrongBoxBacked(true)
-            } catch (e: Throwable) {
-                // Fallback to standard hardware-backed Keystore
+
+            fun specBuilder() =
+                KeyGenParameterSpec
+                    .Builder(
+                        KEY_ALIAS,
+                        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                    ).setKeySize(256)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+
+            // StrongBox security backing if available (API 28+). setIsStrongBoxBacked(true) itself
+            // never throws — the hardware check happens inside generateKey(), which throws
+            // StrongBoxUnavailableException on devices that declare the API but lack the chip.
+            // That failure must be caught here too, with a fallback retry, not just the builder call.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    keyGenerator.init(specBuilder().setIsStrongBoxBacked(true).build())
+                    keyGenerator.generateKey()
+                } catch (e: Throwable) {
+                    keyGenerator.init(specBuilder().build())
+                    keyGenerator.generateKey()
+                }
+            } else {
+                keyGenerator.init(specBuilder().build())
+                keyGenerator.generateKey()
             }
-            
-            keyGenerator.init(builder.build())
-            keyGenerator.generateKey()
         }
 
         val sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -69,12 +78,12 @@ public class AndroidDatabaseSecurityKeyProvider(
             try {
                 val encryptedBytes = Base64.decode(encryptedKeyBase64, Base64.DEFAULT)
                 val iv = Base64.decode(ivBase64, Base64.DEFAULT)
-                
+
                 val secretKey = keyStore.getKey(KEY_ALIAS, null) as SecretKey
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 val spec = GCMParameterSpec(128, iv)
                 cipher.init(Cipher.DECRYPT_MODE, secretKey, spec)
-                
+
                 return cipher.doFinal(encryptedBytes)
             } catch (e: Exception) {
                 // Key corruption or rotation occurred
@@ -90,11 +99,12 @@ public class AndroidDatabaseSecurityKeyProvider(
         val secretKey = keyStore.getKey(KEY_ALIAS, null) as SecretKey
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, secretKey)
-        
+
         val encryptedBytes = cipher.doFinal(rawKey)
         val iv = cipher.iv
 
-        sharedPrefs.edit()
+        sharedPrefs
+            .edit()
             .putString(ENCRYPTED_KEY_PREF, Base64.encodeToString(encryptedBytes, Base64.DEFAULT))
             .putString(IV_PREF, Base64.encodeToString(iv, Base64.DEFAULT))
             .apply()

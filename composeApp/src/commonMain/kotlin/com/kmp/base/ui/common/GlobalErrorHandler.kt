@@ -41,6 +41,7 @@ fun GlobalErrorHandler(
                         Text("Retry") // Should be stringResource(Res.string.retry)
                     }
                 }
+
                 ErrorAction.LOGOUT -> {
                     TextButton(onClick = {
                         onDismiss()
@@ -49,6 +50,7 @@ fun GlobalErrorHandler(
                         Text("Logout") // Should be stringResource(Res.string.logout)
                     }
                 }
+
                 ErrorAction.DEEP_LINK, ErrorAction.OPEN_WEB -> {
                     TextButton(onClick = {
                         onDismiss()
@@ -57,6 +59,7 @@ fun GlobalErrorHandler(
                         Text(if (error.action == ErrorAction.OPEN_WEB) "Open Web" else "Open App")
                     }
                 }
+
                 else -> {
                     TextButton(onClick = onDismiss) {
                         Text("OK")

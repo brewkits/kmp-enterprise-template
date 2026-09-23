@@ -65,9 +65,13 @@ class NetworkStressTest {
             }
             val networkClient = buildClient(engine)
 
-            val startMs = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+            val startMs = kotlin.time.Clock.System
+                .now()
+                .toEpochMilliseconds()
             val response = networkClient.client.get("https://api.test/v1/resource")
-            val elapsedMs = kotlinx.datetime.Clock.System.now().toEpochMilliseconds() - startMs
+            val elapsedMs = kotlin.time.Clock.System
+                .now()
+                .toEpochMilliseconds() - startMs
 
             assertEquals(HttpStatusCode.OK, response.status)
             assertTrue(elapsedMs >= simulatedLatencyMs, "Expected at least ${simulatedLatencyMs}ms, got ${elapsedMs}ms")
@@ -114,9 +118,10 @@ class NetworkStressTest {
             }
             val networkClient = buildClient(engine)
 
-            val responses = (1..50).map { idx ->
-                async { networkClient.client.get("https://api.test/v1/resource/$idx") }
-            }.awaitAll()
+            val responses = (1..50)
+                .map { idx ->
+                    async { networkClient.client.get("https://api.test/v1/resource/$idx") }
+                }.awaitAll()
 
             assertEquals(50, responses.size, "All 50 requests must complete")
             responses.forEach { response ->
@@ -142,9 +147,10 @@ class NetworkStressTest {
             }
             val networkClient = buildClient(engine)
 
-            val results = (1..10).map {
-                async { runCatching { networkClient.client.get("https://api.test/v1/resource") } }
-            }.awaitAll()
+            val results = (1..10)
+                .map {
+                    async { runCatching { networkClient.client.get("https://api.test/v1/resource") } }
+                }.awaitAll()
 
             // All requests should complete (with failure), none should throw unhandled.
             val failureCount = results.count { it.isFailure || it.getOrNull()?.status == HttpStatusCode.InternalServerError }
@@ -160,16 +166,20 @@ class NetworkStressTest {
             val latencies = listOf(100L, 50L, 200L, 10L, 150L)
             val completionOrder = mutableListOf<Int>()
             val engine = MockEngine { request ->
-                val idx = request.url.encodedPath.split("/").last().toIntOrNull() ?: 0
+                val idx = request.url.encodedPath
+                    .split("/")
+                    .last()
+                    .toIntOrNull() ?: 0
                 delay(latencies[idx % latencies.size])
                 completionOrder.add(idx)
                 respond(successBody(), HttpStatusCode.OK, successHeaders())
             }
             val networkClient = buildClient(engine)
 
-            (0 until 5).map { idx ->
-                async { networkClient.client.get("https://api.test/v1/resource/$idx") }
-            }.awaitAll()
+            (0 until 5)
+                .map { idx ->
+                    async { networkClient.client.get("https://api.test/v1/resource/$idx") }
+                }.awaitAll()
 
             assertEquals(5, completionOrder.size, "All requests must complete regardless of latency variance")
             networkClient.client.close()

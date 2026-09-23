@@ -22,7 +22,8 @@ object ModuleRegistry {
         if (!loadedModules.contains(featureId)) {
             loadKoinModules(module)
             loadedModules.add(featureId)
-            com.kmp.base.core.logger.AppLogger.d("DI", "Dynamically loaded module: $featureId")
+            com.kmp.base.core.logger.AppLogger
+                .d("DI", "Dynamically loaded module: $featureId")
         }
     }
 

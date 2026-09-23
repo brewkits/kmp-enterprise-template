@@ -7,7 +7,10 @@ import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterPercentStyle
 
 actual object MoneyFormatter {
-    actual fun format(money: Money, currencyCode: String): String {
+    actual fun format(
+        money: Money,
+        currencyCode: String
+    ): String {
         val formatter = NSNumberFormatter()
         formatter.numberStyle = NSNumberFormatterCurrencyStyle
         formatter.currencyCode = currencyCode
@@ -15,7 +18,10 @@ actual object MoneyFormatter {
             ?: "$${money.toDouble()}"
     }
 
-    actual fun formatAmount(money: Money, currencyCode: String): String {
+    actual fun formatAmount(
+        money: Money,
+        currencyCode: String
+    ): String {
         val formatter = NSNumberFormatter()
         formatter.numberStyle = NSNumberFormatterDecimalStyle
         formatter.minimumFractionDigits = 2u
@@ -24,7 +30,10 @@ actual object MoneyFormatter {
             ?: money.toDouble().toString()
     }
 
-    actual fun formatPercent(value: Double, showSign: Boolean): String {
+    actual fun formatPercent(
+        value: Double,
+        showSign: Boolean
+    ): String {
         val sign = when {
             !showSign -> ""
             value >= 0 -> "+"

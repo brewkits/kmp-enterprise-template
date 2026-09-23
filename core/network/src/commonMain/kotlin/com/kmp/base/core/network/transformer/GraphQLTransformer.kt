@@ -59,15 +59,18 @@ class GraphQLTransformer : ResponseTransformer {
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> {
-        return try {
+    ): NetworkResult<T> =
+        try {
             // Ktor's body<T>() relies on content negotiation and type inference
             val graphQLResponse = response.body<GraphQLResponse<T>>()
 
             // Check for GraphQL errors
             if (!graphQLResponse.errors.isNullOrEmpty()) {
                 val firstError = graphQLResponse.errors.first()
-                val errorCode = firstError.extensions?.get("code")?.toString()?.trim('"') ?: "GRAPHQL_ERROR"
+                val errorCode = firstError.extensions
+                    ?.get("code")
+                    ?.toString()
+                    ?.trim('"') ?: "GRAPHQL_ERROR"
 
                 val apiError = ApiError(
                     code = errorCode,
@@ -92,7 +95,6 @@ class GraphQLTransformer : ResponseTransformer {
                 apiError = null
             )
         }
-    }
 
     override fun canHandle(response: HttpResponse): Boolean {
         // GraphQL typically uses application/json but can be detected by structure

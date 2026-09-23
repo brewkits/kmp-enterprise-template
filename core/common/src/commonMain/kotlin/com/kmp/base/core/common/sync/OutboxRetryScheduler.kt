@@ -1,6 +1,6 @@
 package com.kmp.base.core.common.sync
 
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 /**
  * Computes exponential backoff retry timestamps for failed outbox tasks.
@@ -20,11 +20,11 @@ import kotlinx.datetime.Clock
  */
 object OutboxRetryScheduler {
     private val BACKOFF_DELAYS_MS = longArrayOf(
-        30_000L,        // 1st retry: 30 seconds
-        120_000L,       // 2nd retry: 2 minutes
-        300_000L,       // 3rd retry: 5 minutes
-        900_000L,       // 4th retry: 15 minutes
-        3_600_000L,     // 5th+ retry: 1 hour (cap)
+        30_000L, // 1st retry: 30 seconds
+        120_000L, // 2nd retry: 2 minutes
+        300_000L, // 3rd retry: 5 minutes
+        900_000L, // 4th retry: 15 minutes
+        3_600_000L, // 5th+ retry: 1 hour (cap)
     )
 
     /**

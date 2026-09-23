@@ -7,7 +7,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class HmacRequestSignerTest {
-
     private fun createSigner(
         apiKey: String = "test-api-key",
         deviceId: String = "hashed-device-id",
@@ -17,49 +16,52 @@ class HmacRequestSignerTest {
     )
 
     @Test
-    fun `sign produces deterministic signature for same inputs`() = runTest {
-        // Two separate signer instances with the same config should produce
-        // identical signatures when given identical inputs (minus nonce).
-        // We verify the headers contain expected keys.
-        val signer = createSigner()
-        val headers = signer.sign(path = "/v1/users", body = "{\"name\":\"test\"}")
+    fun `sign produces all required headers`() =
+        runTest {
+            // Signatures are never deterministic across calls (a random nonce is mixed
+            // in each time) — this only verifies the expected header keys are present.
+            val signer = createSigner()
+            val headers = signer.sign(path = "/v1/users", body = "{\"name\":\"test\"}")
 
-        assertTrue(headers.containsKey("X-Timestamp"))
-        assertTrue(headers.containsKey("X-Signature"))
-        assertTrue(headers.containsKey("X-Device-ID"))
-        assertTrue(headers.containsKey("X-Nonce"))
-        assertEquals("hashed-device-id", headers["X-Device-ID"])
-    }
-
-    @Test
-    fun `sign produces different nonce each call`() = runTest {
-        val signer = createSigner()
-        val h1 = signer.sign(path = "/test")
-        val h2 = signer.sign(path = "/test")
-
-        assertNotEquals(h1["X-Nonce"], h2["X-Nonce"], "Nonces must be unique per request")
-    }
+            assertTrue(headers.containsKey("X-Timestamp"))
+            assertTrue(headers.containsKey("X-Signature"))
+            assertTrue(headers.containsKey("X-Device-ID"))
+            assertTrue(headers.containsKey("X-Nonce"))
+            assertEquals("hashed-device-id", headers["X-Device-ID"])
+        }
 
     @Test
-    fun `different paths produce different signatures`() = runTest {
-        val signer = createSigner()
-        val h1 = signer.sign(path = "/v1/login")
-        val h2 = signer.sign(path = "/v1/logout")
+    fun `sign produces different nonce each call`() =
+        runTest {
+            val signer = createSigner()
+            val h1 = signer.sign(path = "/test")
+            val h2 = signer.sign(path = "/test")
 
-        assertNotEquals(h1["X-Signature"], h2["X-Signature"])
-    }
+            assertNotEquals(h1["X-Nonce"], h2["X-Nonce"], "Nonces must be unique per request")
+        }
 
     @Test
-    fun `different api keys produce different signatures`() = runTest {
-        val s1 = createSigner(apiKey = "key-a")
-        val s2 = createSigner(apiKey = "key-b")
-        // Use same nonce workaround: we can't control nonce, but different keys
-        // guarantee different signatures regardless of nonce.
-        val h1 = s1.sign(path = "/test")
-        val h2 = s2.sign(path = "/test")
+    fun `different paths produce different signatures`() =
+        runTest {
+            val signer = createSigner()
+            val h1 = signer.sign(path = "/v1/login")
+            val h2 = signer.sign(path = "/v1/logout")
 
-        assertNotEquals(h1["X-Signature"], h2["X-Signature"])
-    }
+            assertNotEquals(h1["X-Signature"], h2["X-Signature"])
+        }
+
+    @Test
+    fun `different api keys produce different signatures`() =
+        runTest {
+            val s1 = createSigner(apiKey = "key-a")
+            val s2 = createSigner(apiKey = "key-b")
+            // Use same nonce workaround: we can't control nonce, but different keys
+            // guarantee different signatures regardless of nonce.
+            val h1 = s1.sign(path = "/test")
+            val h2 = s2.sign(path = "/test")
+
+            assertNotEquals(h1["X-Signature"], h2["X-Signature"])
+        }
 
     @Test
     fun `query params are sorted for canonical signing`() {
@@ -82,7 +84,9 @@ class HmacRequestSignerTest {
         assertEquals(0L, signer.currentOffsetMs())
 
         // Simulate a server that is 5 seconds ahead
-        val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+        val now = kotlin.time.Clock.System
+            .now()
+            .toEpochMilliseconds()
         signer.syncClockOffset(now + 5000)
 
         // Offset should be approximately 5000ms (within tolerance)
@@ -93,7 +97,9 @@ class HmacRequestSignerTest {
     @Test
     fun `syncClockOffset ignores small drifts`() {
         val signer = createSigner()
-        val now = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+        val now = kotlin.time.Clock.System
+            .now()
+            .toEpochMilliseconds()
 
         // Small drift (<500ms) should be ignored
         signer.syncClockOffset(now + 100)
@@ -101,22 +107,24 @@ class HmacRequestSignerTest {
     }
 
     @Test
-    fun `empty body produces valid signature`() = runTest {
-        val signer = createSigner()
-        val headers = signer.sign(path = "/test", body = "")
+    fun `empty body produces valid signature`() =
+        runTest {
+            val signer = createSigner()
+            val headers = signer.sign(path = "/test", body = "")
 
-        assertTrue(headers["X-Signature"]!!.isNotEmpty())
-        assertEquals(64, headers["X-Signature"]!!.length, "HMAC-SHA256 hex should be 64 chars")
-    }
+            assertTrue(headers["X-Signature"]!!.isNotEmpty())
+            assertEquals(64, headers["X-Signature"]!!.length, "HMAC-SHA256 hex should be 64 chars")
+        }
 
     @Test
-    fun `signature length is always 64 hex chars`() = runTest {
-        val signer = createSigner()
-        repeat(10) {
-            val headers = signer.sign(path = "/path/$it", body = "body$it")
-            assertEquals(64, headers["X-Signature"]!!.length)
+    fun `signature length is always 64 hex chars`() =
+        runTest {
+            val signer = createSigner()
+            repeat(10) {
+                val headers = signer.sign(path = "/path/$it", body = "body$it")
+                assertEquals(64, headers["X-Signature"]!!.length)
+            }
         }
-    }
 
     // ── SHA-256 correctness ──────────────────────────────────────────────────
 

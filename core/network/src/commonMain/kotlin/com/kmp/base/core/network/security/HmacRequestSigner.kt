@@ -2,7 +2,7 @@ package com.kmp.base.core.network.security
 
 import com.kmp.base.core.logger.AppLogger
 import io.ktor.utils.io.core.toByteArray
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlin.concurrent.Volatile
 import kotlin.experimental.ExperimentalNativeApi
 
@@ -137,7 +137,10 @@ class HmacRequestSigner(
          * HMAC-SHA256 using pure Kotlin implementation.
          * Avoids platform-specific crypto dependencies for KMP compatibility.
          */
-        internal fun hmacSha256Hex(key: ByteArray, message: ByteArray): String {
+        internal fun hmacSha256Hex(
+            key: ByteArray,
+            message: ByteArray
+        ): String {
             val blockSize = 64
             val adjustedKey = when {
                 key.size > blockSize -> sha256(key)
@@ -157,12 +160,11 @@ class HmacRequestSigner(
             }
         }
 
-        internal fun sha256Hex(data: ByteArray): String {
-            return sha256(data).joinToString("") { byte ->
+        internal fun sha256Hex(data: ByteArray): String =
+            sha256(data).joinToString("") { byte ->
                 val v = byte.toInt() and 0xFF
                 "${HEX_CHARS[v shr 4]}${HEX_CHARS[v and 0x0F]}"
             }
-        }
 
         /**
          * Pure Kotlin SHA-256 implementation.
@@ -170,22 +172,70 @@ class HmacRequestSigner(
          */
         internal fun sha256(input: ByteArray): ByteArray {
             val k = intArrayOf(
-                0x428a2f98.toInt(), 0x71374491, 0xb5c0fbcf.toInt(), 0xe9b5dba5.toInt(),
-                0x3956c25b, 0x59f111f1, 0x923f82a4.toInt(), 0xab1c5ed5.toInt(),
-                0xd807aa98.toInt(), 0x12835b01, 0x243185be, 0x550c7dc3,
-                0x72be5d74, 0x80deb1fe.toInt(), 0x9bdc06a7.toInt(), 0xc19bf174.toInt(),
-                0xe49b69c1.toInt(), 0xefbe4786.toInt(), 0x0fc19dc6, 0x240ca1cc,
-                0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-                0x983e5152.toInt(), 0xa831c66d.toInt(), 0xb00327c8.toInt(), 0xbf597fc7.toInt(),
-                0xc6e00bf3.toInt(), 0xd5a79147.toInt(), 0x06ca6351, 0x14292967,
-                0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
-                0x650a7354, 0x766a0abb, 0x81c2c92e.toInt(), 0x92722c85.toInt(),
-                0xa2bfe8a1.toInt(), 0xa81a664b.toInt(), 0xc24b8b70.toInt(), 0xc76c51a3.toInt(),
-                0xd192e819.toInt(), 0xd6990624.toInt(), 0xf40e3585.toInt(), 0x106aa070,
-                0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
-                0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-                0x748f82ee, 0x78a5636f, 0x84c87814.toInt(), 0x8cc70208.toInt(),
-                0x90befffa.toInt(), 0xa4506ceb.toInt(), 0xbef9a3f7.toInt(), 0xc67178f2.toInt(),
+                0x428a2f98.toInt(),
+                0x71374491,
+                0xb5c0fbcf.toInt(),
+                0xe9b5dba5.toInt(),
+                0x3956c25b,
+                0x59f111f1,
+                0x923f82a4.toInt(),
+                0xab1c5ed5.toInt(),
+                0xd807aa98.toInt(),
+                0x12835b01,
+                0x243185be,
+                0x550c7dc3,
+                0x72be5d74,
+                0x80deb1fe.toInt(),
+                0x9bdc06a7.toInt(),
+                0xc19bf174.toInt(),
+                0xe49b69c1.toInt(),
+                0xefbe4786.toInt(),
+                0x0fc19dc6,
+                0x240ca1cc,
+                0x2de92c6f,
+                0x4a7484aa,
+                0x5cb0a9dc,
+                0x76f988da,
+                0x983e5152.toInt(),
+                0xa831c66d.toInt(),
+                0xb00327c8.toInt(),
+                0xbf597fc7.toInt(),
+                0xc6e00bf3.toInt(),
+                0xd5a79147.toInt(),
+                0x06ca6351,
+                0x14292967,
+                0x27b70a85,
+                0x2e1b2138,
+                0x4d2c6dfc,
+                0x53380d13,
+                0x650a7354,
+                0x766a0abb,
+                0x81c2c92e.toInt(),
+                0x92722c85.toInt(),
+                0xa2bfe8a1.toInt(),
+                0xa81a664b.toInt(),
+                0xc24b8b70.toInt(),
+                0xc76c51a3.toInt(),
+                0xd192e819.toInt(),
+                0xd6990624.toInt(),
+                0xf40e3585.toInt(),
+                0x106aa070,
+                0x19a4c116,
+                0x1e376c08,
+                0x2748774c,
+                0x34b0bcb5,
+                0x391c0cb3,
+                0x4ed8aa4a,
+                0x5b9cca4f,
+                0x682e6ff3,
+                0x748f82ee,
+                0x78a5636f,
+                0x84c87814.toInt(),
+                0x8cc70208.toInt(),
+                0x90befffa.toInt(),
+                0xa4506ceb.toInt(),
+                0xbef9a3f7.toInt(),
+                0xc67178f2.toInt(),
             )
 
             var h0 = 0x6a09e667
@@ -213,9 +263,9 @@ class HmacRequestSigner(
                 val w = IntArray(64)
                 for (i in 0..15) {
                     w[i] = ((padded[offset + i * 4].toInt() and 0xFF) shl 24) or
-                            ((padded[offset + i * 4 + 1].toInt() and 0xFF) shl 16) or
-                            ((padded[offset + i * 4 + 2].toInt() and 0xFF) shl 8) or
-                            (padded[offset + i * 4 + 3].toInt() and 0xFF)
+                        ((padded[offset + i * 4 + 1].toInt() and 0xFF) shl 16) or
+                        ((padded[offset + i * 4 + 2].toInt() and 0xFF) shl 8) or
+                        (padded[offset + i * 4 + 3].toInt() and 0xFF)
                 }
                 for (i in 16..63) {
                     val s0 = w[i - 15].rotateRight(7) xor w[i - 15].rotateRight(18) xor (w[i - 15] ushr 3)
@@ -223,8 +273,14 @@ class HmacRequestSigner(
                     w[i] = w[i - 16] + s0 + w[i - 7] + s1
                 }
 
-                var a = h0; var b = h1; var c = h2; var d = h3
-                var e = h4; var f = h5; var g = h6; var hh = h7
+                var a = h0
+                var b = h1
+                var c = h2
+                var d = h3
+                var e = h4
+                var f = h5
+                var g = h6
+                var hh = h7
 
                 for (i in 0..63) {
                     val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
@@ -234,22 +290,35 @@ class HmacRequestSigner(
                     val maj = (a and b) xor (a and c) xor (b and c)
                     val temp2 = s0 + maj
 
-                    hh = g; g = f; f = e; e = d + temp1
-                    d = c; c = b; b = a; a = temp1 + temp2
+                    hh = g
+                    g = f
+                    f = e
+                    e = d + temp1
+                    d = c
+                    c = b
+                    b = a
+                    a = temp1 + temp2
                 }
 
-                h0 += a; h1 += b; h2 += c; h3 += d
-                h4 += e; h5 += f; h6 += g; h7 += hh
+                h0 += a
+                h1 += b
+                h2 += c
+                h3 += d
+                h4 += e
+                h5 += f
+                h6 += g
+                h7 += hh
             }
 
-            return intArrayOf(h0, h1, h2, h3, h4, h5, h6, h7).flatMap { v ->
-                listOf(
-                    (v ushr 24).toByte(),
-                    (v ushr 16).toByte(),
-                    (v ushr 8).toByte(),
-                    v.toByte(),
-                )
-            }.toByteArray()
+            return intArrayOf(h0, h1, h2, h3, h4, h5, h6, h7)
+                .flatMap { v ->
+                    listOf(
+                        (v ushr 24).toByte(),
+                        (v ushr 16).toByte(),
+                        (v ushr 8).toByte(),
+                        v.toByte(),
+                    )
+                }.toByteArray()
         }
 
         private fun Int.rotateRight(n: Int): Int = (this ushr n) or (this shl (32 - n))

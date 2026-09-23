@@ -29,8 +29,7 @@ public open class NativeFlow<T>(
             .onCompletion { throwable ->
                 onCompletion(throwable)
                 scope.cancel() // Auto-cleanup scope when flow completes
-            }
-            .launchIn(scope)
+            }.launchIn(scope)
 
         return NativeCancellable {
             scope.cancel()

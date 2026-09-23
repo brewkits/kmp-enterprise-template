@@ -28,12 +28,15 @@ import kotlin.math.roundToLong
  */
 @Serializable
 @JvmInline
-value class Money(val cents: Long) : Comparable<Money> {
-
+value class Money(
+    val cents: Long
+) : Comparable<Money> {
     // ─── Arithmetic ──────────────────────────────────────────────────────────
 
     operator fun plus(other: Money) = Money(cents + other.cents)
+
     operator fun minus(other: Money) = Money(cents - other.cents)
+
     operator fun unaryMinus() = Money(-cents)
 
     /**
@@ -51,6 +54,7 @@ value class Money(val cents: Long) : Comparable<Money> {
     // ─── Comparison ──────────────────────────────────────────────────────────
 
     override fun compareTo(other: Money) = cents.compareTo(other.cents)
+
     val isPositive: Boolean get() = cents > 0
     val isNegative: Boolean get() = cents < 0
     val isZero: Boolean get() = cents == 0L

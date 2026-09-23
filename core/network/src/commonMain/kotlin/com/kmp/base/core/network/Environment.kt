@@ -29,8 +29,7 @@ data class Environment(
      * ```
      */
     val xApiKey: String = "",
-)
- {
+) {
     companion object {
         /**
          * ## SSL Certificate Pinning — Rotation Protocol
@@ -61,17 +60,21 @@ data class Environment(
          * (already required by Apple ATS and Chrome). CT provides cryptographic proof that a
          * certificate was publicly logged, without the binary-update dependency of pin rotation.
          * OkHttp supports CT via `certificateTransparency` in `OkHttpClient.Builder`.
+         *
+         * ### Why sslPins is empty here
+         * `core:network` cannot see per-platform build config (AGP BuildConfig fields on Android,
+         * Info.plist on iOS — those live in `:composeApp`, which `core:network` must not depend on).
+         * The real pins are injected at composition time: `AppModule`'s `single<Environment>` calls
+         * `Environment.PRODUCTION.copy(sslPins = ...)` sourced from `AppBuildConfig.sslPin1/sslPin2`,
+         * and fails fast at startup if those still look like placeholders. Leaving this empty (rather
+         * than fake-looking values) means anything that ever uses `Environment.PRODUCTION` directly —
+         * bypassing that DI override — gets pinning correctly OFF, not a false sense of pinning ON.
          */
         val PRODUCTION = Environment(
             flavor = AppFlavor.PRODUCTION,
             baseUrl = "https://api.brewkits.dev",
             xApiKey = BuildConfig.X_API_KEY,
-            sslPins = mapOf(
-                "api.brewkits.dev" to listOf(
-                    "sha256/g8CPvY7TCL17U0/K/C80/X8A9L8/16G2P8L8L8L8L8M=", // Current cert SPKI pin
-                    "sha256/D8F4G5H6J7K8L9M0N1P2Q3R4S5T6U7V8W9X0Y1Z2A3B=" // Backup / next cert pin
-                )
-            )
+            sslPins = emptyMap()
         )
 
         val DEMO = Environment(

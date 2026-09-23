@@ -30,10 +30,9 @@ import org.robolectric.annotation.GraphicsMode
 private const val SNAP_PATH = "src/test/snapshots/images"
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], packageName = "com.kmp.base.core.ui")
+@Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ComponentScreenshotTest {
-
     @get:Rule val rule = createComposeRule()
 
     // ── PrimaryButton ─────────────────────────────────────────────────────────
@@ -186,7 +185,8 @@ class ComponentScreenshotTest {
     // ── AppBottomSheet ────────────────────────────────────────────────────────
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-    @Test fun snapshot_bottom_sheet_default() {
+    @Test
+    fun snapshot_bottom_sheet_default() {
         rule.setContent {
             AppTheme {
                 AppBottomSheet(onDismiss = {}) {
@@ -198,7 +198,11 @@ class ComponentScreenshotTest {
                 }
             }
         }
-        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png")
+        rule
+            .onNode(
+                androidx.compose.ui.test
+                    .isDialog()
+            ).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png")
     }
 
     // ── AppDialog ─────────────────────────────────────────────────────────────
@@ -213,7 +217,11 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onNode(androidx.compose.ui.test.isDialog()).captureRoboImage("$SNAP_PATH/AppDialog_default.png")
+        rule
+            .onNode(
+                androidx.compose.ui.test
+                    .isDialog()
+            ).captureRoboImage("$SNAP_PATH/AppDialog_default.png")
     }
 
     // ── AppPullToRefresh ──────────────────────────────────────────────────────
@@ -291,13 +299,16 @@ class ComponentScreenshotTest {
         val root = com.kmp.base.core.ui.sdui.SduiComponent(
             type = "column",
             children = listOf(
-                com.kmp.base.core.ui.sdui.SduiComponent(type = "text", props = textJson),
-                com.kmp.base.core.ui.sdui.SduiComponent(type = "button", props = btnJson)
+                com.kmp.base.core.ui.sdui
+                    .SduiComponent(type = "text", props = textJson),
+                com.kmp.base.core.ui.sdui
+                    .SduiComponent(type = "button", props = btnJson)
             )
         )
         rule.setContent {
             AppTheme {
-                com.kmp.base.core.ui.sdui.SduiRenderer(component = root)
+                com.kmp.base.core.ui.sdui
+                    .SduiRenderer(component = root)
             }
         }
         rule.onRoot().captureRoboImage("$SNAP_PATH/SduiRenderer_column.png")

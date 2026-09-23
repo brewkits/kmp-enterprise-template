@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
  * the CMP resource ContentProvider initialization that Robolectric does not run.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], packageName = "com.kmp.base.core.ui")
+@Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TextFormFieldScreenshotTest {
     @get:Rule

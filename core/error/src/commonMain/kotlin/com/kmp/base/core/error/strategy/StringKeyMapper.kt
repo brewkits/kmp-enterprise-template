@@ -169,11 +169,10 @@ fun interface StringKeyMapper {
          * ))
          * ```
          */
-        fun fromMap(mappings: Map<String, String>): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        fun fromMap(mappings: Map<String, String>): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 mappings[defaultKey] ?: defaultKey
             }
-        }
 
         /**
          * Creates a mapper that adds a prefix to all keys.
@@ -184,11 +183,10 @@ fun interface StringKeyMapper {
          * // "error_server" -> "msg.errors.error_server"
          * ```
          */
-        fun withPrefix(prefix: String): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        fun withPrefix(prefix: String): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 "$prefix$defaultKey"
             }
-        }
 
         /**
          * Creates a mapper that replaces a prefix.
@@ -203,15 +201,14 @@ fun interface StringKeyMapper {
         fun replacePrefix(
             oldPrefix: String,
             newPrefix: String
-        ): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        ): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 if (defaultKey.startsWith(oldPrefix)) {
                     defaultKey.replaceFirst(oldPrefix, newPrefix)
                 } else {
                     defaultKey
                 }
             }
-        }
 
         /**
          * Creates a mapper that removes a prefix.
@@ -222,11 +219,10 @@ fun interface StringKeyMapper {
          * // "error_server" -> "server"
          * ```
          */
-        fun removePrefix(prefix: String): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        fun removePrefix(prefix: String): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 defaultKey.removePrefix(prefix)
             }
-        }
 
         /**
          * Creates a mapper that adds a suffix to all keys.
@@ -237,11 +233,10 @@ fun interface StringKeyMapper {
          * // "error_server" -> "error_server_message"
          * ```
          */
-        fun withSuffix(suffix: String): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        fun withSuffix(suffix: String): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 "$defaultKey$suffix"
             }
-        }
 
         /**
          * Chains multiple mappers together.
@@ -258,12 +253,11 @@ fun interface StringKeyMapper {
          * // "error_server" -> "server" -> "msg.server" -> "msg.server_text"
          * ```
          */
-        fun chain(vararg mappers: StringKeyMapper): StringKeyMapper {
-            return StringKeyMapper { defaultKey ->
+        fun chain(vararg mappers: StringKeyMapper): StringKeyMapper =
+            StringKeyMapper { defaultKey ->
                 mappers.fold(defaultKey) { key, mapper ->
                     mapper.map(key)
                 }
             }
-        }
     }
 }

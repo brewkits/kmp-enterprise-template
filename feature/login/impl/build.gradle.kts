@@ -18,7 +18,6 @@ kotlin {
     }
     jvmToolchain(21)
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -36,6 +35,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation(compose.components.resources)
+            implementation(libs.compose.materialIcons)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -61,7 +61,7 @@ kotlin {
 
 android {
     namespace = "com.kmp.base.feature.login.impl"
-    compileSdk = 35
+    compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

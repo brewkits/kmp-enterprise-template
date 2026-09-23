@@ -25,7 +25,8 @@ import com.kmp.base.core.common.analytics.AnalyticsTracker
  */
 class GlobalNavigator(
     private val analyticsTracker: AnalyticsTracker
-) : Navigator, NavigationBus {
+) : Navigator,
+    NavigationBus {
     // KRelay: thread-safe MutableSharedFlow wrapper, buffer 64, multi-cast capable.
     private val _relay = Relay<NavigationCommand>()
 

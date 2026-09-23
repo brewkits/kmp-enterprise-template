@@ -50,11 +50,12 @@ class DataResultExtTest {
 
             val flow = flowOf(DataResult.Success("data"))
 
-            flow.asUiState(
-                onLoading = { loadingCalls++ },
-                onSuccess = { results.add(it) },
-                onError = { results.add("error") }
-            ).collect()
+            flow
+                .asUiState(
+                    onLoading = { loadingCalls++ },
+                    onSuccess = { results.add(it) },
+                    onError = { results.add("error") }
+                ).collect()
 
             // 1. onStart calls onLoading(true) -> loadingCalls = 1
             // 2. data arrives, onEach calls onLoading(false) -> loadingCalls = 2

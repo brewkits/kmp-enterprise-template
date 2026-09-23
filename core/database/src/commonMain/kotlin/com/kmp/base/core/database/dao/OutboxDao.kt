@@ -32,5 +32,9 @@ interface OutboxDao {
 
     /** Schedules a retry with exponential backoff. Increments retryCount and sets nextRetryAt. */
     @Query("UPDATE outbox SET retryCount = retryCount + 1, nextRetryAt = :nextRetryAt, lastError = :lastError WHERE id = :id")
-    suspend fun scheduleRetry(id: Long, nextRetryAt: Long, lastError: String?)
+    suspend fun scheduleRetry(
+        id: Long,
+        nextRetryAt: Long,
+        lastError: String?
+    )
 }

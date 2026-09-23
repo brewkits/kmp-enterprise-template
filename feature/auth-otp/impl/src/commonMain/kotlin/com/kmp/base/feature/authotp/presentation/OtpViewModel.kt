@@ -21,8 +21,12 @@ data class OtpState(
 )
 
 sealed class OtpSideEffect {
-    data class ShowError(val error: ApiError) : OtpSideEffect()
+    data class ShowError(
+        val error: ApiError
+    ) : OtpSideEffect()
+
     data object VerifySuccess : OtpSideEffect()
+
     data object ResendSuccess : OtpSideEffect()
 }
 
@@ -31,14 +35,13 @@ class OtpViewModel(
     private val session: OtpSession,
     backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : BaseMviViewModel<OtpState, OtpSideEffect>(
-    initialState = OtpState(
-        otpSession = session,
-        resendCountdownSec = session.resendCooldownSec,
-        isResendEnabled = false,
-    ),
-    backgroundDispatcher = backgroundDispatcher,
-) {
-
+        initialState = OtpState(
+            otpSession = session,
+            resendCountdownSec = session.resendCooldownSec,
+            isResendEnabled = false,
+        ),
+        backgroundDispatcher = backgroundDispatcher,
+    ) {
     init {
         startCountdown()
     }
@@ -82,14 +85,20 @@ class OtpViewModel(
     private suspend fun verifyInternal(code: String) {
         otpRepository.verifyOtp(code, session.sessionToken).collect { result ->
             when (result) {
-                is DataResult.Success -> execute {
-                    postSideEffect(OtpSideEffect.VerifySuccess)
-                    reduce { copy(isLoading = false) }
+                is DataResult.Success -> {
+                    execute {
+                        postSideEffect(OtpSideEffect.VerifySuccess)
+                        reduce { copy(isLoading = false) }
+                    }
                 }
-                is DataResult.Error -> execute {
-                    val err = result.apiError
-                    reduce { copy(isLoading = false, codeError = err) }
+
+                is DataResult.Error -> {
+                    execute {
+                        val err = result.apiError
+                        reduce { copy(isLoading = false, codeError = err) }
+                    }
                 }
+
                 is DataResult.Loading -> { /* no-op */ }
             }
         }
@@ -110,9 +119,13 @@ class OtpViewModel(
                             }
                             startCountdown()
                         }
-                        is DataResult.Error -> execute {
-                            reduce { copy(isLoading = false, isResendEnabled = true) }
+
+                        is DataResult.Error -> {
+                            execute {
+                                reduce { copy(isLoading = false, isResendEnabled = true) }
+                            }
                         }
+
                         is DataResult.Loading -> { /* no-op */ }
                     }
                 }

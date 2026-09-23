@@ -28,10 +28,15 @@ data class LoginState(
 )
 
 sealed class LoginSideEffect {
-    data class ShowError(val error: ApiError) : LoginSideEffect()
+    data class ShowError(
+        val error: ApiError
+    ) : LoginSideEffect()
 
     /** [messageKey] maps to a string resource resolved in the UI layer. */
-    data class ShowMessage(val messageKey: String, val args: List<String> = emptyList()) : LoginSideEffect()
+    data class ShowMessage(
+        val messageKey: String,
+        val args: List<String> = emptyList()
+    ) : LoginSideEffect()
 
     data object LoginSuccess : LoginSideEffect()
 }
@@ -81,7 +86,11 @@ class LoginViewModel(
                 is BiometricResult.Success -> {
                     postSideEffect(LoginSideEffect.ShowMessage(MSG_BIOMETRIC_SUCCESS))
                 }
-                is BiometricResult.Error -> postSideEffect(LoginSideEffect.ShowMessage(result.message))
+
+                is BiometricResult.Error -> {
+                    postSideEffect(LoginSideEffect.ShowMessage(result.message))
+                }
+
                 else -> {}
             }
         }
@@ -120,21 +129,22 @@ class LoginViewModel(
                     secretPassword.wipe()
 
                     execute {
-                        result.onSuccess {
-                            // Mark session active BEFORE navigating (GuardedNavigator checks this)
-                            sessionManager.onLoginSuccess(it.id)
-                            // Navigate directly via Bus — no SideEffect, no callback needed
-                            navigator.navigateTo(NavRoute.Home())
-                            postSideEffect(LoginSideEffect.LoginSuccess)
-                            reduce { copy(isLoading = false) }
-                        }.onError {
-                            if (it.messageKey == ERROR_INVALID_EMAIL) {
-                                reduce { copy(emailError = it, isLoading = false) }
-                            } else {
-                                dispatch(UiAction.ShowError(it))
+                        result
+                            .onSuccess {
+                                // Mark session active BEFORE navigating (GuardedNavigator checks this)
+                                sessionManager.onLoginSuccess(it.id)
+                                // Navigate directly via Bus — no SideEffect, no callback needed
+                                navigator.navigateTo(NavRoute.Home())
+                                postSideEffect(LoginSideEffect.LoginSuccess)
                                 reduce { copy(isLoading = false) }
+                            }.onError {
+                                if (it.messageKey == ERROR_INVALID_EMAIL) {
+                                    reduce { copy(emailError = it, isLoading = false) }
+                                } else {
+                                    dispatch(UiAction.ShowError(it))
+                                    reduce { copy(isLoading = false) }
+                                }
                             }
-                        }
                     }
                 }
             }
@@ -148,4 +158,3 @@ class LoginViewModel(
         const val MSG_BIOMETRIC_SUCCESS = "login.biometric_success"
     }
 }
-

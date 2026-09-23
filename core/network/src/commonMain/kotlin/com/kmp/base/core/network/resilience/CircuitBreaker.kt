@@ -6,9 +6,11 @@ import com.kmp.base.core.logger.AppLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
-class CircuitOpenException(message: String) : Exception(message)
+class CircuitOpenException(
+    message: String
+) : Exception(message)
 
 /**
  * Circuit breaker protecting downstream calls from cascading failures.
@@ -31,8 +33,8 @@ class CircuitBreaker(
     private val failureThreshold: Int = 5,
     private val resetTimeoutMs: Long = 60_000L,
     private val clock: Clock = Clock.System,
-    private val failurePredicate: (Exception) -> Boolean = { 
-        it !is ClientRequestException && it !is RedirectResponseException 
+    private val failurePredicate: (Exception) -> Boolean = {
+        it !is ClientRequestException && it !is RedirectResponseException
     }
 ) {
     enum class State { CLOSED, OPEN, HALF_OPEN }
@@ -61,8 +63,9 @@ class CircuitBreaker(
     suspend fun <T> execute(block: suspend () -> T): T {
         val currentState = currentState()
         when {
-            currentState == State.OPEN ->
+            currentState == State.OPEN -> {
                 throw CircuitOpenException("Circuit [$name] is OPEN — request rejected")
+            }
 
             // HALF_OPEN: allow only one probe through; block all concurrent callers fast.
             currentState == State.HALF_OPEN -> {

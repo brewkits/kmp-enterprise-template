@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.map
 class UserFeatureImpl(
     private val userRepository: UserRepository
 ) : UserFeatureApi {
-    override fun observeCurrentUser(): Flow<UserFeatureApi.UserInfo?> {
-        return userRepository.getUserFlow().map { user ->
+    override fun observeCurrentUser(): Flow<UserFeatureApi.UserInfo?> =
+        userRepository.getUserFlow().map { user ->
             user?.let {
                 UserFeatureApi.UserInfo(
                     id = it.id,
@@ -18,7 +18,6 @@ class UserFeatureImpl(
                 )
             }
         }
-    }
 
     override suspend fun clearUserData() {
         userRepository.clearUserData()

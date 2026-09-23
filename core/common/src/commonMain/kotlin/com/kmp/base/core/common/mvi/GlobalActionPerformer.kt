@@ -24,12 +24,17 @@ class GlobalActionPerformer(
             .onEach { event ->
                 AppLogger.d("GlobalActionPerformer", "Handling event: $event")
                 when (event) {
-                    is GlobalMviEvent.Logout -> onLogout()
-                    is GlobalMviEvent.ForceUpdate -> onOpenWeb(event.url)
+                    is GlobalMviEvent.Logout -> {
+                        onLogout()
+                    }
+
+                    is GlobalMviEvent.ForceUpdate -> {
+                        onOpenWeb(event.url)
+                    }
+
                     is GlobalMviEvent.ShowSystemMessage -> { /* Handle generic UI toast */ }
                 }
-            }
-            .launchIn(scope)
+            }.launchIn(scope)
     }
 
     /**
@@ -39,15 +44,29 @@ class GlobalActionPerformer(
      */
     fun performAction(error: ApiError) {
         when (error.action) {
-            ErrorAction.LOGOUT -> onLogout()
-            ErrorAction.OPEN_WEB -> error.actionData?.let { openSafeWeb(it) }
-            ErrorAction.UPDATE -> error.actionData?.let { openSafeWeb(it) }
-            ErrorAction.DEEP_LINK -> error.actionData?.let { uri ->
-                // Validate and parse deep link before forwarding to UI
-                onDeepLink(uri)
+            ErrorAction.LOGOUT -> {
+                onLogout()
             }
+
+            ErrorAction.OPEN_WEB -> {
+                error.actionData?.let { openSafeWeb(it) }
+            }
+
+            ErrorAction.UPDATE -> {
+                error.actionData?.let { openSafeWeb(it) }
+            }
+
+            ErrorAction.DEEP_LINK -> {
+                error.actionData?.let { uri ->
+                    // Validate and parse deep link before forwarding to UI
+                    onDeepLink(uri)
+                }
+            }
+
             ErrorAction.RETRY -> { /* Caller is responsible for retrying the request */ }
+
             ErrorAction.DISMISS -> { /* No action — user dismissed the dialog */ }
+
             ErrorAction.NONE -> { /* No action needed */ }
         }
     }

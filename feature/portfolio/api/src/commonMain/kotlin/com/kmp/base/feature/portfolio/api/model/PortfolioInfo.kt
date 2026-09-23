@@ -27,13 +27,14 @@ data class PortfolioInfo(
 data class PortfolioAsset(
     val symbol: String,
     val name: String,
-    val quantity: Double,           // share count — Double OK (display/ratio only)
+    val quantity: Double, // share count — Double OK (display/ratio only)
     val averagePrice: Money,
     val currentPrice: Money,
     val totalValue: Money = currentPrice.timesDouble(quantity),
     val profitLoss: Money = (currentPrice - averagePrice).timesDouble(quantity),
-    val profitLossPercent: Double = if (averagePrice.cents != 0L)
+    val profitLossPercent: Double = if (averagePrice.cents != 0L) {
         ((currentPrice.cents - averagePrice.cents).toDouble() / averagePrice.cents) * 100
-    else 0.0
+    } else {
+        0.0
+    }
 )
-

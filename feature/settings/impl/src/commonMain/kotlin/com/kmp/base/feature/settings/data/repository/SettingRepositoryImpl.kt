@@ -24,7 +24,8 @@ class SettingRepositoryImpl(
     private val localStorage: LocalStorage,
     private val languageManager: LanguageManager,
     private val appScope: CoroutineScope
-) : BaseRepository(), SettingRepository {
+) : BaseRepository(),
+    SettingRepository {
     private val repositoryScope = appScope + SupervisorJob(appScope.coroutineContext[Job])
 
     private var initJob: Job? = null
@@ -66,8 +67,8 @@ class SettingRepositoryImpl(
         }
     }
 
-    override suspend fun getLanguage(): AppLanguage? {
-        return try {
+    override suspend fun getLanguage(): AppLanguage? =
+        try {
             val langCode = localStorage.getLanguage()
             // FIX: AppLanguage.valueOf() throws IllegalArgumentException if the stored name
             // no longer exists (e.g. an enum member was renamed between releases). The stored
@@ -77,7 +78,6 @@ class SettingRepositoryImpl(
         } catch (_: Exception) {
             null
         }
-    }
 
     override suspend fun changeTheme(newTheme: AppTheme) {
         try {
@@ -88,15 +88,14 @@ class SettingRepositoryImpl(
         }
     }
 
-    override suspend fun getTheme(): AppTheme? {
-        return try {
+    override suspend fun getTheme(): AppTheme? =
+        try {
             val themeCode = localStorage.getTheme()
             // Same valueOf → fromName fix as getLanguage().
             themeCode?.let { AppTheme.fromName(it) }
         } catch (_: Exception) {
             null
         }
-    }
 
     fun clear() {
         initJob?.cancel()

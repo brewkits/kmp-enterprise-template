@@ -7,6 +7,7 @@ import com.kmp.base.core.error.strategy.BuiltInStrategies
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ConfigurableErrorNormalizerTest {
     private val normalizer = ConfigurableErrorNormalizer()
@@ -74,7 +75,7 @@ class ConfigurableErrorNormalizerTest {
     fun `messageKey falls back to GENERIC when strategy returns null`() {
         val result = normalizer.normalize(httpStatusCode = 999, apiError = null, throwable = null)
         assertNotNull(result.messageKey)
-        assertTrue(result.messageKey!!.isNotBlank())
+        assertTrue(result.messageKey.isNotBlank())
     }
 
     // ── Level 1 backend (HTTP code only) ─────────────────────────────────────

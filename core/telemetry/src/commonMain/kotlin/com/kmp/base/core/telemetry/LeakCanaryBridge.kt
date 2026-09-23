@@ -14,7 +14,10 @@ public object LeakCanaryBridge {
     /**
      * Start watching [instance] for leaks.
      */
-    public fun watch(instance: Any, name: String) {
+    public fun watch(
+        instance: Any,
+        name: String
+    ) {
         tracker?.watch(instance, name)
     }
 }

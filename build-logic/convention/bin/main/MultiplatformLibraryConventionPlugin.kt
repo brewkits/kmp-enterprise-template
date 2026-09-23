@@ -1,13 +1,21 @@
 import com.android.build.gradle.LibraryExtension
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 class MultiplatformLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
+            val libs = target.extensions.getByType<VersionCatalogsExtension>().named("libs")
+            val compileSdkVersion = libs
+                .findVersion("android-compileSdk")
+                .get()
+                .requiredVersion
+                .toInt()
             with(pluginManager) {
                 apply("com.android.library")
                 apply("org.jetbrains.kotlin.multiplatform")
@@ -39,7 +47,9 @@ class MultiplatformLibraryConventionPlugin : Plugin<Project> {
                     }
                 }
 
-                iosX64()
+                // iosX64 (Intel simulator) dropped: Compose Multiplatform 1.9+, androidx.lifecycle 2.10+,
+                // androidx.paging 3.4+ and androidx.sqlite 2.7+ no longer publish that target — Apple
+                // Silicon-only tooling across the ecosystem. iosArm64 (device) + iosSimulatorArm64 remain.
                 iosArm64()
                 iosSimulatorArm64()
 
@@ -58,7 +68,7 @@ class MultiplatformLibraryConventionPlugin : Plugin<Project> {
             }
 
             extensions.configure<LibraryExtension> {
-                compileSdk = 35
+                compileSdk = compileSdkVersion
                 defaultConfig {
                     minSdk = 26
                     // Auto-include consumer-rules.pro when the file exists in the module root.

@@ -27,7 +27,8 @@ class FirebaseRemoteConfigProvider : RemoteConfigProvider {
 
     init {
         remoteConfig.setConfigSettingsAsync(
-            FirebaseRemoteConfigSettings.Builder()
+            FirebaseRemoteConfigSettings
+                .Builder()
                 .setMinimumFetchIntervalInSeconds(DEFAULT_MIN_FETCH_INTERVAL_SEC)
                 .build()
         )
@@ -35,7 +36,8 @@ class FirebaseRemoteConfigProvider : RemoteConfigProvider {
 
     override suspend fun refresh(): Boolean =
         suspendCancellableCoroutine { cont ->
-            remoteConfig.fetchAndActivate()
+            remoteConfig
+                .fetchAndActivate()
                 .addOnSuccessListener { cont.resume(true) }
                 .addOnFailureListener { cont.resume(false) }
         }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 private const val JANK_THRESHOLD_MS = 17.0 // > 16.6ms = dropped frame at 60fps
-private const val FPS_WINDOW_SIZE = 60      // sliding window of 60 frames
+private const val FPS_WINDOW_SIZE = 60 // sliding window of 60 frames
 
 /**
  * High-level performance monitor that listens to [FrameProfiler] events

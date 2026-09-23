@@ -11,11 +11,20 @@ package com.kmp.base.core.common.money
  */
 expect object MoneyFormatter {
     /** Format with currency symbol: "$1,852.00" (en-US) / "1.852,00 $" (de-DE) */
-    fun format(money: Money, currencyCode: String = "USD"): String
+    fun format(
+        money: Money,
+        currencyCode: String = "USD"
+    ): String
 
     /** Format without currency symbol: "1,852.00" */
-    fun formatAmount(money: Money, currencyCode: String = "USD"): String
+    fun formatAmount(
+        money: Money,
+        currencyCode: String = "USD"
+    ): String
 
     /** Format percentage with sign: "+2.45%" or "-1.20%" */
-    fun formatPercent(value: Double, showSign: Boolean = true): String
+    fun formatPercent(
+        value: Double,
+        showSign: Boolean = true
+    ): String
 }

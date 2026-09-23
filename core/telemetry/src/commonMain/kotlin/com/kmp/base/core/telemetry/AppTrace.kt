@@ -1,7 +1,7 @@
 package com.kmp.base.core.telemetry
 
 import com.kmp.base.core.logger.AppLogger
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 
 /**
  * Lightweight distributed tracing interface.

@@ -47,7 +47,8 @@ val iosModule = module {
     }
 
     single<com.kmp.base.core.common.security.DatabaseSecurityKeyProvider> {
-        com.kmp.base.core.database.IosDatabaseSecurityKeyProvider()
+        com.kmp.base.core.database
+            .IosDatabaseSecurityKeyProvider()
     }
 
     // Connectivity
@@ -66,11 +67,13 @@ val iosModule = module {
 
     // In-App Update & Review
     single<com.kmp.base.core.common.update.InAppUpdateManager> {
-        com.kmp.base.core.common.update.IosInAppUpdateManager()
+        com.kmp.base.core.common.update
+            .IosInAppUpdateManager()
     }
-    
+
     single<com.kmp.base.core.common.review.InAppReviewManager> {
-        com.kmp.base.core.common.review.IosInAppReviewManager()
+        com.kmp.base.core.common.review
+            .IosInAppReviewManager()
     }
 
     // Background Scheduler

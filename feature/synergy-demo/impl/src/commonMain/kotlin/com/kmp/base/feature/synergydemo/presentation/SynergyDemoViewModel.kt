@@ -23,14 +23,16 @@ data class SynergyDemoState(
 )
 
 sealed class SynergyDemoSideEffect {
-    data class ShowToast(val message: String) : SynergyDemoSideEffect()
+    data class ShowToast(
+        val message: String
+    ) : SynergyDemoSideEffect()
 }
 
 class SynergyDemoViewModel(
     private val networkClient: NetworkClient
 ) : BaseMviViewModel<SynergyDemoState, SynergyDemoSideEffect>(
-    initialState = SynergyDemoState()
-) {
+        initialState = SynergyDemoState()
+    ) {
     fun loadSdui() {
         execute {
             // Giả lập nhận JSON từ Server
@@ -50,7 +52,7 @@ class SynergyDemoViewModel(
             reduce { copy(isSimulatingAvalanche = true) }
             launchEffect {
                 AppLogger.d("DEMO", "🌊 Starting 401 Avalanche (10 parallel requests)...")
-                
+
                 coroutineScope {
                     // Giả lập 10 request đồng thời nhận lỗi 401
                     // Trong thực tế, bạn sẽ gọi một URL hết hạn.
@@ -59,7 +61,7 @@ class SynergyDemoViewModel(
                         async {
                             try {
                                 // Giả lập gọi client có mutex bảo vệ
-                                networkClient.getEnvironment() 
+                                networkClient.getEnvironment()
                                 delay(100)
                                 "Request $id finished"
                             } catch (e: Exception) {
@@ -69,8 +71,8 @@ class SynergyDemoViewModel(
                     }
                     jobs.awaitAll()
                 }
-                
-                execute { 
+
+                execute {
                     reduce { copy(isSimulatingAvalanche = false) }
                     postSideEffect(SynergyDemoSideEffect.ShowToast("Avalanche Contained by Mutex Guard!"))
                 }
@@ -83,12 +85,16 @@ class SynergyDemoViewModel(
             reduce { copy(heavyDataSize = "Calculating...") }
             launchEffect {
                 // Giả lập parse 10,000 items trên Dispatchers.Default
-                val start = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
+                val start = kotlin.time.Clock.System
+                    .now()
+                    .toEpochMilliseconds()
                 val data = List(10000) { "Item $it" }.joinToString(",")
                 // KMP Base tự động dùng Dispatchers.Default cho safeApiCall
-                delay(500) 
-                val end = kotlinx.datetime.Clock.System.now().toEpochMilliseconds()
-                
+                delay(500)
+                val end = kotlin.time.Clock.System
+                    .now()
+                    .toEpochMilliseconds()
+
                 execute {
                     reduce { copy(heavyDataSize = "Parsed 10k items in ${end - start}ms (Zero-Jank)") }
                 }

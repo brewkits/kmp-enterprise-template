@@ -58,7 +58,9 @@ sealed class ForceUpdateResult {
     ) : ForceUpdateResult()
 
     /** Remote Config fetch failed (network unavailable or config not initialized). */
-    data class CheckFailed(val cause: Throwable) : ForceUpdateResult()
+    data class CheckFailed(
+        val cause: Throwable
+    ) : ForceUpdateResult()
 }
 
 /**

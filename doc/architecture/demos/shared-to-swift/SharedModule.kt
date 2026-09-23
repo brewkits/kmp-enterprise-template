@@ -7,7 +7,7 @@ import kotlinx.cinterop.*
 import kotlin.coroutines.suspendCoroutine
 import kotlin.coroutines.resume
 
-/**
+/*
  * Purpose: Illustrates how Kotlin calls into iOS native frameworks
  * via CInterop and integrates 3rd party Swift libraries.
  */
@@ -19,7 +19,9 @@ import kotlin.coroutines.resume
  * but GPS APIs are completely different on iOS (CoreLocation) and Android (LocationManager).
  * SOLUTION: Use CInterop so Kotlin can directly call the CoreLocation framework.
  */
-class IOSLocationProvider : NSObject(), CLLocationManagerDelegateProtocol {
+class IOSLocationProvider :
+    NSObject(),
+    CLLocationManagerDelegateProtocol {
     private val locationManager = CLLocationManager()
 
     init {
@@ -59,7 +61,9 @@ interface ICryptoService {
     fun encrypt(data: String): String
 }
 
-class SecureVault(private val cryptoService: ICryptoService) {
+class SecureVault(
+    private val cryptoService: ICryptoService
+) {
     fun saveSecret(secret: String) {
         println("SecureVault: Encrypting secret...")
         // Kotlin code calls crypto without knowing the implementation

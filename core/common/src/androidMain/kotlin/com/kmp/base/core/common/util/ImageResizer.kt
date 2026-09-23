@@ -81,7 +81,8 @@ actual class ImageResizer actual constructor() {
 
         val resizedBitmap = if (residualScale < 1f) {
             val matrix = Matrix().apply { postScale(residualScale, residualScale) }
-            Bitmap.createBitmap(bitmap, 0, 0, sampledWidth, sampledHeight, matrix, true)
+            Bitmap
+                .createBitmap(bitmap, 0, 0, sampledWidth, sampledHeight, matrix, true)
                 .also { bitmap.recycle() }
         } else {
             bitmap

@@ -8,11 +8,29 @@ import com.kmp.base.core.logger.AppLogger
  */
 interface MviObserver {
     fun onViewModelCreated(viewModelName: String)
+
     fun onViewModelCleared(viewModelName: String)
-    fun onIntentExecuted(viewModelName: String, intentName: String)
-    fun onStateChanged(viewModelName: String, previousState: Any, nextState: Any)
-    fun onSideEffectDispatched(viewModelName: String, effect: Any)
-    fun onError(viewModelName: String, error: Throwable)
+
+    fun onIntentExecuted(
+        viewModelName: String,
+        intentName: String
+    )
+
+    fun onStateChanged(
+        viewModelName: String,
+        previousState: Any,
+        nextState: Any
+    )
+
+    fun onSideEffectDispatched(
+        viewModelName: String,
+        effect: Any
+    )
+
+    fun onError(
+        viewModelName: String,
+        error: Throwable
+    )
 }
 
 /**
@@ -30,13 +48,20 @@ object GlobalMviObserver : MviObserver {
         AppLogger.d("MVI_OBSERVER", "🔴 [CLOSE]  $viewModelName")
     }
 
-    override fun onIntentExecuted(viewModelName: String, intentName: String) {
+    override fun onIntentExecuted(
+        viewModelName: String,
+        intentName: String
+    ) {
         if (isDebugLoggingEnabled) {
             AppLogger.d("MVI_OBSERVER", "📨 [INTENT] $viewModelName\n   └─ $intentName")
         }
     }
 
-    override fun onStateChanged(viewModelName: String, previousState: Any, nextState: Any) {
+    override fun onStateChanged(
+        viewModelName: String,
+        previousState: Any,
+        nextState: Any
+    ) {
         if (isDebugLoggingEnabled) {
             val prevClassName = previousState::class.simpleName ?: "Unknown"
             val nextClassName = nextState::class.simpleName ?: "Unknown"
@@ -46,13 +71,19 @@ object GlobalMviObserver : MviObserver {
         }
     }
 
-    override fun onSideEffectDispatched(viewModelName: String, effect: Any) {
+    override fun onSideEffectDispatched(
+        viewModelName: String,
+        effect: Any
+    ) {
         if (isDebugLoggingEnabled) {
             AppLogger.d("MVI_OBSERVER", "⚡ [EFFECT] $viewModelName\n   └─ $effect")
         }
     }
 
-    override fun onError(viewModelName: String, error: Throwable) {
+    override fun onError(
+        viewModelName: String,
+        error: Throwable
+    ) {
         AppLogger.e("MVI_OBSERVER", "❌ [ERROR] in $viewModelName", error)
     }
 }

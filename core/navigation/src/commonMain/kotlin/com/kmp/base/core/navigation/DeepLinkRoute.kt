@@ -18,11 +18,16 @@ sealed class DeepLinkRoute {
 
     data object Settings : DeepLinkRoute()
 
-    data class Web(val url: String) : DeepLinkRoute()
+    data class Web(
+        val url: String
+    ) : DeepLinkRoute()
 
     data object DebugFeatures : DeepLinkRoute()
 
-    data class MiniApp(val appId: String, val params: Map<String, String> = emptyMap()) : DeepLinkRoute()
+    data class MiniApp(
+        val appId: String,
+        val params: Map<String, String> = emptyMap()
+    ) : DeepLinkRoute()
 
     data object Unknown : DeepLinkRoute()
 }

@@ -14,12 +14,14 @@ import kotlinx.serialization.serializer
 /**
  * Standard REST API transformer for ApiResponse<T> format.
  */
-class StandardRestTransformer(private val json: Json = Json { ignoreUnknownKeys = true }) : ResponseTransformer {
+class StandardRestTransformer(
+    private val json: Json = Json { ignoreUnknownKeys = true }
+) : ResponseTransformer {
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> {
-        return try {
+    ): NetworkResult<T> =
+        try {
             val bodyText = response.bodyAsText()
 
             @Suppress("UNCHECKED_CAST")
@@ -61,9 +63,6 @@ class StandardRestTransformer(private val json: Json = Json { ignoreUnknownKeys 
                 apiError = null
             )
         }
-    }
 
-    override fun canHandle(response: HttpResponse): Boolean {
-        return response.contentType()?.match(ContentType.Application.Json) == true
-    }
+    override fun canHandle(response: HttpResponse): Boolean = response.contentType()?.match(ContentType.Application.Json) == true
 }

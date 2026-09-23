@@ -6,18 +6,23 @@ import java.util.Locale
 import kotlin.math.abs
 
 actual object MoneyFormatter {
-    actual fun format(money: Money, currencyCode: String): String {
-        return try {
+    actual fun format(
+        money: Money,
+        currencyCode: String
+    ): String =
+        try {
             val format = NumberFormat.getCurrencyInstance()
             format.currency = Currency.getInstance(currencyCode)
             format.format(money.toDouble())
         } catch (e: Exception) {
             "$${money.toDouble()}"
         }
-    }
 
-    actual fun formatAmount(money: Money, currencyCode: String): String {
-        return try {
+    actual fun formatAmount(
+        money: Money,
+        currencyCode: String
+    ): String =
+        try {
             val format = NumberFormat.getNumberInstance()
             format.minimumFractionDigits = 2
             format.maximumFractionDigits = 2
@@ -25,9 +30,11 @@ actual object MoneyFormatter {
         } catch (e: Exception) {
             money.toDouble().toString()
         }
-    }
 
-    actual fun formatPercent(value: Double, showSign: Boolean): String {
+    actual fun formatPercent(
+        value: Double,
+        showSign: Boolean
+    ): String {
         val sign = when {
             !showSign -> ""
             value >= 0 -> "+"

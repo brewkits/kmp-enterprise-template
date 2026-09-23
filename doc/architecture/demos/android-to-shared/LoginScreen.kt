@@ -1,6 +1,6 @@
 package com.kmp.base.demos.android_to_shared
 
-/**
+/*
  * Purpose: Android Composable calling Shared ViewModel.
  */
 

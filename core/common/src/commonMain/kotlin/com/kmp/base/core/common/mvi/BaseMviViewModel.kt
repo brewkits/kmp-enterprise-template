@@ -26,11 +26,11 @@ import com.kmp.base.core.common.analytics.AnalyticsEvent
 import com.kmp.base.core.common.analytics.AnalyticsTracker
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.KSerializer
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
 
-/**
+/*
  * Enhanced MVI implementation with Performance Monitoring and Fault Isolation.
  */
 
@@ -63,7 +63,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      * [saveState] always uses [Dispatchers.Default] internally for that purpose.
      */
     private val backgroundDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
-) : ViewModel(), MviContainer<STATE, SIDE_EFFECT>, SubscriptionTracker {
+) : ViewModel(),
+    MviContainer<STATE, SIDE_EFFECT>,
+    SubscriptionTracker {
     /**
      * Public bridge to [onCleared] for use by platform adapters (e.g. iOS [NativeViewModelBridge]).
      * Kotlin ViewModel's [onCleared] is `protected`, so this provides a safe, public entry point.
@@ -166,7 +168,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     private val _intentChannel = Channel<suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit>(Channel.BUFFERED)
 
     init {
-        /**
+        /*
          * ⚠️ TRADE-OFF — Sequential Intent Processing
          *
          * Intents are processed ONE AT A TIME (for loop over Channel). This is a deliberate
@@ -211,18 +213,25 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     watchdogJob.cancel()
                 }
 
-                val duration = Clock.System.now().toEpochMilliseconds() - startTime
-                if (duration > SLOW_INTENT_THRESHOLD_MS) {
-                    AppLogger.w(
-                        "MVI_PERF",
-                        "⚠️ SLOW INTENT DETECTED in ${this@BaseMviViewModel::class.simpleName}: " +
-                            "intent took ${duration}ms (warn at ${SLOW_INTENT_THRESHOLD_MS}ms). " +
-                            "Keep execute { } under 16ms to maintain 60fps."
-                    )
-                    trace.setAttribute("slow", "true")
-                    analyticsTracker?.track(AnalyticsEvent.SlowIntentDetected(vmName, duration))
+                // Never let a diagnostic-only failure (e.g. a throwing analyticsTracker override)
+                // escape this loop — that would permanently stop this ViewModel from consuming
+                // any further intents, since this coroutine is the sole channel consumer.
+                try {
+                    val duration = Clock.System.now().toEpochMilliseconds() - startTime
+                    if (duration > SLOW_INTENT_THRESHOLD_MS) {
+                        AppLogger.w(
+                            "MVI_PERF",
+                            "⚠️ SLOW INTENT DETECTED in ${this@BaseMviViewModel::class.simpleName}: " +
+                                "intent took ${duration}ms (warn at ${SLOW_INTENT_THRESHOLD_MS}ms). " +
+                                "Keep execute { } under 16ms to maintain 60fps."
+                        )
+                        trace.setAttribute("slow", "true")
+                        analyticsTracker?.track(AnalyticsEvent.SlowIntentDetected(vmName, duration))
+                    }
+                    trace.end()
+                } catch (e: Exception) {
+                    AppLogger.e("MVI_PERF", "Slow-intent diagnostics failed: ${e.message}", e)
                 }
-                trace.end()
             }
         }
     }
@@ -304,8 +313,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         viewModelScope.launch(AppCoroutineExceptionHandler.handler) {
             _intentChannel.send {
                 val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
-                GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
                 try {
+                    GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
                     if (timeoutMs != null) {
                         kotlinx.coroutines.withTimeout(timeoutMs) {
                             block()
@@ -378,6 +387,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     )
                     null
                 }
+
                 json.length > WARN_SERIALIZATION_SIZE -> {
                     AppLogger.w(
                         "MVI_STATE",
@@ -393,7 +403,10 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     )
                     json
                 }
-                else -> json
+
+                else -> {
+                    json
+                }
             }
         } catch (e: Exception) {
             null
@@ -421,11 +434,10 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      * let cancellable = viewModel.state.asNativeStateFlow().subscribe(onEach: ..., onCompletion: ...)
      * viewModel.trackSubscription(cancellable)   // ← safe: auto-cancelled on deinit
      * ```
-     */
-    /**
-     * iOS subscription tracking — uses a lightweight SynchronizedObject to protect the list.
-     * This avoids the overhead of launching a new coroutine just to add an item to a list,
-     * while preventing the O(n) list copy that `atomicfu` causes.
+     *
+     * Uses a lightweight SynchronizedObject to protect the list. This avoids the overhead of
+     * launching a new coroutine just to add an item to a list, while preventing the O(n) list
+     * copy that `atomicfu` causes.
      */
     private val cancellablesLock = kotlinx.atomicfu.locks.SynchronizedObject()
     private val _trackedCancellables = mutableListOf<NativeCancellable>()
@@ -482,11 +494,11 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         kotlinx.atomicfu.locks.synchronized(saveStateLock) {
             saveStateJob?.cancel()
         }
-        
+
         // 🛡️ ZERO-JANK POLICY: We ONLY use the background-encoded cached state.
-        // If the cache is null (e.g., user pressed Home immediately after launch before the 
-        // 1000ms debounce fired), we DROP the save. In Fintech, we prioritize a completely 
-        // fluid OS transition (0ms Main Thread block) over perfectly fresh state restoration 
+        // If the cache is null (e.g., user pressed Home immediately after launch before the
+        // 1000ms debounce fired), we DROP the save. In Fintech, we prioritize a completely
+        // fluid OS transition (0ms Main Thread block) over perfectly fresh state restoration
         // during extreme edge cases.
         val json = cachedStateJson ?: return
         savedStateHandle[KEY_STATE] = json

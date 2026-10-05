@@ -231,4 +231,71 @@ internal class SanitizedLoggerTest {
         assertTrue(result.contains("[BINARY CONTENT -"))
         assertFalse(result.contains("JFIF"))
     }
+
+    // ── Gaps found in review: real-world key spellings leaked verbatim ──────────────────────
+
+    @Test
+    internal fun `redacts OAuth snake_case token fields`() {
+        val logger = SanitizedLogger()
+        val body =
+            """{"access_token":"AT-123","refresh_token":"RT-456",""" +
+                """"id_token":"ID-789","token_type":"Bearer"}"""
+
+        val result = logger.sanitizeMessage(body)
+
+        listOf("AT-123", "RT-456", "ID-789").forEach { assertFalse(it in result, "leaked $it: $result") }
+        assertContains(result, "Bearer", message = "token_type is not a secret and must stay readable")
+    }
+
+    @Test
+    internal fun `redacts compound password and secret field names`() {
+        val logger = SanitizedLogger()
+        val body =
+            """{"currentPassword":"old-pw","newPassword":"new-pw",""" +
+                """"client_secret":"cs-1","totpSecret":"JBSWY3DP"}"""
+
+        val result = logger.sanitizeMessage(body)
+
+        listOf("old-pw", "new-pw", "cs-1", "JBSWY3DP").forEach { assertFalse(it in result, "leaked $it: $result") }
+    }
+
+    @Test
+    internal fun `redacts snake_case keys in form bodies`() {
+        val logger = SanitizedLogger()
+
+        val result = logger.sanitizeMessage("grant_type=refresh_token&refresh_token=RT-456&client_secret=cs-1")
+
+        assertFalse("RT-456" in result, result)
+        assertFalse("cs-1" in result, result)
+        assertContains(result, "grant_type=refresh_token", message = "non-secret params stay readable")
+    }
+
+    @Test
+    internal fun `redacts proxy authorization and device id headers`() {
+        val logger = SanitizedLogger()
+
+        val result = logger.sanitizeMessage("Proxy-Authorization: Basic dXNlcjpwYXNz\nX-Device-ID: device-abc")
+
+        assertFalse("dXNlcjpwYXNz" in result, result)
+        assertFalse("device-abc" in result, result)
+    }
+
+    @Test
+    internal fun `the head kept from an oversized log is still sanitised`() {
+        val logger = SanitizedLogger(maxLogSize = 100)
+        val large = """{"password":"hunter2"}""" + "x".repeat(200)
+
+        val result = logger.sanitizeMessage(large)
+
+        assertContains(result, "[LOG TOO LARGE")
+        assertFalse("hunter2" in result, "the first 1000 chars used to be emitted unsanitised: $result")
+    }
+
+    @Test
+    internal fun `keys that merely contain a short secret word are left alone`() {
+        val logger = SanitizedLogger()
+        val body = """{"shipping":"express","opinion":"good","tokenType":"Bearer"}"""
+
+        assertTrue(logger.sanitizeMessage(body) == body)
+    }
 }

@@ -28,7 +28,11 @@ class GlobalNavigator(
 ) : Navigator,
     NavigationBus {
     // KRelay: thread-safe MutableSharedFlow wrapper, buffer 64, multi-cast capable.
-    private val _relay = Relay<NavigationCommand>()
+    // queueWhileInactive: a command issued while the NavHost is not collecting (Activity
+    // recreation, app start) is delivered when it resumes instead of being dropped, which left
+    // e.g. a successful login stuck on the login screen. NavigationEventHandler is the only
+    // collector.
+    private val _relay = Relay<NavigationCommand>(queueWhileInactive = true)
 
     override val commands: Flow<NavigationCommand> = _relay.events
 

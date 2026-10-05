@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:DeepLinkRouter.kt$DeepLinkRouter$fun parse(uri: String): DeepLinkRoute?</ID>
+    <ID>MagicNumber:DeepLinkRouter.kt$DeepLinkRouter$16</ID>
+    <ID>MagicNumber:DeepLinkRouter.kt$DeepLinkRouter$3</ID>
+    <ID>MagicNumber:DeepLinkRouter.kt$DeepLinkRouter$512</ID>
+    <ID>MaxLineLength:DeepLinkRouter.kt$DeepLinkRouter$val hex = value.getOrNull(i + 1)?.toString().orEmpty() + value.getOrNull(i + 2)?.toString().orEmpty()</ID>
+    <ID>ReturnCount:DeepLinkRouter.kt$DeepLinkRouter$fun parse(uri: String): DeepLinkRoute?</ID>
+  </CurrentIssues>
+</SmellBaseline>

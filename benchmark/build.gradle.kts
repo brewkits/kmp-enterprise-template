@@ -1,17 +1,55 @@
+// Macrobenchmarks (startup, scroll) and the Baseline Profile generator for :composeApp.
+//
+// Run on a connected device or emulator (API 28+ recommended):
+//   ./gradlew :benchmark:connectedBenchmarkAndroidTest
+// They target the "benchmark" build type of :composeApp: release-like (minified, not
+// debuggable) but signed with the debug key so it can be installed on a test device. It uses
+// the offline demo backend, so results do not depend on the network.
 plugins {
+    // No versions: AGP and the Kotlin Gradle plugin are already on the build classpath
+    // (via build-logic), and Gradle refuses a second, versioned request for them.
     id("com.android.test")
-    id("androidx.baselineprofile")
     id("org.jetbrains.kotlin.android")
 }
 
 android {
     namespace = "com.kmp.base.benchmark"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+
+    defaultConfig {
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        create("benchmark") {
+            isDebuggable = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+
     targetProjectPath = ":composeApp"
+    experimentalProperties["android.experimental.self-instrumenting"] = true
+}
+
+kotlin {
+    jvmToolchain(21)
 }
 
 dependencies {
-    implementation("androidx.benchmark:benchmark-macro-junit4:1.3.3")
-    implementation("androidx.test.ext:junit:1.2.1")
-    implementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    implementation(libs.androidx.benchmark.macro.junit4)
+    implementation(libs.androidx.test.ext.junit.benchmark)
+    implementation(libs.androidx.test.uiautomator)
+}
+
+// Only the benchmark variant is meaningful; it must not build against the debuggable app.
+androidComponents {
+    beforeVariants(selector().all()) { it.enable = it.buildType == "benchmark" }
 }

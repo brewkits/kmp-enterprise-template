@@ -8,6 +8,11 @@ import com.kmp.base.debug.DebugFeatureViewModel
 import com.kmp.base.ui.home.HomeViewModel
 
 val viewModelModule = module {
+    single {
+        com.kmp.base.app
+            .DeepLinkInbox()
+    }
+
     viewModelOf(::HomeViewModel)
 
     // 🚩 BUG FIX: ViewModel MUST NOT be a singleton (single).
@@ -23,7 +28,8 @@ val viewModelModule = module {
             appLockManager = get(),
             performanceMonitor = get(),
             buildConfiguration = get(),
-            inAppUpdateManager = getOrNull()
+            inAppUpdateManager = getOrNull(),
+            deepLinkInbox = get()
         )
     }
 

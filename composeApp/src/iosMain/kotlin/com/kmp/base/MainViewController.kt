@@ -2,7 +2,7 @@ package com.kmp.base
 
 import androidx.compose.ui.window.ComposeUIViewController
 import com.kmp.base.app.App
-import com.kmp.base.app.AppViewModel
+import com.kmp.base.app.DeepLinkInbox
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
@@ -25,10 +25,11 @@ fun MainViewController() = ComposeUIViewController { App() }
  * SKIE converts this to a clean Swift function call — no ObjC bridging boilerplate needed.
  */
 fun handleDeepLink(uri: String) {
-    // Resolve AppViewModel from Koin — the same instance used by the Compose tree.
+    // Through the inbox, not get<AppViewModel>(): AppViewModel is a Koin viewModel {} definition,
+    // so get() here built a new, unobserved instance and every iOS deep link was lost.
     object : KoinComponent {
-        fun resolve(): AppViewModel = get()
-    }.resolve().handleDeepLink(uri)
+        fun resolve(): DeepLinkInbox = get()
+    }.resolve().post(uri)
 }
 
 /**

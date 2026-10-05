@@ -13,6 +13,9 @@ import org.koin.mp.KoinPlatform
 
 import com.kmp.base.core.common.platform.AppContextProvider
 import com.kmp.base.core.network.NetworkContextHolder
+import com.kmp.base.core.common.worker.schedulePeriodicDataSync
+import com.kmp.base.worker.AppWorkerFactory
+import dev.brewkits.kmpworkmanager.KmpWorkManager
 
 class MyApplication : Application() {
     override fun onCreate() {
@@ -32,12 +35,29 @@ class MyApplication : Application() {
             modules(listOf(androidModule))
         }
 
-        // Initialize Background Work Manager
-        /* Temporarily disabled: unresolved reference on Android target
-        KmpWorkManager.init {
-            registerWorker("AppSyncWorker") { com.kmp.base.core.common.worker.AppSyncWorker() }
+        // Initialize Background Work Manager.
+        //
+        // This was commented out as "unresolved reference on Android target". The cause was the
+        // call shape, not the library: it used `KmpWorkManager.init { registerWorker(...) }`,
+        // neither of which exists. The real API is `initialize(context, workerFactory)` plus a
+        // factory that maps worker class names to instances. Until now nothing ever constructed
+        // AppSyncWorker, so SyncWorker, OutboxDao and OutboxRetryScheduler — including the
+        // dedicated v3→v4 database migration — had never executed once.
+        KmpWorkManager.initialize(
+            context = this,
+            workerFactory = AppWorkerFactory()
+        )
+
+        // Schedule the recurring outbox drain. Uses ExistingPolicy.KEEP internally, so calling
+        // it on every launch does not keep resetting the interval.
+        CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+            runCatching {
+                KmpWorkManager.getInstance().backgroundTaskScheduler.schedulePeriodicDataSync()
+            }.onFailure {
+                com.kmp.base.core.logger.AppLogger
+                    .e("MyApplication", "Failed to schedule periodic background sync", it)
+            }
         }
-         */
 
         // Eager database warm-up: Koin's single{} for AppDatabase calls
         // runBlocking{getDatabaseKey()} internally. Triggering it here on IO

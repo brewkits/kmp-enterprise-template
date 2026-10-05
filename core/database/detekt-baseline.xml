@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:AndroidRoomDatabaseFactory.kt$AndroidRoomDatabaseFactory.&lt;no name provided&gt;${}</ID>
+    <ID>MagicNumber:AndroidDatabaseSecurityKeyProvider.kt$AndroidDatabaseSecurityKeyProvider$128</ID>
+    <ID>MagicNumber:AndroidDatabaseSecurityKeyProvider.kt$AndroidDatabaseSecurityKeyProvider$256</ID>
+    <ID>MaxLineLength:DatabaseManager.kt$DatabaseManager$.</ID>
+    <ID>MaxLineLength:IosRoomDatabaseFactory.kt$IosRoomDatabaseFactory$"[IosRoomDatabaseFactory] E: Failed to apply NSFileProtectionCompleteUntilFirstUserAuthentication to $pathForLog: $msg"</ID>
+    <ID>MaxLineLength:IosRoomDatabaseFactory.kt$IosRoomDatabaseFactory$println("[IosRoomDatabaseFactory] W: Failed to delete DB file $suffix: ${errorPtr.value?.localizedDescription}")</ID>
+    <ID>MaxLineLength:OutboxDao.kt$OutboxDao$@Query("UPDATE outbox SET retryCount = retryCount + 1, nextRetryAt = :nextRetryAt, lastError = :lastError WHERE id = :id")</ID>
+    <ID>SpreadOperator:AndroidRoomDatabaseFactory.kt$AndroidRoomDatabaseFactory$(*AppMigrations.ALL)</ID>
+    <ID>SpreadOperator:IosRoomDatabaseFactory.kt$IosRoomDatabaseFactory$(*AppMigrations.ALL)</ID>
+    <ID>SwallowedException:AndroidDatabaseSecurityKeyProvider.kt$AndroidDatabaseSecurityKeyProvider$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:AndroidDatabaseSecurityKeyProvider.kt$AndroidDatabaseSecurityKeyProvider$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AndroidDatabaseSecurityKeyProvider.kt$AndroidDatabaseSecurityKeyProvider$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DatabaseBuilder.kt$e: Throwable</ID>
+    <ID>TooGenericExceptionCaught:DatabaseManager.kt$DatabaseManager$e: Throwable</ID>
+  </CurrentIssues>
+</SmellBaseline>

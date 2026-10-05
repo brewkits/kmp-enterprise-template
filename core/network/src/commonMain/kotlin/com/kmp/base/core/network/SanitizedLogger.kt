@@ -56,7 +56,10 @@ class SanitizedLogger(
             "Set-Cookie",
             "X-Auth-Token",
             "X-API-Key",
-            "RefreshToken"
+            "RefreshToken",
+            // Proxy-Authorization is already covered by the "Authorization" pattern; the device id
+            // is a stable per-device identifier, i.e. personal data.
+            "X-Device-ID"
         )
 
         /**
@@ -139,22 +142,27 @@ class SanitizedLogger(
         sensitiveKeys.joinToString("|") { Regex.escape(it) }
     }
 
-    // Regex #1: JSON Quoted Values
-    // Matches: "password": "secret123"
-    // Group 1: Key name
-    // Group 2: Value (in quotes)
-    private val jsonQuotedRegex by lazy {
-        val pattern = "\"($keysPattern)\"\\s*:\\s*\"([^\"]*)\""
-        Regex(pattern, RegexOption.IGNORE_CASE)
-    }
+    // Regex #1: any JSON member — the key is checked by [isSensitiveKey] rather than by the regex.
+    //
+    // Matching only exact key names let real-world spellings through verbatim: access_token,
+    // refresh_token, id_token, newPassword, client_secret, totpSecret...
+    // Group 1: key. Group 2: quoted value. Group 3: unquoted value (number, boolean, null).
+    private val jsonMemberRegex =
+        Regex("\"([^\"\\\\]{1,64})\"\\s*:\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|([^,}\\]\\s\"]+))")
 
-    // Regex #2: JSON Unquoted Values
-    // Matches: "otp": 123456, "active": true
-    // Group 1: Key name
-    // Group 2: Value (number, boolean, null) - must NOT start with a quote
-    private val jsonUnquotedRegex by lazy {
-        val pattern = "\"($keysPattern)\"\\s*:\\s*([^,}\\]\\s\"]+)"
-        Regex(pattern, RegexOption.IGNORE_CASE)
+    // Sensitive keys in normalised form (lowercase, no separators), see [isSensitiveKey].
+    private val normalisedSensitiveKeys: Set<String> = sensitiveKeys.mapTo(HashSet()) { normaliseKey(it) }
+
+    private fun normaliseKey(key: String) = key.lowercase().filter { it != '_' && it != '-' && it != '.' }
+
+    /**
+     * A key is sensitive when, normalised, it equals or ends with a sensitive word: so
+     * `access_token`, `newPassword` and `client_secret` are caught, while `tokenType` and
+     * `shipping` (which merely contain one) are not.
+     */
+    private fun isSensitiveKey(key: String): Boolean {
+        val normalised = normaliseKey(key)
+        return normalisedSensitiveKeys.any { normalised == it || normalised.endsWith(it) }
     }
 
     // Regex #3: Form URL-Encoded / Query Params
@@ -235,8 +243,10 @@ class SanitizedLogger(
     internal fun sanitizeMessage(message: String): String {
         // Step 1: Check size limit (performance optimization)
         if (message.length > maxLogSize) {
+            // The kept head must be sanitised too: it used to be emitted verbatim, and the start
+            // of a request is exactly where credentials sit.
             return "[LOG TOO LARGE - ${message.length} chars - Truncated]\n" +
-                message.take(1000) + "\n...[TRUNCATED]"
+                sanitizeMessage(message.take(minOf(1000, maxLogSize))) + "\n...[TRUNCATED]"
         }
 
         // Step 2: Quick pre-check (performance optimization)
@@ -255,14 +265,14 @@ class SanitizedLogger(
             "${matchResult.groupValues[1]}: $REDACTED"
         }
 
-        // 3.2 Sanitize JSON Quoted Values
-        result = jsonQuotedRegex.replace(result) { matchResult ->
-            "\"${matchResult.groupValues[1]}\": \"$REDACTED\""
-        }
-
-        // 3.3 Sanitize JSON Unquoted Values
-        result = jsonUnquotedRegex.replace(result) { matchResult ->
-            "\"${matchResult.groupValues[1]}\": $REDACTED"
+        // 3.2 Sanitize JSON members whose key is sensitive (quoted and unquoted values)
+        result = jsonMemberRegex.replace(result) { matchResult ->
+            val key = matchResult.groupValues[1]
+            when {
+                !isSensitiveKey(key) -> matchResult.value
+                matchResult.groups[2] != null -> "\"$key\": \"$REDACTED\""
+                else -> "\"$key\": $REDACTED"
+            }
         }
 
         // 3.4 Sanitize URL-Encoded / Form Data

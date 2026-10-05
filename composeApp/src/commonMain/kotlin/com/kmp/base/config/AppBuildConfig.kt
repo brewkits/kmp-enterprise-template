@@ -19,4 +19,16 @@ expect object AppBuildConfig {
 
     /** True if this is a debug build. */
     val isDebug: Boolean
+
+    /**
+     * Which backend this binary targets: `dev`, `staging`, `demo` or `prod`.
+     *
+     * Environment selection used to be `if (isDebug) DEMO else PRODUCTION`, which made
+     * [com.kmp.base.core.network.AppFlavor.DEV] and `STAGING` unreachable and forced every
+     * debug build onto the offline mock engine.
+     *
+     * Android: set with `-Papp.env=dev` or the `APP_ENV` environment variable in CI.
+     * iOS: set `AppEnv` in `Config.xcconfig`, surfaced through Info.plist.
+     */
+    val appEnv: String
 }

@@ -126,8 +126,6 @@ androidx.savedstate:savedstate-ktx:1.4.0
 androidx.savedstate:savedstate:1.4.0
 androidx.security:security-crypto:1.1.0-alpha06
 androidx.sqlite:sqlite-android:2.7.1
-androidx.sqlite:sqlite-bundled-android:2.7.1
-androidx.sqlite:sqlite-bundled:2.7.1
 androidx.sqlite:sqlite-framework-android:2.7.1
 androidx.sqlite:sqlite-framework:2.7.1
 androidx.sqlite:sqlite:2.7.1

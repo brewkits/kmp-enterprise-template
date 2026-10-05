@@ -64,13 +64,20 @@ class HmacRequestSigner(
         path: String,
         queryParams: Map<String, String> = emptyMap(),
         body: String = "",
+    ): Map<String, String> = sign(path, queryParams, body.encodeToByteArray())
+
+    /** Signs the exact bytes that go on the wire (see HmacPlugin). */
+    suspend fun sign(
+        path: String,
+        queryParams: Map<String, String>,
+        bodyBytes: ByteArray,
     ): Map<String, String> {
         val deviceId = deviceIdProvider()
         val timestamp = (clock.now().toEpochMilliseconds() + serverOffsetMs).toString()
         val nonce = generateNonce()
 
         val sortedQuery = buildCanonicalQuery(queryParams)
-        val bodyHash = if (body.isNotEmpty()) sha256Hex(body.encodeToByteArray()) else ""
+        val bodyHash = if (bodyBytes.isNotEmpty()) sha256Hex(bodyBytes) else ""
         val message = "$path$timestamp$nonce$sortedQuery$bodyHash"
 
         val secret = "$apiKey$deviceId"

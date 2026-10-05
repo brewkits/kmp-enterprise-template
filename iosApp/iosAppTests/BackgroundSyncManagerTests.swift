@@ -1,6 +1,6 @@
 import XCTest
 import BackgroundTasks
-@testable import iosApp
+@testable import KmpBase
 
 // MARK: - Tests
 //

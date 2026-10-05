@@ -7,6 +7,8 @@ import com.kmp.base.feature.market.api.model.MarketItem
 import com.kmp.base.feature.market.api.model.WebSocketConnectionState
 import com.kmp.base.feature.market.api.repository.MarketRepository
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
+import io.ktor.client.plugins.timeout
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
@@ -58,7 +60,17 @@ class MarketRepositoryImpl(
             while (currentCoroutineContext().isActive) {
                 _connectionState.value = WebSocketConnectionState.Connecting
                 try {
-                    httpClient.webSocket(wsUrl) {
+                    httpClient.webSocket(
+                        urlString = wsUrl,
+                        // The shared client's 15s request timeout would otherwise tear down a
+                        // healthy long-lived stream; liveness is handled by the ws ping interval.
+                        request = {
+                            timeout {
+                                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                                socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                            }
+                        }
+                    ) {
                         attempt = 0
                         _connectionState.value = WebSocketConnectionState.Connected
                         AppLogger.d(TAG, "WebSocket connected: $wsUrl")

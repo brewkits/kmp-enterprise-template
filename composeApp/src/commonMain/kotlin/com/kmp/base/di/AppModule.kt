@@ -105,8 +105,13 @@ val appModule = module {
             .createFrameProfiler()
     }
     single<com.kmp.base.core.telemetry.LeakTracker> {
-        com.kmp.base.core.telemetry
-            .RealLeakTracker(get(named("app_scope")))
+        // RealLeakTracker forces a full GC after every cleared view model: debug builds only.
+        if (get<com.kmp.base.core.logger.BuildConfiguration>().isDebug) {
+            com.kmp.base.core.telemetry
+                .RealLeakTracker(get(named("app_scope")))
+        } else {
+            com.kmp.base.core.telemetry.NoOpLeakTracker
+        }
     }
     single {
         com.kmp.base.core.telemetry.PerformanceMonitor(
@@ -125,22 +130,37 @@ val appModule = module {
 
     single<Environment> {
         // SSL pins are injected from build-time config (env vars in CI, Info.plist on iOS).
-        // Environment.PRODUCTION ships with sslPins empty — real pins only ever exist here.
-        if (AppBuildConfig.isDebug) {
-            Environment.DEMO
-        } else {
+        // Environment constants ship with sslPins empty — real pins only ever exist here.
+        //
+        // Selection is driven by AppBuildConfig.appEnv rather than the old
+        // `if (isDebug) DEMO else PRODUCTION`. That rule made AppFlavor.DEV and STAGING
+        // unreachable — every branch keyed on them was dead code — and meant a debug build
+        // could only ever talk to the offline mock engine, never a real backend.
+        fun pinnedFor(host: String): Map<String, List<String>> {
             val pin1 = AppBuildConfig.sslPin1
             val pin2 = AppBuildConfig.sslPin2
-            // Guard: deploying with placeholder pins would silently disable pinning for all
-            // production users. Fail-fast at startup to catch misconfigured CI pipelines.
+            // Guard: shipping placeholder pins would silently disable pinning for every user.
+            // Fail fast at startup to catch a misconfigured CI pipeline.
             require(!pin1.contains("PLACEHOLDER") && !pin2.contains("PLACEHOLDER")) {
-                "SSL pins are not configured. Set SSL_PIN_1 and SSL_PIN_2 environment variables in CI."
+                "SSL pins are not configured for ${AppBuildConfig.appEnv}. " +
+                    "Set SSL_PIN_1 and SSL_PIN_2 environment variables in CI."
             }
-            Environment.PRODUCTION.copy(
-                sslPins = mapOf(
-                    "api.brewkits.dev" to listOf(pin1, pin2)
-                )
-            )
+            return mapOf(host to listOf(pin1, pin2))
+        }
+
+        when (AppBuildConfig.appEnv) {
+            "dev" -> Environment.DEV
+
+            "demo" -> Environment.DEMO
+
+            // Staging is pinned as well as production: it is the environment most often put
+            // behind an intercepting proxy, so leaving it unpinned defeats the point.
+            "staging" -> Environment.STAGING.copy(sslPins = pinnedFor("staging-api.brewkits.dev"))
+
+            "prod" -> Environment.PRODUCTION.copy(sslPins = pinnedFor("api.brewkits.dev"))
+
+            // Never fall through to production on an unrecognised value.
+            else -> error("Unknown APP_ENV '${AppBuildConfig.appEnv}'")
         }
     }
     // We'll move BiometricAuthManager to platform-specific modules to inject Context properly
@@ -268,6 +288,9 @@ val appModule = module {
                 // Clear cached HTTP clients & reset concurrency guard flag
                 val networkClient = get<com.kmp.base.core.network.NetworkClient>()
                 networkClient.clearCustomClientCache()
+                // Ktor caches the bearer token; without this the next user to sign in would
+                // keep sending this user's access token.
+                networkClient.clearCachedAuthTokens()
                 networkClient.resetLoggingOut()
             },
             onLoginSuccessCallback = {
@@ -276,6 +299,9 @@ val appModule = module {
                     org.koin.core.qualifier
                         .named("app_scope")
                 )
+                // A new session must never reuse a token cached for a previous one (e.g. after a
+                // forced logout that did not go through onClearData).
+                networkClient.clearCachedAuthTokens()
                 appScope.launch {
                     networkClient.resetLoggingOut()
                 }

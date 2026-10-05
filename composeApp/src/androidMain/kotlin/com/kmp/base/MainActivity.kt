@@ -6,7 +6,12 @@ import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
 import com.kmp.base.app.App
 import com.kmp.base.app.AppViewModel
@@ -40,7 +45,11 @@ class MainActivity : AppCompatActivity() {
         intent?.data?.toString()?.let { uri -> appViewModel.handleDeepLink(uri) }
 
         setContent {
-            App(viewModel = appViewModel)
+            // Exposes Compose testTags as resource ids so UiAutomator (the :benchmark
+            // macrobenchmarks) can find "login_button" / "market_list". No effect on users.
+            Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                App(viewModel = appViewModel)
+            }
         }
     }
 
@@ -50,6 +59,8 @@ class MainActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Keep getIntent() current so a later recreation does not replay the launch intent's link.
+        setIntent(intent)
         intent.data?.toString()?.let { uri -> appViewModel.handleDeepLink(uri) }
     }
 }

@@ -60,7 +60,15 @@ fun HomePage(
             }
 
             initialTabName.startsWith(DeepLinkRouter.MINI_APP_TAB_PREFIX) -> {
-                miniAppManager.launchApp(initialTabName.removePrefix(DeepLinkRouter.MINI_APP_TAB_PREFIX))
+                // Reached from deep links, i.e. from outside the app: an unsigned or invalid
+                // mini-app throws MiniAppSecurityException, which must not crash the app.
+                // launchApp has already reported the failure to the user.
+                try {
+                    miniAppManager.launchApp(initialTabName.removePrefix(DeepLinkRouter.MINI_APP_TAB_PREFIX))
+                } catch (e: com.kmp.base.core.miniapp.api.MiniAppSecurityException) {
+                    com.kmp.base.core.logger.AppLogger
+                        .w("HomePage", "Mini-app launch refused: ${e.message}")
+                }
             }
 
             else -> {

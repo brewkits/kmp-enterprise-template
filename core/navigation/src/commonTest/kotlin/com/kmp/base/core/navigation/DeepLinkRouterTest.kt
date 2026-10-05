@@ -131,8 +131,20 @@ class DeepLinkRouterTest {
     }
 
     @Test
-    fun `toNavRoute maps DebugFeatures to DebugFeatures nav route`() {
-        assertEquals(NavRoute.DebugFeatures, DeepLinkRouter.toNavRoute(DeepLinkRoute.DebugFeatures))
+    fun `toNavRoute maps DebugFeatures to DebugFeatures nav route in debug builds`() {
+        assertEquals(
+            NavRoute.DebugFeatures,
+            DeepLinkRouter.toNavRoute(DeepLinkRoute.DebugFeatures, allowDebugRoutes = true)
+        )
+    }
+
+    @Test
+    fun `debug screen is unreachable from outside the app by default`() {
+        // Deep links, push payloads and SDUI actions all come from outside the app.
+        assertNull(DeepLinkRouter.toNavRoute(DeepLinkRoute.DebugFeatures))
+        assertNull(
+            DeepLinkRouter.toNavRoute(DeepLinkRouter.parse("kmpbase://debug/features")!!, allowDebugRoutes = false)
+        )
     }
 
     @Test
@@ -155,10 +167,10 @@ class DeepLinkRouterTest {
     }
 
     @Test
-    fun `debug features deep link round-trip resolves to DebugFeatures NavRoute`() {
+    fun `debug features deep link round-trip resolves to DebugFeatures NavRoute in debug builds`() {
         val parsed = DeepLinkRouter.parse("kmpbase://debug/features")
         assertIs<DeepLinkRoute.DebugFeatures>(parsed)
-        assertEquals(NavRoute.DebugFeatures, DeepLinkRouter.toNavRoute(parsed))
+        assertEquals(NavRoute.DebugFeatures, DeepLinkRouter.toNavRoute(parsed, allowDebugRoutes = true))
     }
 
     // ── Universal Links (https://) ────────────────────────────────────────────

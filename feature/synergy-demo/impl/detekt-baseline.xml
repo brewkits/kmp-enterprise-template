@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:SynergyDemoViewModel.kt$SynergyDemoViewModel$10</ID>
+    <ID>MagicNumber:SynergyDemoViewModel.kt$SynergyDemoViewModel$10000</ID>
+    <ID>MagicNumber:SynergyDemoViewModel.kt$SynergyDemoViewModel$500</ID>
+    <ID>MaxLineLength:SynergyDemoPage.kt$Text("Check Logcat for [MVI_OBSERVER] Live Logs", style = MaterialTheme.typography.labelSmall, color = Color.Gray)</ID>
+    <ID>MaxLineLength:SynergyDemoViewModel.kt$SynergyDemoViewModel$SduiComponent(type = "button", props = buildJsonObject { put("label", "Dynamic Button from Server") })</ID>
+    <ID>SwallowedException:SynergyDemoViewModel.kt$SynergyDemoViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SynergyDemoViewModel.kt$SynergyDemoViewModel$e: Exception</ID>
+    <ID>UnusedPrivateProperty:SynergyDemoViewModel.kt$SynergyDemoViewModel$val data = List(10000) { "Item $it" }.joinToString(",")</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>TooManyFunctions:OverridableFeatureToggleService.kt$OverridableFeatureToggleService : FeatureToggleService</ID>
+    <ID>UnusedParameter:RemoteFeatureToggleServiceTest.kt$RemoteFeatureToggleServiceTest$refreshSucceeds: Boolean = true</ID>
+  </CurrentIssues>
+</SmellBaseline>

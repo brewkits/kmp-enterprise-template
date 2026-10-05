@@ -18,9 +18,15 @@ interface OutboxDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertTask(task: OutboxEntity): Long
 
-    /** Returns all tasks due for retry (nextRetryAt <= nowMs), ordered by age (FIFO). */
-    @Query("SELECT * FROM outbox WHERE nextRetryAt <= :nowMs ORDER BY createdAt ASC")
-    suspend fun getPendingDueTasks(nowMs: Long): List<OutboxEntity>
+    /**
+     * Tasks due for (re)try (nextRetryAt <= nowMs), oldest first (FIFO), excluding parked tasks
+     * that exhausted [maxRetries]: those are kept in the table, never deleted.
+     */
+    @Query("SELECT * FROM outbox WHERE nextRetryAt <= :nowMs AND retryCount < :maxRetries ORDER BY createdAt ASC")
+    suspend fun getPendingDueTasks(
+        nowMs: Long,
+        maxRetries: Int
+    ): List<OutboxEntity>
 
     /** Observation stream for UI indicators (e.g. "Syncing..."). */
     @Query("SELECT COUNT(*) FROM outbox")

@@ -54,7 +54,7 @@ kotlin {
             implementation(libs.androidx.paging.compose)
 
             // 🛡️ Firebase Services (Android Only)
-            implementation(project.dependencies.platform("com.google.firebase:firebase-bom:33.1.0"))
+            implementation(project.dependencies.platform(libs.firebase.bom))
             implementation("com.google.firebase:firebase-messaging")
             implementation("com.google.firebase:firebase-crashlytics")
             implementation("com.google.firebase:firebase-analytics")
@@ -112,7 +112,6 @@ kotlin {
 
             // Room KMP
             implementation(libs.androidx.room.runtime)
-            implementation(libs.androidx.sqlite.bundled)
 
             // Paging KMP
             implementation(libs.androidx.paging.common)
@@ -161,8 +160,10 @@ android {
         applicationId = "com.kmp.base"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes BUILD_NUMBER (run number) so every store upload has a strictly increasing
+        // versionCode; local builds stay at 1. Override the marketing version with -Papp.version.
+        versionCode = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("app.version") as? String) ?: "1.0"
 
         // SSL Certificate Pins — read priority: env var (CI) → local.properties → gradle.properties
         // CI:    export SSL_PIN_1="sha256/..."   export SSL_PIN_2="sha256/..."
@@ -175,6 +176,28 @@ android {
             ?: "sha256/PLACEHOLDER_NOT_CONFIGURED="
         buildConfigField("String", "SSL_PIN_1", "\"$sslPin1\"")
         buildConfigField("String", "SSL_PIN_2", "\"$sslPin2\"")
+
+        // Which backend this binary targets: dev | staging | demo | prod.
+        //   ./gradlew :composeApp:assembleDebug -Papp.env=dev
+        //   APP_ENV=staging ./gradlew :composeApp:assembleRelease
+        // Debug builds default to "demo" (offline MockNetworkEngine) so a forgotten flag cannot
+        // point at production. Release builds MUST set it explicitly: silently defaulting to
+        // "demo" would ship the mock engine with no SSL pinning.
+        // Only Android release packaging consumes APP_ENV; iOS tasks such as
+        // linkReleaseFrameworkIosArm64 also contain "Release" and must not be blocked.
+        val androidReleaseTask = Regex("(assemble|bundle|install|package)Release", RegexOption.IGNORE_CASE)
+        val isReleaseBuild = gradle.startParameter.taskNames.any { androidReleaseTask.containsMatchIn(it) }
+        val appEnv = System.getenv("APP_ENV")
+            ?: (project.findProperty("app.env") as? String)
+            ?: if (isReleaseBuild) {
+                error("Release builds require an explicit environment: -Papp.env=<dev|staging|demo|prod> or APP_ENV.")
+            } else {
+                "demo"
+            }
+        require(appEnv in setOf("dev", "staging", "demo", "prod")) {
+            "Unknown app.env '$appEnv'. Expected one of: dev, staging, demo, prod."
+        }
+        buildConfigField("String", "APP_ENV", "\"$appEnv\"")
     }
     buildFeatures {
         buildConfig = true
@@ -222,8 +245,28 @@ android {
         }
         getByName("release") {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("release")
+            // Shrink unused resources too. Only legal alongside minification, and it is the
+            // other half of the APK size budget the CI gate measures.
+            isShrinkResources = true
+
+            // Only attach the signing config when a keystore is actually available. Assigning
+            // it unconditionally made `assembleRelease` fail at packageRelease with
+            // 'SigningConfig "release" is missing required property "storeFile"' on any machine
+            // without the secrets — which is exactly why the release path could never be used
+            // as a CI build-verification gate. With this guard CI produces an unsigned release
+            // APK (still fully minified, so R8 regressions are caught), and signs it only when
+            // KEYSTORE_FILE and friends are present.
+            signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
+
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Target of the :benchmark macrobenchmarks: release code paths (R8, not debuggable) but
+        // signed with the debug key so it installs on any test device.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
         }
     }
     compileOptions {
@@ -241,8 +284,20 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         disable.add("RememberInComposition")
         disable.add("FrequentlyChangingValue")
-        abortOnError = false
-        checkReleaseBuilds = false
+
+        // Lint used to run with abortOnError = false and checkReleaseBuilds = false, which
+        // means it could never fail anything — a third gate that reported but did not enforce.
+        // A baseline scan at the time of this change found 0 errors and 41 warnings, all of
+        // them dependency-version advisories, so turning enforcement on costs nothing today
+        // and catches the next real error instead of burying it in a report nobody reads.
+        abortOnError = true
+        checkReleaseBuilds = true
+
+        // Version-update advisories are informational and would otherwise turn every new
+        // library release into a red build.
+        disable.add("NewerVersionAvailable")
+        disable.add("GradleDependency")
+        disable.add("AndroidGradlePluginVersion")
     }
 }
 

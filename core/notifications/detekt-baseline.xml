@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongParameterList:NotificationChannelManager.kt$NotificationChannelManager$( context: Context, id: Int, channelId: String, title: String, body: String, bigText: String? = null, smallIconRes: Int = android.R.drawable.ic_dialog_info, )</ID>
+    <ID>MagicNumber:PushTokenProvider.kt$ApnsBridge$8</ID>
+  </CurrentIssues>
+</SmellBaseline>

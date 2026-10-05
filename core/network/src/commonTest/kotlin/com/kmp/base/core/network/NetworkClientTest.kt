@@ -220,4 +220,51 @@ class NetworkClientTest {
     ) {
         if (condition) throw AssertionError(message)
     }
+
+    @Test
+    fun `after logout and a new login requests carry the new user's token`() =
+        runTest {
+            val sentTokens = mutableListOf<String?>()
+            val mockEngine = MockEngine { request ->
+                sentTokens += request.headers[HttpHeaders.Authorization]
+                respond("{}", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+            val tokens = FakeTokenProvider().apply { accessToken = "token-user-A" }
+            val client = NetworkClient(environment, tokens, AuthConfig.EMPTY, json, mockEngine)
+
+            client.client.get("/me")
+
+            // User A logs out, user B logs in on the same device.
+            tokens.accessToken = null
+            client.clearCachedAuthTokens()
+            tokens.accessToken = "token-user-B"
+            client.client.get("/me")
+
+            assertEquals(listOf<String?>("Bearer token-user-A", "Bearer token-user-B"), sentTokens)
+        }
+
+    @Test
+    fun `NetworkClient signs every retry with a fresh nonce`() =
+        runTest {
+            val nonces = mutableListOf<String?>()
+            val mockEngine = MockEngine { request ->
+                nonces += request.headers["X-Nonce"]
+                val status = if (nonces.size == 1) HttpStatusCode.InternalServerError else HttpStatusCode.OK
+                respond("{}", status)
+            }
+            val signedEnv = environment.copy(xApiKey = "test-key")
+            val client = NetworkClient(
+                signedEnv,
+                FakeTokenProvider(),
+                AuthConfig.EMPTY,
+                json,
+                mockEngine,
+                deviceIdProvider = { "test-device" }
+            )
+
+            client.client.get("/profile")
+
+            assertEquals(2, nonces.size)
+            assertEquals(2, nonces.filterNotNull().toSet().size, "retry was not re-signed: $nonces")
+        }
 }

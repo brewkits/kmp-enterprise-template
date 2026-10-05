@@ -4,6 +4,8 @@ import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.authProviders
+import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -113,6 +115,10 @@ private fun createConnectivityPlugin(isConnected: () -> Boolean) =
         }
     }
 
+// Every parameter is an independent collaborator supplied by Koin with an explicit name at the
+// single call site, and the last three have defaults. Folding them into a config object would
+// add indirection without removing any of the coupling.
+@Suppress("LongParameterList")
 class NetworkClient(
     private val environment: Environment,
     private val tokenProvider: TokenProvider,
@@ -126,7 +132,14 @@ class NetworkClient(
      *
      * Pass `null` (default) to disable the check, e.g. in unit tests or DEMO flavor.
      */
-    private val connectivityChecker: (() -> Boolean)? = null
+    private val connectivityChecker: (() -> Boolean)? = null,
+    /**
+     * Request/connect/socket timeouts applied to the main client. Defaults to the 15-second
+     * [TimeoutConfig.DEFAULT] policy this module has always documented but never enforced.
+     */
+    private val timeoutConfig: TimeoutConfig = TimeoutConfig.DEFAULT,
+    /** Device id used in the HMAC secret. Injectable because the platform lookup needs a device. */
+    private val deviceIdProvider: suspend () -> String = { hashedDeviceIdentifier() }
 ) {
     /**
      * 🛡️ RACE CONDITION GUARD: prevents multiple parallel 401 responses from each
@@ -190,6 +203,16 @@ class NetworkClient(
         }
     }
 
+    /**
+     * Drops the bearer tokens Ktor's Auth plugin has cached. `loadTokens` runs once and its result
+     * is kept for the client's lifetime, so without this, the next user to sign in on the device
+     * keeps sending the previous user's access token until a 401 forces a refresh. Call it
+     * whenever the session changes (logout and login).
+     */
+    fun clearCachedAuthTokens() {
+        client.authProviders.filterIsInstance<BearerAuthProvider>().forEach { it.clearToken() }
+    }
+
     suspend fun resetLoggingOut() {
         logoutMutex.withLock { isLoggingOut = false }
     }
@@ -233,16 +256,6 @@ class NetworkClient(
         }
         install(tracePlugin)
 
-        // HMAC Request Signing — signs every outgoing request to prevent
-        // replay attacks and parameter tampering. Only active when xApiKey
-        // is configured (disabled in tests and DEMO flavor by default).
-        if (environment.xApiKey.isNotBlank()) {
-            install(HmacPlugin) {
-                apiKey = environment.xApiKey
-                deviceIdProvider = { hashedDeviceIdentifier() }
-            }
-        }
-
         // Add a stable X-Idempotency-Key to every mutating request (POST/PUT/PATCH/DELETE).
         // Servers can use this key to detect and safely ignore duplicate submissions caused
         // by retries, double-taps, or network timeouts.
@@ -266,8 +279,18 @@ class NetworkClient(
                 request.method in idempotentMethods &&
                     response.status.value in setOf(500, 502, 503, 504)
             }
-            retryOnExceptionIf(maxRetries = 3) { request, _ ->
-                request.method in idempotentMethods
+            retryOnExceptionIf(maxRetries = 3) { request, cause ->
+                request.method in idempotentMethods &&
+                    // Retrying these is pure latency. NoConnectivityException is raised by
+                    // ConnectivityPlugin *before* any socket work, and each retry re-enters
+                    // that plugin's 1500ms transient-network handoff: an offline GET took
+                    // 4 x 1500ms plus exponential backoff — about six seconds — to report a
+                    // condition already known at request time, defeating the plugin's own
+                    // "fail fast when offline" purpose.
+                    cause !is NoConnectivityException &&
+                    // The session is intact but the refresh endpoint is unhealthy; hammering
+                    // it does not help and the caller is told to retry later.
+                    cause !is TokenRefreshTransientException
             }
             exponentialDelay()
             modifyRequest { request ->
@@ -275,6 +298,31 @@ class NetworkClient(
                 request.headers.remove("X-Retry-Count")
                 request.headers.append("X-Retry-Count", retryCount.toString())
             }
+        }
+
+        // HMAC Request Signing — signs every outgoing request to prevent
+        // replay attacks and parameter tampering. Only active when xApiKey
+        // is configured (disabled in tests and DEMO flavor by default).
+        //
+        // Must be installed AFTER HttpRequestRetry: HttpSend interceptors registered earlier
+        // wrap later ones, so a retry only re-enters interceptors installed after it. Installed
+        // before, every retry was sent with the first attempt's nonce and timestamp, which a
+        // server enforcing nonce uniqueness rejects.
+        if (environment.xApiKey.isNotBlank()) {
+            install(HmacPlugin) {
+                apiKey = environment.xApiKey
+                deviceIdProvider = this@NetworkClient.deviceIdProvider
+            }
+        }
+
+        // TimeoutConfig has existed in this module since the beginning but was never installed,
+        // so every request ran on the engine's own defaults (OkHttp: 10s connect/read/write;
+        // Darwin: 60s) — neither matching the documented 15s policy nor consistent across
+        // platforms. Installing it makes TimeoutConfig.DEFAULT actually mean something.
+        install(io.ktor.client.plugins.HttpTimeout) {
+            requestTimeoutMillis = timeoutConfig.requestTimeoutMillis
+            connectTimeoutMillis = timeoutConfig.connectTimeoutMillis
+            socketTimeoutMillis = timeoutConfig.socketTimeoutMillis
         }
 
         install(ContentNegotiation) {
@@ -366,8 +414,21 @@ class NetworkClient(
 
                         val tokenBody = response.body<RefreshTokenResponse>()
                         tokenProvider.updateAccessToken(tokenBody.accessToken)
+
+                        // Honour refresh-token rotation. Previously only the access token was
+                        // stored and `oldRefreshToken` was handed back unconditionally, so a
+                        // rotated token was silently discarded: the next refresh would present
+                        // a revoked token, take a 401, and log the user out. That turned
+                        // enabling rotation on the server into a fleet-wide forced logout.
+                        // A backend that does not rotate sends no refresh_token, and this is
+                        // then a no-op.
+                        val effectiveRefreshToken = tokenBody.refreshToken ?: oldRefreshToken
+                        if (tokenBody.refreshToken != null) {
+                            tokenProvider.updateRefreshToken(tokenBody.refreshToken)
+                        }
+
                         logoutMutex.withLock { isLoggingOut = false } // reset guard on success
-                        BearerTokens(tokenBody.accessToken, oldRefreshToken)
+                        BearerTokens(tokenBody.accessToken, effectiveRefreshToken)
                     } catch (e: Exception) {
                         if (e is TokenRefreshTransientException) throw e
                         if (e is kotlinx.coroutines.CancellationException) throw e

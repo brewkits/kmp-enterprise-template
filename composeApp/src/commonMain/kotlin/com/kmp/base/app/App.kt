@@ -48,14 +48,11 @@ import com.kmp.base.ui.home.HomePage
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-import com.kmp.base.core.miniapp.runtime.MiniAppManager
-
 @Composable
 fun App(
     viewModel: AppViewModel = koinViewModel(),
     loginFeature: LoginFeatureApi = koinInject(),
     synergyDemoFeature: SynergyDemoFeatureApi = koinInject(),
-    miniAppManager: MiniAppManager = koinInject()
 ) {
     val navController = rememberNavController()
     val navigator: Navigator = koinInject()
@@ -76,7 +73,7 @@ fun App(
                     .parse(url)
                 if (parsed != null) {
                     val route = com.kmp.base.core.navigation.DeepLinkRouter
-                        .toNavRoute(parsed)
+                        .toNavRoute(parsed, allowDebugRoutes = viewModel.allowDebugRoutes)
                     if (route != null) {
                         navigator.navigateTo(route)
                     }
@@ -95,13 +92,22 @@ fun App(
     LaunchedEffect(pendingDeepLink) {
         val route = pendingDeepLink ?: return@LaunchedEffect
 
-        if (route is DeepLinkRoute.MiniApp) {
-            miniAppManager.launchApp(route.appId)
+        try {
+            // Mini-app links resolve to Home(tab = "miniapp:<id>") and HomePage launches the app.
+            // Launching here as well started it twice (onCreate ran twice).
+            val navRoute = DeepLinkRouter.toNavRoute(route, allowDebugRoutes = viewModel.allowDebugRoutes)
+            if (navRoute != null) navigator.navigateTo(navRoute)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            com.kmp.base.core.logger.AppLogger
+                .e("DEEP_LINK", "Could not open deep link route ${route::class.simpleName}", e)
+        } finally {
+            // Always consume, or the same failing link is replayed on every recomposition.
+            viewModel.consumeDeepLink()
         }
-
-        val navRoute = DeepLinkRouter.toNavRoute(route)
-        if (navRoute != null) navigator.navigateTo(navRoute)
-        viewModel.consumeDeepLink()
     }
 
     GlobalEventsHandler(navigator, { globalError = it })

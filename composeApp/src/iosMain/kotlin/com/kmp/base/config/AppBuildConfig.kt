@@ -26,4 +26,14 @@ actual object AppBuildConfig {
 
     actual val isDebug: Boolean
         get() = Platform.isDebugBinary
+
+    /**
+     * Set `AppEnv` in `iosApp/Configuration/Config.xcconfig` (e.g. `APP_ENV=staging`) and map
+     * it into Info.plist as `AppEnv = $(APP_ENV)`. Falls back to the offline demo backend so a
+     * misconfigured build cannot silently talk to production.
+     */
+    actual val appEnv: String
+        get() = (NSBundle.mainBundle.objectForInfoDictionaryKey("AppEnv") as? String)
+            ?.takeIf { it.isNotBlank() }
+            ?: "demo"
 }

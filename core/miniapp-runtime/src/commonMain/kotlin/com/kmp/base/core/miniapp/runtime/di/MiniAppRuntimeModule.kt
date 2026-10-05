@@ -13,7 +13,10 @@ public val miniAppRuntimeModule = module {
     single { MiniAppRegistry() }
     single<com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier> {
         com.kmp.base.core.miniapp.runtime.security
-            .MiniAppSignatureVerifierImpl(flavor = get<Environment>().flavor)
+            .MiniAppSignatureVerifierImpl(
+                flavor = get<Environment>().flavor,
+                allowDemoBypass = get<com.kmp.base.core.logger.BuildConfiguration>().isDebug
+            )
     }
     single { MiniAppManager(get(), getKoin(), get()) }
     single<PermissionProxy> { HostPermissionProxy(get()) }

@@ -8,9 +8,20 @@ package com.kmp.base.core.common.security
  */
 interface EncryptionKeyProvider {
     /**
-     * Returns the raw encryption key (32 bytes / 256-bit) for the database.
+     * Returns the 32-byte key used to encrypt the SQLCipher database file.
      */
     suspend fun getDatabaseKey(): ByteArray
+
+    /**
+     * Returns the 32-byte key used for field-level encryption via `AesCrypto`.
+     *
+     * This is deliberately a *different* key from [getDatabaseKey], derived from the same
+     * hardware-backed master secret through HKDF with a distinct `info` label. Previously both
+     * callers received the identical raw master key, so a weakness or leak in either use —
+     * whole-file database encryption and per-value encryption have very different exposure —
+     * compromised the other. Domain separation is what makes the two uses independent.
+     */
+    suspend fun getFieldEncryptionKey(): ByteArray
 }
 
 /** Thrown when the stored database encryption key cannot be decoded. */

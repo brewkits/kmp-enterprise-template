@@ -1,0 +1,15 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:BookingMiniApp.kt$BookingMiniApp$@Composable override fun Content(params: Map&lt;String, String&gt;)</ID>
+    <ID>MagicNumber:BookingViewModel.kt$BookingViewModel$1500</ID>
+    <ID>MaxLineLength:BookingMiniApp.kt$BookingMiniApp$permissionStatus = if (granted) "✅ GPS Permission Granted" else "❌ GPS Permission Denied"</ID>
+    <ID>MaxLineLength:BookingMiniApp.kt$BookingMiniApp$text = "Crash will be intercepted by the host's FeatureErrorBoundary, keeping the main app alive."</ID>
+    <ID>MaxLineLength:BookingMiniApp.kt$BookingMiniApp$text = "Permissions must be declared in the MiniAppManifest or they will be blocked by the host."</ID>
+    <ID>PackageNaming:BookingMiniApp.kt$package com.kmp.base.mini_app.booking.impl</ID>
+    <ID>PackageNaming:BookingMiniAppTest.kt$package com.kmp.base.mini_app.booking.impl</ID>
+    <ID>PackageNaming:BookingViewModel.kt$package com.kmp.base.mini_app.booking.impl</ID>
+    <ID>PackageNaming:MiniAppsModule.kt$package com.kmp.base.mini_app.di</ID>
+  </CurrentIssues>
+</SmellBaseline>

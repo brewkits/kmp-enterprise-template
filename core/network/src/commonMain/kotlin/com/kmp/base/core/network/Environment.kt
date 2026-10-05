@@ -83,6 +83,32 @@ data class Environment(
             sslPins = emptyMap()
         )
 
+        /**
+         * Local/development backend.
+         *
+         * [AppFlavor.DEV] and [AppFlavor.STAGING] existed in the enum but had no corresponding
+         * Environment, and AppModule only ever built `DEMO` or `PRODUCTION`. Both flavors were
+         * therefore unreachable at runtime, every branch keyed on them was dead code, and there
+         * was no way to run a debug build against a real backend — debug always meant the
+         * offline MockNetworkEngine. These two constants are what make the flavors real.
+         */
+        val DEV = Environment(
+            flavor = AppFlavor.DEV,
+            baseUrl = "https://dev-api.brewkits.dev",
+            sslPins = emptyMap()
+        )
+
+        /**
+         * Pre-production backend. Pinning applies here as well as in production — see the
+         * iOS `handleChallenge` block and the Android Certificate Transparency interceptor —
+         * so real pins must be supplied by the composition root, exactly as for PRODUCTION.
+         */
+        val STAGING = Environment(
+            flavor = AppFlavor.STAGING,
+            baseUrl = "https://staging-api.brewkits.dev",
+            sslPins = emptyMap()
+        )
+
         // No default — callers MUST inject Environment via Koin (AppModule provides it).
         // This property is kept for legacy call sites; prefer injecting Environment directly.
         // Will throw at call time if no DI-managed instance exists, making misconfiguration

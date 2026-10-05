@@ -1,0 +1,147 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get(simulatedLatencyMs: Long = 500L)</ID>
+    <ID>CyclomaticComplexMethod:NetworkClient.kt$NetworkClient$private fun HttpClientConfig&lt;*&gt;.configureClient()</ID>
+    <ID>EmptyCatchBlock:NetworkClientTest.kt$NetworkClientTest${ }</ID>
+    <ID>EmptyFunctionBlock:BaseRemoteDataSourceTest.kt$BaseRemoteDataSourceTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:IdempotencyTest.kt$IdempotencyTest.FakeTokenProvider${}</ID>
+    <ID>EmptyFunctionBlock:NetworkStressTest.kt$NetworkStressTest.&lt;no name provided&gt;${}</ID>
+    <ID>InstanceOfCheckForException:BaseRemoteDataSource.kt$BaseRemoteDataSource$e is CancellationException</ID>
+    <ID>InstanceOfCheckForException:BaseRemoteDataSource.kt$BaseRemoteDataSource$e is NoConnectivityException</ID>
+    <ID>InstanceOfCheckForException:CircuitBreaker.kt$CircuitBreaker$e !is CircuitOpenException</ID>
+    <ID>InstanceOfCheckForException:NetworkClient.kt$NetworkClient$e is TokenRefreshTransientException</ID>
+    <ID>InstanceOfCheckForException:NetworkClient.kt$NetworkClient$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>InstanceOfCheckForException:StandardRestTransformer.kt$StandardRestTransformer$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>LongMethod:HmacRequestSigner.kt$HmacRequestSigner.Companion$internal fun sha256(input: ByteArray): ByteArray</ID>
+    <ID>LongMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get(simulatedLatencyMs: Long = 500L)</ID>
+    <ID>LongMethod:NetworkClient.kt$NetworkClient$private fun HttpClientConfig&lt;*&gt;.configureClient()</ID>
+    <ID>MagicNumber:BaseRemoteDataSource.kt$BaseRemoteDataSource$503</ID>
+    <ID>MagicNumber:DeviceIdentity.kt$0xFF</ID>
+    <ID>MagicNumber:DeviceIdentity.kt$4</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner$500</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x06ca6351</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x0fc19dc6</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x106aa070</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x12835b01</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x14292967</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x19a4c116</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x1e376c08</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x1f83d9ab</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x240ca1cc</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x243185be</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x2748774c</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x27b70a85</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x2de92c6f</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x2e1b2138</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x34b0bcb5</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x36</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x391c0cb3</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x3956c25b</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x3c6ef372</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x4a7484aa</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x4d2c6dfc</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x4ed8aa4a</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x510e527f</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x53380d13</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x550c7dc3</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x59f111f1</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x5C</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x5b9cca4f</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x5be0cd19</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x5cb0a9dc</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x650a7354</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x682e6ff3</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x6a09e667</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x71374491</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x72be5d74</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x748f82ee</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x766a0abb</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x76f988da</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0x78a5636f</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$0xFF</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$10</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$11</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$13</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$15</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$16</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$17</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$18</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$19</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$22</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$24</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$25</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$3</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$32</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$4</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$56</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$6</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$63</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$64</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$7</ID>
+    <ID>MagicNumber:HmacRequestSigner.kt$HmacRequestSigner.Companion$8</ID>
+    <ID>MagicNumber:Ktor.kt$10</ID>
+    <ID>MagicNumber:Ktor.kt$10L</ID>
+    <ID>MagicNumber:Ktor.kt$5</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$10</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$10000</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$12</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$20</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$200</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$5</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$60</ID>
+    <ID>MagicNumber:MockNetworkEngine.kt$MockNetworkEngine$99999</ID>
+    <ID>MagicNumber:NetworkClient.kt$1500L</ID>
+    <ID>MagicNumber:NetworkClient.kt$FileTooLargeException$1024</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$10</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$20_000</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$400</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$401</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$403</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$408</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$429</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$500</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$502</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$503</ID>
+    <ID>MagicNumber:NetworkClient.kt$NetworkClient$504</ID>
+    <ID>MagicNumber:SanitizedLogger.kt$SanitizedLogger$1000</ID>
+    <ID>MatchingDeclarationName:DeviceIdentity.android.kt$NetworkContextHolder</ID>
+    <ID>MaxLineLength:BaseRemoteDataSource.kt$BaseRemoteDataSource$if</ID>
+    <ID>MaxLineLength:BaseRemoteDataSource.kt$BaseRemoteDataSource$return NetworkResult.Error(code = 503, exception = error, message = normalizedError.messageKey, apiError = normalizedError)</ID>
+    <ID>MaxLineLength:BaseRemoteDataSourceTest.kt$BaseRemoteDataSourceTest$val dataSource = createDataSource(HttpStatusCode.OK, """{"data": null, "error": {"code": "ERR_1", "messageKey": "fail"}}""")</ID>
+    <ID>MaxLineLength:BaseRemoteDataSourceTest.kt$BaseRemoteDataSourceTest$val dataSource = createDataSource(HttpStatusCode.OK, """{"data": {"id": 1, "name": "Test"}, "error": null}""")</ID>
+    <ID>MaxLineLength:BaseRemoteDataSourceTest.kt$TestRemoteDataSource$suspend fun fetchDeduped(key: String = "GET /test"): NetworkResult&lt;TestResponse&gt;</ID>
+    <ID>MaxLineLength:DeviceIdentity.android.kt$NetworkContextHolder$"NetworkContextHolder not initialized. Call NetworkContextHolder.init(applicationContext) in Application.onCreate()."</ID>
+    <ID>MaxLineLength:DeviceIdentity.ios.kt$actual fun rawDeviceIdentifier(): String</ID>
+    <ID>MaxLineLength:Environment.kt$Environment$*</ID>
+    <ID>MaxLineLength:Environment.kt$Environment.Companion$*</ID>
+    <ID>MaxLineLength:NetworkClient.kt$NetworkClient$AppLogger.w("NetworkClient", "Transient error during refresh ($status) — preserving session, aborting request")</ID>
+    <ID>MaxLineLength:NetworkClient.kt$NetworkClient$val refreshUrl = environment.baseUrl.trimEnd('/') + "/" + environment.refreshTokenPath.trimStart('/')</ID>
+    <ID>MaxLineLength:NetworkClientTest.kt$NetworkClientTest$println("DEBUG: Request to ${request.url.encodedPath} with Auth: ${request.headers[HttpHeaders.Authorization]}")</ID>
+    <ID>MaxLineLength:NetworkResilienceTest.kt$NetworkResilienceTest$assertTrue(refreshCount &lt;= 1, "Expected at most 1 refresh call, got $refreshCount (Mutex should serialize refreshes)")</ID>
+    <ID>MaxLineLength:NetworkStressTest.kt$NetworkStressTest$val failureCount = results.count { it.isFailure || it.getOrNull()?.status == HttpStatusCode.InternalServerError }</ID>
+    <ID>MaxLineLength:SanitizedLogger.kt$SanitizedLogger$"(Content-Type:\\s*(?:image|audio|video|application/octet-stream|application/pdf)[^\\r\\n]*\\r?\\n\\r?\\n)"</ID>
+    <ID>MaxLineLength:StandardRestTransformer.kt$StandardRestTransformer$override fun canHandle(response: HttpResponse): Boolean</ID>
+    <ID>ReturnCount:SanitizedLogger.kt$SanitizedLogger$internal fun sanitizeMessage(message: String): String</ID>
+    <ID>ReturnCount:SanitizedLogger.kt$SanitizedLogger$private fun containsSensitiveData(message: String): Boolean</ID>
+    <ID>SwallowedException:NetworkClientTest.kt$NetworkClientTest$e: Exception</ID>
+    <ID>SwallowedException:NetworkResilienceTest.kt$NetworkResilienceTest$e: NoConnectivityException</ID>
+    <ID>ThrowsCount:CircuitBreaker.kt$CircuitBreaker$suspend fun &lt;T&gt; execute(block: suspend () -&gt; T): T</ID>
+    <ID>ThrowsCount:NetworkClient.kt$NetworkClient$private fun HttpClientConfig&lt;*&gt;.configureClient()</ID>
+    <ID>TooGenericExceptionCaught:BaseRemoteDataSource.kt$BaseRemoteDataSource$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:CircuitBreaker.kt$CircuitBreaker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DirectTransformer.kt$DirectTransformer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GraphQLTransformer.kt$GraphQLTransformer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:HmacPlugin.kt$HmacPlugin.Plugin$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:Ktor.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NetworkClient.kt$NetworkClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:StandardRestTransformer.kt$StandardRestTransformer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:XmlTransformer.kt$XmlTransformer$e: Exception</ID>
+    <ID>TooGenericExceptionThrown:BaseRemoteDataSourceTest.kt$BaseRemoteDataSourceTest$throw RuntimeException("boom")</ID>
+    <ID>TooGenericExceptionThrown:CircuitBreakerTest.kt$CircuitBreakerTest$throw RuntimeException("boom")</ID>
+    <ID>TooGenericExceptionThrown:CircuitBreakerTest.kt$CircuitBreakerTest$throw RuntimeException("probe failed")</ID>
+    <ID>TooGenericExceptionThrown:CircuitBreakerTest.kt$CircuitBreakerTest$throw RuntimeException()</ID>
+    <ID>TooManyFunctions:BaseRemoteDataSource.kt$BaseRemoteDataSource</ID>
+  </CurrentIssues>
+</SmellBaseline>

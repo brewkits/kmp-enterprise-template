@@ -1,0 +1,64 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:AnalyticsBridge.kt$NoOpAnalyticsBridge${}</ID>
+    <ID>EmptyFunctionBlock:BiometricEnrollmentDetectorTest.kt$BiometricEnrollmentDetectorTest.ThrowingEnrollmentStore${}</ID>
+    <ID>EmptyFunctionBlock:StateSizeReporter.kt$NoOpStateSizeReporterImpl${}</ID>
+    <ID>InstanceOfCheckForException:AppWorker.kt$AppSyncWorker$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>InstanceOfCheckForException:BaseMviViewModel.kt$BaseMviViewModel$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>InstanceOfCheckForException:GlobalCleanupRegistry.kt$GlobalCleanupRegistry$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>LongParameterList:BaseRepository.kt$BaseRepository$( cacheKey: String, cacheTtlMs: Long = 5 * 60 * 1000L, sinceTimestampMs: Long? = null, query: () -&gt; Flow&lt;RESULT&gt;, fetch: suspend (sinceMs: Long?) -&gt; NetworkResult&lt;ENTITY&gt;, saveFetchResult: suspend (ENTITY) -&gt; Unit, getCacheTimestamp: suspend (String) -&gt; Long?, saveCacheTimestamp: suspend (String, Long, Long) -&gt; Unit, )</ID>
+    <ID>MagicNumber:BaseRepository.kt$BaseRepository$1000L</ID>
+    <ID>MagicNumber:BaseRepository.kt$BaseRepository$5</ID>
+    <ID>MagicNumber:BaseRepository.kt$BaseRepository$60</ID>
+    <ID>MagicNumber:BiometricAuthManager.kt$AndroidBiometricAuthManager$256</ID>
+    <ID>MagicNumber:DeviceAttestor.kt$DeviceAttestor$500</ID>
+    <ID>MagicNumber:Nonce.kt$0x3</ID>
+    <ID>MagicNumber:Nonce.kt$0x3F</ID>
+    <ID>MagicNumber:Nonce.kt$0xFF</ID>
+    <ID>MagicNumber:Nonce.kt$3</ID>
+    <ID>MagicNumber:Nonce.kt$32</ID>
+    <ID>MagicNumber:Nonce.kt$4</ID>
+    <ID>MagicNumber:Nonce.kt$6</ID>
+    <ID>MagicNumber:SyncWorker.kt$SyncWorker$30_000L</ID>
+    <ID>MatchingDeclarationName:AppSetting.kt$IOSPlatform : Platform</ID>
+    <ID>MatchingDeclarationName:AppSetting.kt$Platform</ID>
+    <ID>MatchingDeclarationName:AppWorker.kt$AppSyncWorker : Worker</ID>
+    <ID>MatchingDeclarationName:BiometricAuthManager.kt$AndroidBiometricAuthManager : BiometricAuthManager</ID>
+    <ID>MatchingDeclarationName:BiometricAuthManager.kt$IosBiometricAuthManager : BiometricAuthManager</ID>
+    <ID>MatchingDeclarationName:FcmService.kt$FcmServiceStub</ID>
+    <ID>MaxLineLength:AppSetting.kt$AppContextProvider$"AppContextProvider not initialized. Call AppContextProvider.init(applicationContext) in Application.onCreate()."</ID>
+    <ID>MaxLineLength:AppSetting.kt$actual fun isSystemInDarkTheme(): Boolean</ID>
+    <ID>MaxLineLength:BaseMviViewModelTest.kt$BaseMviViewModelTest$val restoredViewModel = TestViewModel(savedStateHandle = savedStateHandle, backgroundDispatcher = testDispatcher)</ID>
+    <ID>MaxLineLength:BiometricAuthManager.kt$AndroidBiometricAuthManager$override suspend fun isAvailable(): Boolean</ID>
+    <ID>MaxLineLength:BiometricEnrollmentDetectorTest.kt$BiometricEnrollmentDetectorTest.ThrowingEnrollmentStore$override fun currentToken(): String?</ID>
+    <ID>MaxLineLength:BiometricEnrollmentDetectorTest.kt$BiometricEnrollmentDetectorTest.ThrowingEnrollmentStore$override fun loadBaseline(): String?</ID>
+    <ID>MaxLineLength:DeviceAttestor.kt$DeviceAttestor$val</ID>
+    <ID>MaxLineLength:MviObserver.kt$GlobalMviObserver$AppLogger.d("MVI_OBSERVER", "🔄 [CHANGE] $viewModelName\n ├─ prev: $prevClassName\n └─ next: $nextClassName")</ID>
+    <ID>MaxLineLength:SecureRandom.kt$actual fun generateSecureRandomBytes(size: Int): ByteArray</ID>
+    <ID>MaxLineLength:UnsafeMviApi.kt$UnsafeMviApi$message = "reduceState bypasses the MVI Intent Queue, potentially causing race conditions. Only use this inside launchEffect for high-frequency Flow collectors where ordering relative to user intents is not required. You MUST opt-in using @OptIn(UnsafeMviApi::class) to acknowledge the risks."</ID>
+    <ID>ReturnCount:BiometricAuthManager.kt$AndroidBiometricAuthManager$override suspend fun authenticateForEncryption( title: String, subtitle: String, keyName: String ): BiometricResult</ID>
+    <ID>ReturnCount:BiometricEnrollmentDetector.kt$BiometricEnrollmentDetector$fun hasChanged(): Boolean</ID>
+    <ID>ReturnCount:DeviceAttestor.kt$DeviceAttestor$@OptIn(ExperimentalForeignApi::class) actual open suspend fun requestAttestation(nonce: String): AttestationResult</ID>
+    <ID>SpreadOperator:NativeViewModelBridge.kt$NativeViewModelBridge$(*params.toTypedArray())</ID>
+    <ID>SwallowedException:AppSetting.kt$e: Exception</ID>
+    <ID>SwallowedException:BaseMviViewModel.kt$BaseMviViewModel$e: Exception</ID>
+    <ID>SwallowedException:MoneyFormatter.kt$MoneyFormatter$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppCoroutineExceptionHandler.kt$AppCoroutineExceptionHandler$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppSetting.kt$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppWorker.kt$AppSyncWorker$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BaseMviViewModel.kt$BaseMviViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BiometricAuthManager.kt$AndroidBiometricAuthManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:BiometricEnrollmentDetector.kt$BiometricEnrollmentDetector$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DeviceAttestor.kt$DeviceAttestor$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GlobalCleanupRegistry.kt$GlobalCleanupRegistry$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MoneyFormatter.kt$MoneyFormatter$e: Exception</ID>
+    <ID>TooGenericExceptionThrown:BiometricEnrollmentDetectorTest.kt$BiometricEnrollmentDetectorTest.ThrowingEnrollmentStore$throw RuntimeException("load failed")</ID>
+    <ID>TooGenericExceptionThrown:BiometricEnrollmentDetectorTest.kt$BiometricEnrollmentDetectorTest.ThrowingEnrollmentStore$throw RuntimeException("platform error")</ID>
+    <ID>TooManyFunctions:BaseMviViewModel.kt$BaseMviViewModel&lt;STATE : Any, SIDE_EFFECT : Any&gt; : ViewModelMviContainerSubscriptionTracker</ID>
+    <ID>UnusedParameter:Money.kt$currencyCode: String = "USD"</ID>
+    <ID>UnusedPrivateProperty:SyncWorker.kt$SyncWorker$private val json: Json</ID>
+    <ID>UseCheckOrError:Secret.kt$Secret$throw IllegalStateException("Secret has been wiped")</ID>
+  </CurrentIssues>
+</SmellBaseline>

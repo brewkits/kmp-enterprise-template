@@ -39,48 +39,48 @@ class ComponentScreenshotTest {
 
     @Test fun snapshot_primary_button_enabled() {
         rule.setContent { AppTheme { PrimaryButton(title = "Submit", onClicked = {}) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_enabled.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_enabled.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_primary_button_disabled() {
         rule.setContent { AppTheme { PrimaryButton(title = "Submit", onClicked = {}, enabled = false) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_disabled.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_disabled.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_primary_button_loading() {
         rule.setContent { AppTheme { PrimaryButton(title = "Submit", onClicked = {}, isLoading = true) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_loading.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/PrimaryButton_loading.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppChip ───────────────────────────────────────────────────────────────
 
     @Test fun snapshot_app_chip_unselected() {
         rule.setContent { AppTheme { AppFilterChip(label = "Chip", selected = false, onToggle = {}) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppChip_unselected.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppChip_unselected.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_app_chip_selected() {
         rule.setContent { AppTheme { AppFilterChip(label = "Chip", selected = true, onToggle = {}) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppChip_selected.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppChip_selected.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppBadge ──────────────────────────────────────────────────────────────
 
     @Test fun snapshot_app_badge_with_count() {
         rule.setContent { AppTheme { AppBadge(count = 5) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, null) } } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBadge_count.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBadge_count.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_app_badge_overflow() {
         rule.setContent { AppTheme { AppBadge(count = 999) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, null) } } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBadge_overflow.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBadge_overflow.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── EmptyState ────────────────────────────────────────────────────────────
 
     @Test fun snapshot_empty_state_default() {
         rule.setContent { AppTheme { EmptyState(title = "No data available") } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/EmptyState_default.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/EmptyState_default.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_empty_state_with_action() {
@@ -93,14 +93,14 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/EmptyState_with_action.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/EmptyState_with_action.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── ErrorState ────────────────────────────────────────────────────────────
 
     @Test fun snapshot_error_state_default() {
         rule.setContent { AppTheme { ErrorState(title = "Something went wrong") } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/ErrorState_default.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/ErrorState_default.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_error_state_with_retry() {
@@ -112,14 +112,14 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/ErrorState_with_retry.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/ErrorState_with_retry.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── LoadingOverlay ────────────────────────────────────────────────────────
 
     @Test fun snapshot_loading_overlay_visible() {
         rule.setContent { AppTheme { LoadingOverlay(visible = true) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/LoadingOverlay_visible.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/LoadingOverlay_visible.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppSearchBar ──────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@ class ComponentScreenshotTest {
                 AppSearchBar(query = "", onQueryChange = {}, placeholder = "Search...")
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSearchBar_empty.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSearchBar_empty.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_search_bar_with_text() {
@@ -139,7 +139,7 @@ class ComponentScreenshotTest {
                 AppSearchBar(query = "bitcoin", onQueryChange = {}, placeholder = "Search...")
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSearchBar_with_text.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSearchBar_with_text.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppTabRow ─────────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_first_selected.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_first_selected.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_tab_row_middle_selected() {
@@ -167,19 +167,19 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_middle_selected.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppTabRow_middle_selected.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppBar ────────────────────────────────────────────────────────────────
 
     @Test fun snapshot_app_bar_default() {
         rule.setContent { AppTheme { AppBar(title = "Settings") } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_default.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_default.png", roborazziOptions = SnapshotOptions)
     }
 
     @Test fun snapshot_app_bar_with_back() {
         rule.setContent { AppTheme { AppBar(title = "Detail", onBack = {}) } }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_with_back.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppBar_with_back.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppBottomSheet ────────────────────────────────────────────────────────
@@ -202,7 +202,7 @@ class ComponentScreenshotTest {
             .onNode(
                 androidx.compose.ui.test
                     .isDialog()
-            ).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png")
+            ).captureRoboImage("$SNAP_PATH/AppBottomSheet_default.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppDialog ─────────────────────────────────────────────────────────────
@@ -221,7 +221,7 @@ class ComponentScreenshotTest {
             .onNode(
                 androidx.compose.ui.test
                     .isDialog()
-            ).captureRoboImage("$SNAP_PATH/AppDialog_default.png")
+            ).captureRoboImage("$SNAP_PATH/AppDialog_default.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppPullToRefresh ──────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ class ComponentScreenshotTest {
                 }
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppPullToRefresh_idle.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppPullToRefresh_idle.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── AppSnackbar ───────────────────────────────────────────────────────────
@@ -253,7 +253,7 @@ class ComponentScreenshotTest {
                 AppSnackbarHost(hostState = hostState)
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSnackbar.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/AppSnackbar.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── PermissionButton ──────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/PermissionButton.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/PermissionButton.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── Shimmer ───────────────────────────────────────────────────────────────
@@ -284,7 +284,7 @@ class ComponentScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/Shimmer_loading.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/Shimmer_loading.png", roborazziOptions = SnapshotOptions)
     }
 
     // ── SduiRenderer ──────────────────────────────────────────────────────────
@@ -311,6 +311,6 @@ class ComponentScreenshotTest {
                     .SduiRenderer(component = root)
             }
         }
-        rule.onRoot().captureRoboImage("$SNAP_PATH/SduiRenderer_column.png")
+        rule.onRoot().captureRoboImage("$SNAP_PATH/SduiRenderer_column.png", roborazziOptions = SnapshotOptions)
     }
 }

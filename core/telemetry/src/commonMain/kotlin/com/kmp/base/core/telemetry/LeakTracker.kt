@@ -13,6 +13,18 @@ public interface LeakTracker {
     )
 }
 
+/**
+ * Release-build tracker. [RealLeakTracker] forces a full garbage collection a few seconds after
+ * every cleared view model (System.gc() on Android, a stop-the-world GC.collect() on iOS); that
+ * is a debugging aid and must never run for real users.
+ */
+public object NoOpLeakTracker : LeakTracker {
+    override fun watch(
+        instance: Any,
+        name: String
+    ): Unit = Unit
+}
+
 /** Platform-specific weak reference creation. */
 public expect fun createWeakReference(instance: Any): Any
 

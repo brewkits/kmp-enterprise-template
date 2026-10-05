@@ -28,7 +28,7 @@ Welcome to the **Rocket Launch Toolset** for KMP Alpha development. These script
   ./scripts/scaffold/apply_tier.sh Alpha
   ```
 
-### 3. `generate_feature.sh` (The Feature Factory)
+### 3. `make_feature.sh` (The Feature Factory)
 **Purpose**: Rapidly add new features following **Clean Architecture**.
 - **Generates**:
     - `:feature:<name>:api` (Contract module).
@@ -36,11 +36,14 @@ Welcome to the **Rocket Launch Toolset** for KMP Alpha development. These script
     - `ViewModel` with MVI boilerplate.
     - `Repository` + `RepositoryImpl`.
     - `Compose UI Screen` template.
-    - `Koin Module` registration.
+    - `Koin Module` registration in `:feature:di-aggregator`.
+    - A `ViewModelTest` covering the loaded and error states.
 - **Usage**:
   ```bash
-  ./scripts/scaffold/generate_feature.sh chat
+  ./scripts/make_feature.sh chat
   ```
+- The generated feature compiles on Android and iOS and passes its tests, detekt and spotless
+  as generated (the older `generate_feature.sh` / `create_feature.sh` did not and were removed).
 
 ---
 

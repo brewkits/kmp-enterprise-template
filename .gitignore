@@ -19,6 +19,9 @@ $RECYCLE.BIN/
 build/
 bin/
 out/
+# Eclipse/Fleet compile output that shadowed build-logic/convention/src — these drifted
+# out of sync with the real sources and were tracked by mistake.
+build-logic/convention/bin/
 !gradle/wrapper/gradle-wrapper.jar
 gradle-app.setting
 !gradle-wrapper.jar
@@ -128,6 +131,6 @@ gha-creds-*.json
 /*.png
 /deps_report.txt
 
-
-# Claude Code local files
-CLAUDE.md
+# NOTE: CLAUDE.md is deliberately NOT ignored. It is the shared contract every contributor
+# (human and agent) is expected to follow, so it must be versioned with the code. Keeping it
+# untracked is what let it drift out of sync with the build — see doc/reviews/.

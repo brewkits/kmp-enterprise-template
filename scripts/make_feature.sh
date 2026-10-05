@@ -55,6 +55,7 @@ plugins {
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
@@ -69,7 +70,6 @@ kotlin {
     }
     jvmToolchain(21)
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -119,7 +119,6 @@ kotlin {
     }
     jvmToolchain(21)
 
-    iosX64()
     iosArm64()
     iosSimulatorArm64()
 
@@ -171,7 +170,7 @@ GRADLE
 cat > "$BASE/api/src/commonMain/kotlin/$PKG_API/${FEATURE_CC}Repository.kt" << KOTLIN
 package com.kmp.base.feature.$FEATURE_LC
 
-import com.kmp.base.core.common.util.DataResult
+import com.kmp.base.core.common.model.DataResult
 import kotlinx.coroutines.flow.Flow
 
 interface ${FEATURE_CC}Repository {
@@ -183,6 +182,9 @@ KOTLIN
 cat > "$BASE/api/src/commonMain/kotlin/$PKG_API/${FEATURE_CC}Item.kt" << KOTLIN
 package com.kmp.base.feature.$FEATURE_LC
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class ${FEATURE_CC}Item(
     val id: String,
     val name: String,
@@ -193,19 +195,18 @@ KOTLIN
 cat > "$BASE/impl/src/commonMain/kotlin/$PKG_IMPL/data/remote/${FEATURE_CC}RemoteDataSource.kt" << KOTLIN
 package com.kmp.base.feature.$FEATURE_LC.data.remote
 
-import com.kmp.base.core.common.repository.BaseRemoteDataSource
-import com.kmp.base.core.network.NetworkClient
 import com.kmp.base.core.error.normalizer.ErrorNormalizer
+import com.kmp.base.core.network.BaseRemoteDataSource
+import com.kmp.base.core.network.NetworkClient
+import com.kmp.base.core.network.NetworkResult
 import com.kmp.base.feature.$FEATURE_LC.${FEATURE_CC}Item
-import com.kmp.base.core.common.util.DataResult
 
 class ${FEATURE_CC}RemoteDataSource(
     networkClient: NetworkClient,
     errorNormalizer: ErrorNormalizer,
 ) : BaseRemoteDataSource(networkClient, errorNormalizer) {
-
-    suspend fun fetchItems(): DataResult<List<${FEATURE_CC}Item>> =
-        requestApi { TODO("implement: GET /api/$FEATURE_LC/items") }
+    // Replace with the real endpoint.
+    suspend fun fetchItems(): NetworkResult<List<${FEATURE_CC}Item>> = get("/api/$FEATURE_LC/items")
 }
 KOTLIN
 
@@ -213,21 +214,19 @@ KOTLIN
 cat > "$BASE/impl/src/commonMain/kotlin/$PKG_IMPL/data/repository/${FEATURE_CC}RepositoryImpl.kt" << KOTLIN
 package com.kmp.base.feature.$FEATURE_LC.data.repository
 
+import com.kmp.base.core.common.model.DataResult
+import com.kmp.base.core.common.repository.BaseRepository
 import com.kmp.base.feature.$FEATURE_LC.${FEATURE_CC}Item
 import com.kmp.base.feature.$FEATURE_LC.${FEATURE_CC}Repository
-import com.kmp.base.core.common.util.DataResult
 import com.kmp.base.feature.$FEATURE_LC.data.remote.${FEATURE_CC}RemoteDataSource
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 
 class ${FEATURE_CC}RepositoryImpl(
     private val remoteDataSource: ${FEATURE_CC}RemoteDataSource,
-) : ${FEATURE_CC}Repository {
-
-    override fun getItems(): Flow<DataResult<List<${FEATURE_CC}Item>>> = flow {
-        emit(DataResult.Loading)
-        emit(remoteDataSource.fetchItems())
-    }
+) : BaseRepository(),
+    ${FEATURE_CC}Repository {
+    // requestApi emits Loading, then maps the NetworkResult to DataResult.
+    override fun getItems(): Flow<DataResult<List<${FEATURE_CC}Item>>> = requestApi { remoteDataSource.fetchItems() }
 }
 KOTLIN
 
@@ -237,6 +236,8 @@ package com.kmp.base.feature.$FEATURE_LC.presentation
 
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.mvi.BaseMviViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import com.kmp.base.core.common.util.onError
 import com.kmp.base.core.common.util.onSuccess
 import com.kmp.base.core.error.model.ApiError
@@ -256,8 +257,10 @@ sealed class ${FEATURE_CC}SideEffect {
 
 class ${FEATURE_CC}ViewModel(
     private val repository: ${FEATURE_CC}Repository,
+    backgroundDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : BaseMviViewModel<${FEATURE_CC}State, ${FEATURE_CC}SideEffect>(
-    initialState = ${FEATURE_CC}State()
+    initialState = ${FEATURE_CC}State(),
+    backgroundDispatcher = backgroundDispatcher,
 ) {
     init {
         loadItems()
@@ -332,37 +335,64 @@ KOTLIN
 cat > "$BASE/impl/src/commonTest/kotlin/$PKG_IMPL/presentation/${FEATURE_CC}ViewModelTest.kt" << KOTLIN
 package com.kmp.base.feature.$FEATURE_LC.presentation
 
-import app.cash.turbine.test
-import com.kmp.base.core.common.util.DataResult
+import com.kmp.base.core.common.model.DataResult
+import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.feature.$FEATURE_LC.${FEATURE_CC}Item
 import com.kmp.base.feature.$FEATURE_LC.${FEATURE_CC}Repository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class ${FEATURE_CC}ViewModelTest {
+    private val testDispatcher = StandardTestDispatcher()
 
-    private fun fakeRepository(
-        items: List<${FEATURE_CC}Item> = emptyList()
-    ) = object : ${FEATURE_CC}Repository {
-        override fun getItems() = flowOf(DataResult.Success(items))
+    @BeforeTest
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
     }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun repositoryReturning(result: DataResult<List<${FEATURE_CC}Item>>) =
+        object : ${FEATURE_CC}Repository {
+            override fun getItems() = flowOf(result)
+        }
 
     @Test
-    fun \`initial state is loading then shows items on success\`() = runTest {
-        val item = ${FEATURE_CC}Item(id = "1", name = "Test")
-        val vm = ${FEATURE_CC}ViewModel(fakeRepository(listOf(item)))
+    fun \`loads items on start\`() =
+        runTest(testDispatcher) {
+            val item = ${FEATURE_CC}Item(id = "1", name = "Test")
+            val viewModel = ${FEATURE_CC}ViewModel(repositoryReturning(DataResult.Success(listOf(item))), testDispatcher)
 
-        vm.state.test {
-            // Drain until stable (loading → loaded)
-            val stable = awaitItem()
-            assertFalse(stable.isLoading)
-            assertEquals(listOf(item), stable.items)
-            cancelAndIgnoreRemainingEvents()
+            advanceUntilIdle()
+
+            assertEquals(listOf(item), viewModel.state.value.items)
+            assertFalse(viewModel.state.value.isLoading)
         }
-    }
+
+    @Test
+    fun \`exposes the error when loading fails\`() =
+        runTest(testDispatcher) {
+            val error = ApiError(messageKey = "error.network_failed")
+            val viewModel = ${FEATURE_CC}ViewModel(repositoryReturning(DataResult.Error(error)), testDispatcher)
+
+            advanceUntilIdle()
+
+            assertEquals(error, viewModel.state.value.error)
+            assertFalse(viewModel.state.value.isLoading)
+        }
 }
 KOTLIN
 
@@ -385,14 +415,24 @@ if [ -f "$FEATURE_MODULES" ]; then
     if grep -q "${FEATURE_LC}Module" "$FEATURE_MODULES" 2>/dev/null; then
         echo "⚠️   Already in FeatureModules.kt — skipping"
     else
-        # Add import after the last import line
-        sed -i '' "/^import /!b; /^import /{h;d}; G; s/\n/\nimport com.kmp.base.feature.$FEATURE_LC.di.${FEATURE_LC}Module/" "$FEATURE_MODULES" 2>/dev/null || \
-        echo "import com.kmp.base.feature.$FEATURE_LC.di.${FEATURE_LC}Module" >> "$FEATURE_MODULES"
-
-        # Add module to list before closing parenthesis
-        sed -i '' "/)$/i\\
-    ${FEATURE_LC}Module,
-" "$FEATURE_MODULES"
+        # Import after the last import line; module appended to featureImplementationModules,
+        # adding the missing comma to the previous last entry. (The previous sed version appended
+        # the import at the end of the file and the entry without a comma: it never compiled.)
+        awk -v imp="import com.kmp.base.feature.$FEATURE_LC.di.${FEATURE_LC}Module" \
+            -v entry="    ${FEATURE_LC}Module," '
+            { line[NR] = $0 }
+            /^import / { lastImport = NR }
+            /^val featureImplementationModules/ { inList = 1 }
+            inList && /^\)$/ && !closeAt { closeAt = NR }
+            END {
+                prev = closeAt - 1
+                if (line[prev] !~ /,[[:space:]]*$/) line[prev] = line[prev] ","
+                for (i = 1; i <= NR; i++) {
+                    if (i == closeAt) print entry
+                    print line[i]
+                    if (i == lastImport) print imp
+                }
+            }' "$FEATURE_MODULES" > "$FEATURE_MODULES.tmp" && mv "$FEATURE_MODULES.tmp" "$FEATURE_MODULES"
         echo "✅  Registered in FeatureModules.kt"
     fi
 fi
@@ -410,6 +450,9 @@ if [ -f "$DI_GRADLE" ]; then
         echo "✅  Registered in feature/di-aggregator/build.gradle.kts"
     fi
 fi
+
+# ── Format the generated code (it must pass the same spotless gate as the rest) ─
+./gradlew spotlessApply -q >/dev/null 2>&1 || echo "⚠️   spotlessApply failed — run it manually."
 
 # ── Done ───────────────────────────────────────────────────────────────────────
 echo ""

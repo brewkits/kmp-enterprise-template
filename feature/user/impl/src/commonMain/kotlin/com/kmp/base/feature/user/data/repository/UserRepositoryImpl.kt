@@ -1,6 +1,7 @@
 package com.kmp.base.feature.user.data.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.repository.BaseRepository
@@ -26,7 +27,13 @@ import kotlinx.coroutines.flow.map
  */
 class UserRepositoryImpl(
     private val remoteDataSource: UserRemoteDataSource,
-    private val userDao: UserDao,
+    /**
+     * Suspends until the database is open. Taking a [UserDao] directly forced Koin to resolve
+     * AppDatabase with runBlocking whenever this repository was constructed, which happens on
+     * the main thread (view models, logout), freezing the UI for the whole database start-up,
+     * including the one-time encryption migration on iOS.
+     */
+    private val userDao: suspend () -> UserDao,
     private val localStorage: LocalStorage,
     private val crypto: AesCrypto,
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO
@@ -39,14 +46,14 @@ class UserRepositoryImpl(
         GlobalCleanupRegistry.register("user") {
             localStorage.clearUserAuthData()
             localStorage.removeUserInfo()
-            userDao.clearAll()
+            userDao().clearAll()
         }
     }
 
     override suspend fun getProfile(id: String): Flow<DataResult<User>> =
         flow {
             // 1. Try to get from Local Database first
-            val localUser = userDao.getUserById(id)
+            val localUser = userDao().getUserById(id)
             if (localUser != null) {
                 emit(DataResult.Success(decryptUser(localUser)))
             }
@@ -88,8 +95,7 @@ class UserRepositoryImpl(
         }.flowOn(ioDispatcher)
 
     override fun getUserFlow(): Flow<User?> =
-        userDao
-            .getAllUsersFlow()
+        flow { emitAll(userDao().getAllUsersFlow()) }
             .map { list ->
                 list.firstOrNull()?.let { decryptUser(it) }
             }.flowOn(ioDispatcher)
@@ -113,7 +119,7 @@ class UserRepositoryImpl(
         )
         // FIX: clearAll() + insertUser() was not atomic — if insert failed after clear,
         // the app had no user record. replaceUser() wraps both ops in @Transaction.
-        userDao.replaceUser(encryptedEntity)
+        userDao().replaceUser(encryptedEntity)
     }
 
     override suspend fun clearUserData() {

@@ -36,7 +36,8 @@ val userModule = module {
     single<UserRepository> {
         UserRepositoryImpl(
             remoteDataSource = get(),
-            userDao = get(),
+            // Resolved on first use, off the main thread: never block construction on the database.
+            userDao = { get<com.kmp.base.core.database.DatabaseManager>().getDatabase().userDao() },
             localStorage = get(),
             crypto = get()
         )

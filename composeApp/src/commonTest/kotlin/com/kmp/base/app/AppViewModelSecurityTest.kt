@@ -98,6 +98,11 @@ class AppViewModelSecurityTest {
 
     private class FakeEncryptionKeyProvider : EncryptionKeyProvider {
         override suspend fun getDatabaseKey() = ByteArray(32)
+
+        // Distinct from the database key, mirroring the HKDF domain separation in
+        // SecureEncryptionKeyProvider — a fake returning the same bytes for both would hide
+        // exactly the bug that separation exists to prevent.
+        override suspend fun getFieldEncryptionKey() = ByteArray(32) { 1 }
     }
 
     private class FakeFeatureToggleService : FeatureToggleService {
@@ -222,5 +227,30 @@ class AppViewModelSecurityTest {
             )
             advanceUntilIdle()
             assertTrue(true)
+        }
+
+    @Test
+    fun `a link posted before the view model exists still reaches it`() =
+        runTest(testDispatcher) {
+            // iOS cold start: onOpenURL fires before the Compose tree (and its AppViewModel) exists.
+            val inbox = DeepLinkInbox()
+            inbox.post("kmpbase://market")
+
+            val viewModel = AppViewModel(
+                fakeDatabaseManager(),
+                FakeBiometricAuthManager(),
+                FakeSettingRepository(),
+                FakeSecurityChecker(emptyList()),
+                FakeDeviceAttestor(AttestationResult.Unavailable),
+                FakeFeatureToggleService(),
+                AppLockManager(),
+                fakePerformanceMonitor(),
+                FakeBuildConfiguration(),
+                deepLinkInbox = inbox
+            )
+            advanceUntilIdle()
+
+            assertEquals(com.kmp.base.core.navigation.DeepLinkRoute.Market, viewModel.pendingDeepLink.value)
+            kotlin.test.assertNull(inbox.pending.value, "the inbox must be emptied once delivered")
         }
 }

@@ -5,6 +5,52 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val sqlcipherSrcDir = file("src/nativeInterop/sqlcipher")
+val sqlcipherDefFile = file("src/nativeInterop/cinterop/sqlcipher.def")
+val isMacHost = System.getProperty("os.name").startsWith("Mac")
+
+/**
+ * Compiles the vendored SQLCipher amalgamation into `libkmpsqlcipher.a` for one Apple target.
+ *
+ * - `SQLCIPHER_CRYPTO_CC`: Apple CommonCrypto provider, so no OpenSSL is shipped.
+ * - `-include kmp_sqlcipher_rename.h`: every exported symbol becomes `kmpsc_*`, so this copy
+ *   can never collide with the system libsqlite3 that other SDKs link.
+ * - Skipped off macOS; iOS compilations are disabled there anyway.
+ */
+fun registerSqlcipherBuild(
+    targetName: String,
+    sdk: String,
+    triple: String,
+    outDir: File
+) = tasks.register<Exec>("buildSqlcipher$targetName") {
+    val flags = listOf(
+        "-DSQLITE_HAS_CODEC",
+        "-DSQLCIPHER_CRYPTO_CC",
+        "-DSQLITE_TEMP_STORE=2",
+        "-DSQLITE_THREADSAFE=1",
+        "-DSQLITE_EXTRA_INIT=sqlcipher_extra_init",
+        "-DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown",
+        "-DSQLITE_ENABLE_FTS4",
+        "-DSQLITE_ENABLE_FTS5",
+        "-DSQLITE_ENABLE_RTREE",
+        "-DSQLITE_DEFAULT_MEMSTATUS=0",
+        "-DNDEBUG"
+    ).joinToString(" ")
+    val src = sqlcipherSrcDir.absolutePath
+    val out = outDir.absolutePath
+    inputs.dir(sqlcipherSrcDir)
+    outputs.dir(outDir)
+    enabled = isMacHost
+    commandLine(
+        "sh",
+        "-c",
+        "mkdir -p '$out' && " +
+            "xcrun --sdk $sdk clang -c -O2 -w -target $triple $flags " +
+            "-I '$src' -include '$src/kmp_sqlcipher_rename.h' '$src/sqlite3.c' -o '$out/sqlite3.o' && " +
+            "xcrun --sdk $sdk libtool -static -o '$out/libkmpsqlcipher.a' '$out/sqlite3.o'"
+    )
+}
+
 kotlin {
     androidTarget {
         compilations.all {
@@ -16,8 +62,22 @@ kotlin {
         }
     }
 
-    iosArm64()
-    iosSimulatorArm64()
+    // iOS bundles SQLCipher (see src/nativeInterop/sqlcipher and scripts/update_sqlcipher.sh):
+    // compiled here into a static library per target and exposed through cinterop.
+    listOf(
+        Triple(iosArm64(), "iphoneos", "arm64-apple-ios15.0"),
+        Triple(iosSimulatorArm64(), "iphonesimulator", "arm64-apple-ios15.0-simulator")
+    ).forEach { (target, sdk, triple) ->
+        val targetName = target.name.replaceFirstChar { it.uppercase() }
+        val outDir = layout.buildDirectory.dir("sqlcipher/${target.name}").get().asFile
+        val buildTask = registerSqlcipherBuild(targetName, sdk, triple, outDir)
+        target.compilations.getByName("main").cinterops.create("sqlcipher") {
+            defFile(sqlcipherDefFile)
+            includeDirs(sqlcipherSrcDir)
+            extraOpts("-libraryPath", outDir.absolutePath)
+        }
+        tasks.matching { it.name == "cinteropSqlcipher$targetName" }.configureEach { dependsOn(buildTask) }
+    }
 
     sourceSets {
         commonMain.dependencies {
@@ -44,7 +104,17 @@ kotlin {
             }
         }
         iosMain.dependencies {
-            // BundledSQLiteDriver is used on iOS; file-level encryption via NSFileProtectionComplete
+            // SQLiteDriver interfaces; the driver itself is SqlCipherDriver over the bundled SQLCipher.
+            implementation(libs.androidx.sqlite)
+            // SynchronizedObject — guards the memoised database key in IosDatabaseSecurityKeyProvider.
+            // Kotlin/Native has no built-in `synchronized`, unlike the JVM side.
+            implementation(libs.kotlinx.atomicfu)
+        }
+        iosTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            // Only to recreate a database exactly as pre-encryption builds wrote it, and to prove the
+            // renamed SQLCipher symbols coexist with a plain SQLite in the same binary.
             implementation(libs.androidx.sqlite.bundled)
         }
     }
@@ -69,6 +139,9 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
+        // This module does not use the kmp.multiplatform.library convention plugin, which is
+        // what wires consumer-rules.pro elsewhere — so it has to be declared explicitly here.
+        consumerProguardFiles("consumer-rules.pro")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

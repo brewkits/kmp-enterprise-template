@@ -81,6 +81,9 @@ object AppLogger {
      */
     fun treeCount(): Int = _forest.value.size
 
+    /** True if a planted tree matches [predicate]; lets start-up code avoid planting duplicates. */
+    fun isPlanted(predicate: (LogTree) -> Boolean): Boolean = _forest.value.any(predicate)
+
     private fun log(
         level: AppLogLevel,
         tag: String,

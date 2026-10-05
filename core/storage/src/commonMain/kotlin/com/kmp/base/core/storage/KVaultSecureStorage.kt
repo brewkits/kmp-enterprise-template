@@ -33,19 +33,31 @@ internal class KVaultSecureStorage(
         operation: String,
         key: String
     ) {
-        val message = e.message ?: ""
         com.kmp.base.core.logger.AppLogger
             .e("SECURE_STORAGE", "Failed to $operation key: $key", e)
 
         // 🚨 EDGE CASE: Hardware Key Invalidation
-        // If the user changed biometrics or OS was upgraded, the encryption key might be invalidated.
-        // We catch this to prevent crashes and potentially clear the corrupted storage.
-        if (message.contains("KeyPermanentlyInvalidated", ignoreCase = true) ||
-            message.contains("UnrecoverableKeyException", ignoreCase = true)
-        ) {
-            com.kmp.base.core.logger.AppLogger
-                .w("SECURE_STORAGE", "Hardware key permanently invalidated. Clearing storage for recovery.")
-            kVault.clear()
+        //
+        // When the user enrols a new biometric or the secure hardware is reset, values already
+        // written become permanently undecryptable. Only that situation justifies discarding
+        // anything, and only the affected entry.
+        //
+        // This used to match `e.message.contains("KeyPermanentlyInvalidated")` and then call
+        // kVault.clear() — wiping EVERY secret, including both auth tokens, on any exception
+        // whose message merely happened to contain that text. A transient I/O fault wrapped by
+        // a logging layer was enough to log the user out and destroy their stored state.
+        // [isKeyInvalidationError] now matches on exception type through the cause chain.
+        if (isKeyInvalidationError(e)) {
+            com.kmp.base.core.logger.AppLogger.w(
+                "SECURE_STORAGE",
+                "Hardware key permanently invalidated for '$key'. Removing just this entry; " +
+                    "the caller must re-authenticate to repopulate it."
+            )
+            runCatching { kVault.deleteObject(key) }
+                .onFailure {
+                    com.kmp.base.core.logger.AppLogger
+                        .e("SECURE_STORAGE", "Could not remove invalidated key '$key'", it)
+                }
         }
     }
 

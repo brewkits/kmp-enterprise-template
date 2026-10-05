@@ -17,6 +17,11 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.core.ktx)
+            // PushTokenProvider was a stub returning null because this dependency was missing —
+            // the real FCM calls sat commented out in the source. Version aligned with the BOM
+            // already used by :composeApp.
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
         androidUnitTest.dependencies {
             implementation(libs.robolectric)

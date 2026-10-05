@@ -40,8 +40,9 @@ val androidModule = module {
     single<BuildConfiguration> {
         DefaultBuildConfiguration(
             isDebug = com.kmp.base.BuildConfig.DEBUG,
-            versionName = "1.0.0",
-            buildNumber = "1"
+            versionName = com.kmp.base.BuildConfig.VERSION_NAME,
+            buildNumber = com.kmp.base.BuildConfig.VERSION_CODE
+                .toString()
         )
     }
 

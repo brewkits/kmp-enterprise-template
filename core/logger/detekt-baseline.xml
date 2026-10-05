@@ -1,0 +1,13 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ReturnCount:LogTree.kt$PiiRedactingTree$override fun log( level: AppLogLevel, tag: String, message: String, throwable: Throwable? ): Boolean</ID>
+    <ID>SwallowedException:LogTree.kt$CrashlyticsTree$e: Exception</ID>
+    <ID>SwallowedException:LogTree.kt$DebugTree$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AppLogger.kt$AppLogger$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LogTree.kt$CrashlyticsTree$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LogTree.kt$DebugTree$e: Exception</ID>
+    <ID>TooManyFunctions:FlowLogger.kt$FlowLogger</ID>
+  </CurrentIssues>
+</SmellBaseline>

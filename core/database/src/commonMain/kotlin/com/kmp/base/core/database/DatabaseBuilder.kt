@@ -91,7 +91,7 @@ object AppMigrations {
  *
  * Driver and encryption are configured inside each factory:
  * - Android: SQLCipher SupportFactory (AES-256-CBC, hardware-backed key in Keystore)
- * - iOS:     BundledSQLiteDriver + NSFileProtectionComplete (SEP hardware encryption)
+ * - iOS:     bundled SQLCipher (SqlCipherDriver, CommonCrypto) + NSFileProtection as defence in depth
  *
  * Migration policy:
  * - [fallbackToDestructiveMigration] is **controlled by isProd**:
@@ -125,6 +125,15 @@ fun getAppDatabase(
             // Hardware key was rotated (biometric change, OS upgrade), the file is corrupt,
             // or the native library failed to load correctly.
             // Wipe the database and restart with a clean slate. Local data is lost.
+            //
+            // This is destructive and irreversible, so it must never happen silently — an
+            // unexplained empty database is close to impossible to diagnose after the fact.
+            com.kmp.base.core.logger.AppLogger.e(
+                "DatabaseBuilder",
+                "Database classified as unrecoverable — DELETING ALL LOCAL DATA and recreating. " +
+                    "Cause: ${e::class.simpleName}: ${e.message}",
+                e
+            )
             factory.deleteDatabase()
             buildDb()
         } else {
@@ -141,21 +150,35 @@ fun getAppDatabase(
  * avoid adding platform-specific SQLCipher/SQLite imports to commonMain.
  */
 internal fun isDatabaseCorruptionError(e: Throwable): Boolean {
-    fun String.matchesCorruption() =
-        contains("corrupt", ignoreCase = true) ||
-            contains("unable to open", ignoreCase = true) ||
-            contains("SQLiteDatabaseCorrupt", ignoreCase = true) ||
-            contains("decrypt", ignoreCase = true) ||
-            contains("SQLITE_NOTADB", ignoreCase = true) ||
-            contains("UnsatisfiedLinkError", ignoreCase = true) ||
-            contains("out of memory", ignoreCase = true) ||
-            contains("SQLiteOutOfMemoryException", ignoreCase = true)
-
     val message = e.message ?: ""
     val causeStr = e.cause?.toString() ?: ""
     val className = e::class.simpleName ?: ""
 
-    return message.matchesCorruption() ||
-        causeStr.matchesCorruption() ||
-        className.matchesCorruption()
+    val chain = generateSequence(e) { it.cause }
+    return when {
+        // A failed plaintext-to-encrypted conversion leaves the original intact on purpose;
+        // treating it as corruption would delete exactly the data the conversion preserves.
+        chain.any { it is DatabaseEncryptionMigrationException } -> false
+
+        // Typed rather than string-matched: the iOS driver's messages ("Error code: 26, message:
+        // file is not a database") match none of the corruption substrings, which left a key mismatch
+        // (e.g. a backup restored onto a new device) permanently unrecoverable.
+        chain.any { it is DatabaseKeyMismatchException } -> true
+
+        else -> message.matchesCorruption() || causeStr.matchesCorruption() || className.matchesCorruption()
+    }
 }
+
+// ⚠️ Every string added here grants permission to DELETE ALL LOCAL DATA, so the list must
+// stay narrow and describe genuine, unrecoverable corruption only.
+//
+// "out of memory" / "SQLiteOutOfMemoryException" were previously included and have been
+// removed: memory pressure is transient and says nothing about the integrity of the file
+// on disk. A single OOM while opening the database would have wiped it permanently.
+private fun String.matchesCorruption() =
+    contains("corrupt", ignoreCase = true) ||
+        contains("unable to open", ignoreCase = true) ||
+        contains("SQLiteDatabaseCorrupt", ignoreCase = true) ||
+        contains("decrypt", ignoreCase = true) ||
+        contains("SQLITE_NOTADB", ignoreCase = true) ||
+        contains("UnsatisfiedLinkError", ignoreCase = true)

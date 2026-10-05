@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:OtpViewModel.kt$OtpViewModel$1_000L</ID>
+    <ID>MagicNumber:OtpViewModel.kt$OtpViewModel$6</ID>
+    <ID>MaxLineLength:OtpRemoteDataSource.kt$OtpRemoteDataSource$suspend fun generateTotpSecret(userId: String): NetworkResult&lt;TotpEnrollment&gt;</ID>
+    <ID>MaxLineLength:OtpRemoteDataSource.kt$OtpRemoteDataSource$suspend fun resendOtp(sessionToken: String): NetworkResult&lt;Unit&gt;</ID>
+    <ID>MaxLineLength:OtpRemoteDataSource.kt$OtpRemoteDataSource$suspend fun sendSmsOtp(phoneNumber: String): NetworkResult&lt;Unit&gt;</ID>
+    <ID>MaxLineLength:OtpRepositoryImpl.kt$OtpRepositoryImpl$override fun generateTotpSecret(userId: String): Flow&lt;DataResult&lt;TotpEnrollment&gt;&gt;</ID>
+    <ID>MaxLineLength:OtpRepositoryImpl.kt$OtpRepositoryImpl$override fun resendOtp(sessionToken: String): Flow&lt;DataResult&lt;Unit&gt;&gt;</ID>
+    <ID>MaxLineLength:OtpRepositoryImpl.kt$OtpRepositoryImpl$override fun sendSmsOtp(phoneNumber: String): Flow&lt;DataResult&lt;Unit&gt;&gt;</ID>
+    <ID>MaxLineLength:OtpViewModelTest.kt$OtpViewModelTest.FakeOtpRepository$override fun generateTotpSecret(userId: String)</ID>
+    <ID>UnusedParameter:OtpPage.kt$onVerified: () -&gt; Unit</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -66,7 +66,9 @@ rm -rf "$RESULT_BUNDLE"
 xcodebuild test \
     -project "$IOS_PROJECT" \
     -scheme "$SCHEME" \
-    -destination "platform=iOS Simulator,name=iPhone 15,OS=latest" \
+    -destination "id=$(xcrun simctl list devices available --json \
+        | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; \
+print(next(dev['udid'] for rt,devs in d.items() if 'iOS' in rt for dev in devs if dev['name'].startswith('iPhone')))")" \
     -enableCodeCoverage YES \
     -resultBundlePath "$RESULT_BUNDLE" \
     CODE_SIGNING_ALLOWED=NO \
@@ -83,16 +85,21 @@ if [[ $EXIT_CODE -ne 0 ]]; then
 fi
 
 # ── Extract coverage data ──────────────────────────────────────────────────────
+# These two paths used to `exit 0`, which meant that when no tests ran — the normal state of
+# this repo for a long time, because the project had no iosAppTests target at all — the script
+# reported success. A coverage gate that cannot fail is worse than no gate, because it is
+# quoted as evidence. Both now fail.
 if [[ ! -d "$RESULT_BUNDLE" ]]; then
-    echo "⚠️  No xcresult bundle found at $RESULT_BUNDLE"
-    echo "   Tests may not have run (no test target configured)."
-    exit 0
+    echo "❌ No xcresult bundle found at $RESULT_BUNDLE"
+    echo "   Tests did not run. Check that the iosAppTests target is in the scheme's Testables."
+    exit 1
 fi
 
 echo "📊 Extracting coverage data from xcresult..."
 xcrun xccov view --report --json "$RESULT_BUNDLE" > "$COVERAGE_JSON" 2>/dev/null || {
-    echo "⚠️  Failed to extract coverage JSON. The xcresult may not contain coverage data."
-    exit 0
+    echo "❌ Failed to extract coverage JSON. The xcresult contains no coverage data."
+    echo "   Ensure the scheme has codeCoverageEnabled = YES."
+    exit 1
 }
 
 # ── Parse and report ──────────────────────────────────────────────────────────

@@ -69,3 +69,4 @@ include(":mini_apps:booking:api")
 include(":mini_apps:booking:impl")
 
 include(":tools:detekt-rules")
+include(":benchmark")

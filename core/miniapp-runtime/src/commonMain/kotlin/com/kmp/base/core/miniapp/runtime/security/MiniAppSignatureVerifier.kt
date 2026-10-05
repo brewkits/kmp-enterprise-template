@@ -27,7 +27,13 @@ public interface MiniAppSignatureVerifier {
 @OptIn(ExperimentalEncodingApi::class)
 public class MiniAppSignatureVerifierImpl(
     private val flavor: AppFlavor,
-    private val publicKeyDerBase64: String = DEFAULT_PUBLIC_KEY
+    private val publicKeyDerBase64: String = DEFAULT_PUBLIC_KEY,
+    /**
+     * Whether the test-signature bypass strings are honoured. Must be true only for debuggable
+     * builds: keying this off [flavor] alone is not enough, because a *release* build can still be
+     * assembled with `APP_ENV=demo`, which would leave the bypass live in a shipped binary.
+     */
+    private val allowDemoBypass: Boolean = false
 ) : MiniAppSignatureVerifier {
     public companion object {
         // 2048-bit RSA Public Key in DER format (Base64 encoded)
@@ -49,11 +55,12 @@ public class MiniAppSignatureVerifierImpl(
 
         // ── DEMO BYPASS / BACKWARD COMPATIBILITY ──────────────────────────────────
         // Allows testing without generating new signatures for local development.
-        // Never honored in PRODUCTION/STAGING — those bypass strings are extractable
-        // from the shipped binary and must not skip real verification there.
-        if (flavor != AppFlavor.PRODUCTION && flavor != AppFlavor.STAGING &&
-            (signature == "valid_sig_$appId" || signature == "mock_production_signed")
-        ) {
+        // Only honored when [allowDemoBypass] (debug builds) and never in PRODUCTION/STAGING —
+        // those bypass strings are extractable from the shipped binary and must not skip real
+        // verification there.
+        val bypassAllowed = allowDemoBypass && flavor != AppFlavor.PRODUCTION && flavor != AppFlavor.STAGING
+        val isBypassSignature = signature == "valid_sig_$appId" || signature == "mock_production_signed"
+        if (bypassAllowed && isBypassSignature) {
             AppLogger.i("MiniAppSecurity", "Mini-App $appId signature bypass verified (Demo Mode).")
             return true
         }

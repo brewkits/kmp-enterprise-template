@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.kmp.base.core.database.dao.OutboxDao
 import com.kmp.base.core.database.entity.OutboxEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -87,5 +88,21 @@ class DatabaseOutboxTest {
             val due = dataSource.getPendingTasks()
             assertEquals(1, due.size)
             assertEquals(1, due[0].retryCount, "retryCount must be incremented by scheduleRetry")
+        }
+
+    @Test
+    fun `outbox - a task that exhausted its retries is parked and not deleted`() =
+        runTest {
+            dao.insertTask(
+                com.kmp.base.core.database.entity.OutboxEntity(
+                    type = "update_profile",
+                    payload = "{}",
+                    retryCount = com.kmp.base.core.common.sync.SyncWorker.MAX_RETRIES,
+                    lastError = "sync_failed"
+                )
+            )
+
+            kotlin.test.assertTrue(dataSource.getPendingTasks().isEmpty(), "parked task must not be re-sent")
+            kotlin.test.assertEquals(1, dao.getPendingTasksCount().first(), "but it must still be in the outbox")
         }
 }

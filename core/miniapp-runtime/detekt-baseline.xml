@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:MiniAppManagerTest.kt$MiniAppManagerTest.FakeMiniApp${}</ID>
+    <ID>MaxLineLength:MiniAppBridgeImpl.kt$MiniAppBridgeImpl$"⛔ SANDBOX BLOCK: Mini-App '${manifest.name}' attempted to request undeclared permission: $permission. Must be declared in MiniAppManifest."</ID>
+    <ID>MaxLineLength:MiniAppManager.kt$MiniAppManager$val errorMsg = "FATAL: Mini-App ${app.manifest.name} (id: $id) has an invalid or unsigned signature! Aborting launch."</ID>
+    <ID>MaxLineLength:MiniAppSignatureVerifier.kt$MiniAppSignatureVerifierImpl$val payload = "${manifest.id}:${manifest.name}:${manifest.version}:${manifest.entryDeepLink}".encodeToByteArray()</ID>
+    <ID>MaxLineLength:MiniAppSignatureVerifierTest.kt$MiniAppSignatureVerifierTest$val payload = "${manifest.id}:${manifest.name}:${manifest.version}:${manifest.entryDeepLink}".encodeToByteArray()</ID>
+    <ID>MaxLineLength:MiniAppSignatureVerifierTest.kt$MiniAppSignatureVerifierTest$val verifier = MiniAppSignatureVerifierImpl(flavor = AppFlavor.PRODUCTION, publicKeyDerBase64 = publicKeyBase64)</ID>
+    <ID>ReturnCount:MiniAppBridgeImpl.kt$MiniAppBridgeImpl$override suspend fun requestPermission(permission: String): Boolean</ID>
+    <ID>ReturnCount:MiniAppSignatureVerifier.kt$MiniAppSignatureVerifierImpl$override suspend fun verify(manifest: MiniAppManifest): Boolean</ID>
+    <ID>SwallowedException:HostPermissionProxy.kt$HostPermissionProxy$e: IllegalArgumentException</ID>
+    <ID>TooGenericExceptionCaught:MiniAppManager.kt$MiniAppManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MiniAppSignatureVerifier.kt$MiniAppSignatureVerifierImpl$e: Exception</ID>
+    <ID>UnusedPrivateMember:MiniAppManagerTest.kt$MiniAppManagerTest$private fun manifest(id: String)</ID>
+  </CurrentIssues>
+</SmellBaseline>

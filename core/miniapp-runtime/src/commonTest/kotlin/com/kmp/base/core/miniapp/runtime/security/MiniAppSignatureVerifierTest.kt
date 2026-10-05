@@ -17,7 +17,7 @@ public class MiniAppSignatureVerifierTest {
     @Test
     public fun testDemoBypassSignature(): Unit =
         runTest {
-            val verifier = MiniAppSignatureVerifierImpl(flavor = AppFlavor.DEMO)
+            val verifier = MiniAppSignatureVerifierImpl(flavor = AppFlavor.DEMO, allowDemoBypass = true)
 
             val manifestBypass1 = MiniAppManifest(
                 id = "test-app",
@@ -36,6 +36,22 @@ public class MiniAppSignatureVerifierTest {
                 signature = "mock_production_signed"
             )
             assertTrue(verifier.verify(manifestBypass2))
+        }
+
+    @Test
+    public fun testBypassRejectedWhenNotDebugEvenInDemoFlavor(): Unit =
+        runTest {
+            // A release binary assembled with APP_ENV=demo must not honour the test signatures.
+            val verifier = MiniAppSignatureVerifierImpl(flavor = AppFlavor.DEMO, allowDemoBypass = false)
+
+            val manifest = MiniAppManifest(
+                id = "test-app",
+                name = "Test",
+                version = "1.0",
+                entryDeepLink = "kmpbase://miniapp/test",
+                signature = "valid_sig_test-app"
+            )
+            assertFalse(verifier.verify(manifest))
         }
 
     @Test

@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:SettingViewModelTest.kt$SettingViewModelTest.FakeSessionManager${ }</ID>
+    <ID>EmptyFunctionBlock:SettingViewModelTest.kt$SettingViewModelTest.FakeSessionManager${}</ID>
+    <ID>InstanceOfCheckForException:SettingViewModel.kt$SettingViewModel$e is kotlinx.coroutines.CancellationException</ID>
+    <ID>MagicNumber:SettingViewModel.kt$SettingViewModel$10</ID>
+    <ID>SwallowedException:SettingViewModel.kt$SettingViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingViewModel.kt$SettingViewModel$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -17,8 +17,13 @@
 # Kotlin coroutines — keep debug info for crash-stack clarity.
 -keepnames class kotlinx.coroutines.** { *; }
 -keepclassmembers class kotlinx.coroutines.** { *; }
-# Remove coroutine debug agent from release (saves ~50KB and prevents info leak).
--assumenosideeffects class kotlinx.coroutines.debug.** { *; }
+# DO NOT add "-assumenosideeffects class <pattern> { *; }" here. A rule removing the coroutine
+# debug agent ("-assumenosideeffects class kotlinx.coroutines.debug.** { *; }") made every
+# minified build crash at launch: FirebaseInitProvider threw "DependencyCycleException:
+# Dependency cycle detected: []". The member wildcard also matches methods inherited from
+# java.lang.Object (equals/hashCode/...), which is what Firebase's component graph relies on.
+# Proven by bisection on an emulator: removing only that line fixes the launch. The debug
+# agent is not part of the release classpath anyway, so the rule bought nothing.
 
 
 # ── Kotlinx Serialization ─────────────────────────────────────────────────────

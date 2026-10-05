@@ -2,11 +2,13 @@ package com.kmp.base.core.common.worker
 
 import dev.brewkits.kmpworkmanager.background.domain.BackgroundTaskScheduler
 import dev.brewkits.kmpworkmanager.background.domain.enqueueOneTime
+import dev.brewkits.kmpworkmanager.background.domain.enqueuePeriodic
+import dev.brewkits.kmpworkmanager.background.domain.Constraints
+import dev.brewkits.kmpworkmanager.background.domain.ExistingPolicy
 import dev.brewkits.kmpworkmanager.background.domain.Worker
 import dev.brewkits.kmpworkmanager.background.domain.WorkerEnvironment
 import dev.brewkits.kmpworkmanager.background.domain.WorkerResult
 import com.kmp.base.core.logger.AppLogger
-import com.kmp.base.core.common.sync.OutboxRetryScheduler
 
 /**
  * Background Worker implementation for reliable data synchronization.
@@ -20,42 +22,23 @@ public class AppSyncWorker : Worker {
     public override suspend fun doWork(
         input: String?,
         env: WorkerEnvironment
-    ): WorkerResult {
-        return try {
+    ): WorkerResult =
+        try {
             AppLogger.d(TAG, "🚀 Starting background data sync...")
 
             // 1. Resolve dependencies from the registry
             val syncWorker = WorkerDependencies.syncWorker
             val outboxDataSource = WorkerDependencies.outboxDataSource
 
-            // 2. Fetch all pending tasks
-            val entities = outboxDataSource.getPendingTasks()
-            if (entities.isEmpty()) {
-                AppLogger.d(TAG, "No pending tasks. Finishing.")
-                return WorkerResult.Success("Sync complete: 0 tasks")
-            }
+            // 2. Send, delete what succeeded and schedule backed-off retries for what failed.
+            //    The retry logic lives in SyncWorker.performFullSync so iOS gets it too.
+            val result = syncWorker.performFullSync(outboxDataSource)
 
-            // 3. Process tasks via SyncWorker (returns granular success/fail IDs)
-            val result = syncWorker.doWork(entities)
-
-            // 4. Hardened Cleanup: Delete IDs that succeeded IMMEDIATELY.
-            if (result.succeededIds.isNotEmpty()) {
-                AppLogger.d(TAG, "Cleaning up ${result.succeededIds.size} successful tasks.")
-                outboxDataSource.deleteByIds(result.succeededIds)
-            }
-
-            // 5. Schedule exponential-backoff retries for failed tasks
-            return if (result.isFullSuccess) {
-                AppLogger.d(TAG, "✅ Background sync fully successful.")
+            if (result.isFullSuccess) {
+                AppLogger.d(TAG, "✅ Background sync complete: ${result.succeededIds.size} task(s).")
                 WorkerResult.Success("Sync complete: ${result.succeededIds.size} tasks")
             } else {
-                AppLogger.w(TAG, "⚠️ Background sync partially failed (${result.failedIds.size} tasks). Scheduling retries.")
-                val failedTasksById = entities.associateBy { it.id }
-                result.failedIds.forEach { failedId ->
-                    val task = failedTasksById[failedId] ?: return@forEach
-                    val nextRetryAt = OutboxRetryScheduler.nextRetryAt(task.retryCount)
-                    outboxDataSource.scheduleRetry(failedId, nextRetryAt, "sync_failed")
-                }
+                AppLogger.w(TAG, "⚠️ ${result.failedIds.size} task(s) failed; retries scheduled with backoff.")
                 WorkerResult.Failure("Partial success, retrying ${result.failedIds.size} failed tasks.")
             }
         } catch (e: Exception) {
@@ -63,7 +46,6 @@ public class AppSyncWorker : Worker {
             AppLogger.e(TAG, "❌ Background sync failed with fatal error", e)
             WorkerResult.Failure("Sync failed: ${e.message}")
         }
-    }
 
     public companion object {
         private const val TAG = "AppSyncWorker"
@@ -77,20 +59,36 @@ public class AppSyncWorker : Worker {
 public suspend fun BackgroundTaskScheduler.scheduleDataSync() {
     enqueueOneTime(
         id = "data_sync",
-        workerClassName = "AppSyncWorker"
+        workerClassName = WORKER_CLASS_NAME,
+        // The outbox can only be drained with connectivity; without this the task wakes,
+        // fails every item and burns retry budget.
+        constraints = Constraints(requiresNetwork = true)
     )
 }
 
 /**
  * Extension to schedule the periodic outbox synchronization.
+ *
+ * This used to call [enqueueOneTime] with the id `periodic_data_sync`, alongside a comment
+ * guessing that "periodicity is handled by the scheduler based on the ID prefix". It is not:
+ * the task ran exactly once and never repeated. kmpworkmanager 3.5.0 provides
+ * [enqueuePeriodic] with a real [dev.brewkits.kmpworkmanager.background.domain.TaskTrigger.Periodic]
+ * trigger, which is what actually produces recurring work.
  */
 public suspend fun BackgroundTaskScheduler.schedulePeriodicDataSync(intervalMinutes: Long = 15L) {
-    // In kmpworkmanager 2.3.9, periodic work is often scheduled via enqueueOneTime with a periodic flag
-    // or a dedicated enqueuePeriodic method if available.
-    // If enqueuePeriodic is unresolved, we use the supported identifier-based periodic approach.
-    enqueueOneTime(
+    enqueuePeriodic(
         id = "periodic_data_sync",
-        workerClassName = "AppSyncWorker"
-        // periodicity is handled by the scheduler implementation based on the ID prefix/config on platform
+        workerClassName = WORKER_CLASS_NAME,
+        intervalMs = intervalMinutes * 60_000L,
+        constraints = Constraints(requiresNetwork = true),
+        // KEEP, not REPLACE: this is called on every app start, and REPLACE would reset the
+        // interval each time so a frequently-opened app would never reach a periodic run.
+        policy = ExistingPolicy.KEEP
     )
 }
+
+/**
+ * Must match the name [AndroidWorkerFactory.createWorker] switches on, and the class name the
+ * scheduler persists. Kept as a constant so the two cannot drift apart silently.
+ */
+public const val WORKER_CLASS_NAME: String = "AppSyncWorker"

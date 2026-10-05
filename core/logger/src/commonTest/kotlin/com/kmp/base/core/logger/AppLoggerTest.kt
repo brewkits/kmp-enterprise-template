@@ -188,4 +188,16 @@ internal class AppLoggerTest {
     // - Verify logs are enabled in Debug builds
     // - Verify throwable stack traces are included
     // - Verify tag and message are formatted correctly
+
+    @Test
+    internal fun `isPlanted reports only trees that are actually planted`() {
+        val tree = DebugTree(DefaultBuildConfiguration(isDebug = true))
+        AppLogger.plant(tree)
+        try {
+            kotlin.test.assertTrue(AppLogger.isPlanted { it === tree })
+        } finally {
+            AppLogger.uproot(tree)
+        }
+        kotlin.test.assertFalse(AppLogger.isPlanted { it === tree })
+    }
 }

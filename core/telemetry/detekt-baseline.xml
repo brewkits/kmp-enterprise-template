@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ExplicitGarbageCollectionCall:LeakTrackerActual.kt$gc()</ID>
+    <ID>ExplicitGarbageCollectionCall:LeakTrackerActual.kt$runFinalization()</ID>
+    <ID>MagicNumber:AppTracer.kt$AppTracer$16</ID>
+    <ID>MagicNumber:AppTracer.kt$AppTracer$8</ID>
+    <ID>MagicNumber:FrameProfiler.kt$IosFrameProfiler$1000.0</ID>
+    <ID>MagicNumber:FrameProfilerActual.kt$AndroidFrameProfiler$1_000_000.0</ID>
+    <ID>MagicNumber:PerformanceMonitor.kt$PerformanceMonitor$1000.0</ID>
+    <ID>MatchingDeclarationName:FrameProfiler.kt$IosFrameProfiler : FrameProfiler</ID>
+    <ID>MatchingDeclarationName:FrameProfilerActual.kt$AndroidFrameProfiler : FrameProfilerFrameCallback</ID>
+    <ID>MaxLineLength:PerformanceMonitor.kt$PerformanceMonitor$AppLogger.w("PerformanceMonitor", "🚩 JANK: frame took ${durationMs.toInt()}ms (&gt;${JANK_THRESHOLD_MS.toInt()}ms threshold)")</ID>
+  </CurrentIssues>
+</SmellBaseline>

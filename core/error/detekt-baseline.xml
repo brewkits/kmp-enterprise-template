@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:BuiltInStrategies.kt$BuiltInStrategies$fun standard(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy</ID>
+    <ID>LongParameterList:ErrorMappingRule.kt$ErrorMappingRule$( /** * Condition to match error code. * Returns true if this rule should be applied. */ val condition: (Int?, ApiError?, Throwable?) -&gt; Boolean, /** * Severity to assign when condition matches. */ val severity: ErrorSeverity, /** * Action to trigger when condition matches. */ val action: ErrorAction, /** * i18n message key for this error. */ val messageKey: String, /** * Optional data for the action (e.g. URL for OPEN_WEB, deep link for DEEP_LINK). * Falls back to the backend-provided actionData when null. */ val actionData: String? = null, /** * Optional priority for rule ordering. * Higher priority rules are checked first. * Default: 0 */ val priority: Int = 0, /** * Optional description for debugging/documentation. */ val description: String = "" )</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$101</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$400</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$401</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$402</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$403</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$404</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$408</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$409</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$410</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$422</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$429</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$499</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$50</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$500</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$502</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$503</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$52</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$55</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$599</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$60</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$70</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$80</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$85</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$90</ID>
+    <ID>MagicNumber:BuiltInStrategies.kt$BuiltInStrategies$95</ID>
+    <ID>MaxLineLength:BuiltInStrategies.kt$BuiltInStrategies$it.message?.contains("error -1009", ignoreCase = true) == true</ID>
+    <ID>MaxLineLength:ErrorMappingRule.kt$fun</ID>
+    <ID>TooManyFunctions:ErrorMappingRule.kt$ErrorMappingRuleBuilder</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,5 +1,5 @@
 import XCTest
-@testable import iosApp
+@testable import KmpBase
 import ComposeApp
 
 // MARK: - Fake ViewModel
@@ -12,7 +12,9 @@ final class FakeViewModel: SubscriptionTracker {
 
     func clear() {
         clearCallCount += 1
-        trackedSubscriptions.forEach { $0.cancel(cause: nil) }
+        // NativeCancellable.cancel() takes no arguments. This file had `cancel(cause: nil)`,
+        // which never compiled — the test target did not exist, so nothing ever built it.
+        trackedSubscriptions.forEach { $0.cancel() }
         trackedSubscriptions.removeAll()
     }
 
@@ -29,15 +31,18 @@ final class KMPBaseViewControllerTests: XCTestCase {
 
     func test_clear_isCalledWhenViewControllerDeallocates() {
         let viewModel = FakeViewModel()
-        var vc: KMPBaseViewController<FakeViewModel>? = KMPBaseViewController(viewModel: viewModel)
 
-        XCTAssertEqual(viewModel.clearCallCount, 0, "clear() must not be called before dealloc")
-
-        // Force deallocation
-        vc = nil
+        // UIKit may autorelease a view controller during init when the host app is fully
+        // running (it is when the test bundle is signed), which defers deinit until the
+        // enclosing pool drains. Draining an explicit pool makes deallocation deterministic.
+        autoreleasepool {
+            var vc: KMPBaseViewController<FakeViewModel>? = KMPBaseViewController(viewModel: viewModel)
+            XCTAssertEqual(viewModel.clearCallCount, 0, "clear() must not be called before dealloc")
+            vc = nil
+            _ = vc // suppress unused warning
+        }
 
         XCTAssertEqual(viewModel.clearCallCount, 1, "clear() must be called exactly once on deinit")
-        _ = vc // suppress unused warning
     }
 
     func test_viewModel_isRetainedByViewController() {

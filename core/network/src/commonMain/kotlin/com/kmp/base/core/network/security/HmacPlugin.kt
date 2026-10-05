@@ -4,11 +4,12 @@ import com.kmp.base.core.logger.AppLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpClientPlugin
 import io.ktor.client.plugins.api.*
-import io.ktor.client.request.HttpRequestPipeline
 import io.ktor.client.statement.HttpResponsePipeline
 import io.ktor.http.HttpHeaders
 import io.ktor.util.AttributeKey
-import io.ktor.http.content.TextContent
+import io.ktor.http.content.OutgoingContent
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
 import io.ktor.http.fromHttpToGmtDate
 import kotlin.time.Clock
 
@@ -49,6 +50,28 @@ class HmacPlugin private constructor(
     }
 
     companion object Plugin : HttpClientPlugin<Config, HmacPlugin> {
+        private val SIGNED_HEADERS = listOf("X-Timestamp", "X-Signature", "X-Device-ID", "X-Nonce")
+
+        /**
+         * The bytes that will be sent. A streamed body cannot be read here without consuming
+         * it; it is signed as empty (as before) and the server must not rely on its hash.
+         */
+        private fun bodyBytesOf(body: Any): ByteArray =
+            when (body) {
+                is OutgoingContent.ByteArrayContent -> {
+                    body.bytes()
+                }
+
+                is OutgoingContent.NoContent -> {
+                    ByteArray(0)
+                }
+
+                else -> {
+                    AppLogger.w("HmacPlugin", "Body of type ${body::class.simpleName} is not covered by the signature")
+                    ByteArray(0)
+                }
+            }
+
         override val key = AttributeKey<HmacPlugin>("HmacPlugin")
 
         override fun prepare(block: Config.() -> Unit): HmacPlugin {
@@ -66,35 +89,33 @@ class HmacPlugin private constructor(
             plugin: HmacPlugin,
             scope: HttpClient
         ) {
-            // ── Request: sign before sending ──────────────────────────────────
-            scope.requestPipeline.intercept(HttpRequestPipeline.State) {
+            // ── Request: sign right before each send ──────────────────────────
+            //
+            // Signing used to happen in HttpRequestPipeline.State, before ContentNegotiation
+            // had serialised the body: the body was still an object, not TextContent, so the
+            // body hash was always empty and a man-in-the-middle could rewrite any POST body
+            // without breaking the signature. HttpSend runs with the final OutgoingContent, and
+            // again for every retry, so each attempt also gets a fresh timestamp and nonce.
+            scope.plugin(HttpSend).intercept { request ->
+                SIGNED_HEADERS.forEach { request.headers.remove(it) }
                 try {
-                    val path = context.url.buildString()
-                    val queryParams = context.url.parameters
+                    val queryParams = request.url.parameters
                         .entries()
                         .associate { (k, v) -> k to (v.firstOrNull() ?: "") }
-
-                    // Extract body text for signature (empty for GET)
-                    val bodyText = when (val body = context.body) {
-                        is TextContent -> body.text
-                        else -> ""
-                    }
-
                     val headers = plugin.signer.sign(
-                        path = context.url.build().encodedPath,
+                        path = request.url.build().encodedPath,
                         queryParams = queryParams,
-                        body = bodyText,
+                        bodyBytes = bodyBytesOf(request.body),
                     )
-
-                    headers.forEach { (name, value) ->
-                        context.headers.append(name, value)
-                    }
+                    headers.forEach { (name, value) -> request.headers.append(name, value) }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     AppLogger.e("HmacPlugin", "Failed to sign request: ${e.message}")
                     // Do not block the request — proceed unsigned so the server can
                     // reject it gracefully (403) rather than the client hanging.
                 }
-                proceed()
+                execute(request)
             }
 
             // ── Response: sync clock offset ───────────────────────────────────

@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MatchingDeclarationName:EncryptionKeyProvider.kt$SecureEncryptionKeyProvider : EncryptionKeyProvider</ID>
+    <ID>MaxLineLength:SecureStorageFactory.android.kt$AppLogger.e("SecureStorageFactory", "Cleanup after KVault init failure also failed: ${cleanupException.message}", cleanupException)</ID>
+    <ID>TooGenericExceptionCaught:CommonAesCrypto.kt$CommonAesCrypto$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:KVaultSecureStorage.kt$KVaultSecureStorage$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SecureStorageFactory.android.kt$cleanupException: Exception</ID>
+    <ID>TooGenericExceptionCaught:SecureStorageFactory.android.kt$e: Exception</ID>
+    <ID>TooManyFunctions:KVaultSecureStorage.kt$KVaultSecureStorage : SecureStorage</ID>
+    <ID>TooManyFunctions:SecureStorage.kt$SecureStorage</ID>
+  </CurrentIssues>
+</SmellBaseline>

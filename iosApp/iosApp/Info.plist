@@ -4,10 +4,56 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsArbitraryLoads</key>
-        <true/>
-    </dict>
+
+	<!--
+	  App Transport Security.
+
+	  This previously set NSAllowsArbitraryLoads=true, which switches ATS off for every host in
+	  every build, release included: plaintext HTTP and obsolete TLS were permitted app-wide,
+	  and App Review requires a justification for it. It is replaced by NSAllowsLocalNetworking,
+	  which relaxes ATS only for local/loopback addresses so a developer can still point the app
+	  at a machine on their LAN. Public hosts get full ATS enforcement.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+
+	<!--
+	  Which backend this build targets: dev | staging | demo | prod.
+	  Sourced from APP_ENV in Configuration/Config.xcconfig and read by AppBuildConfig.appEnv.
+	-->
+	<key>AppEnv</key>
+	<string>$(APP_ENV)</string>
+
+	<!--
+	  Required for BGTaskScheduler.register(). Without this key the registration call in
+	  BackgroundSyncManager throws at launch, so background sync could never have run.
+	  Must match `syncTaskIdentifier` in BackgroundSyncManager.swift.
+	-->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.kmp.base.backgroundSync</string>
+	</array>
+
+	<!-- Background fetch + processing, needed for the BGAppRefreshTask above. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Must match DeepLinkRouter.SCHEME -->
+				<string>kmpbase</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

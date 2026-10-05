@@ -1,0 +1,14 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$0.01</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$0.02</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$10</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$20</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$300</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$50.0</ID>
+    <ID>MagicNumber:MarketRepositoryImpl.kt$MarketRepositoryImpl$500.0</ID>
+    <ID>MaxLineLength:MarketPage.kt$targetValue = if (item.isTrendingUp) colors.primary.copy(alpha = 0.05f) else colors.utilityNegative.copy(alpha = 0.05f)</ID>
+  </CurrentIssues>
+</SmellBaseline>

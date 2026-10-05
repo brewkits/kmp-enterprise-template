@@ -55,12 +55,15 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     private val savedStateHandle: SavedStateHandle? = null,
     private val stateSerializer: KSerializer<STATE>? = null,
     /**
-     * Dispatcher used by [launchEffect]. Defaults to [Dispatchers.IO] — most effects are
-     * network or DB calls. Override in tests with [UnconfinedTestDispatcher] or
-     * [StandardTestDispatcher] to keep all coroutines on the test thread.
+     * Dispatcher used by [launchEffect] and by the debounced state-persistence job.
      *
-     * ⚠️ Do NOT use this for CPU-bound work (JSON serialization, heavy computation) —
-     * [saveState] always uses [Dispatchers.Default] internally for that purpose.
+     * Defaults to [kotlinx.coroutines.Dispatchers.Default]. The KDoc here used to claim
+     * `Dispatchers.IO`, and [saveState] claimed it kept CPU work off "backgroundDispatcher
+     * (Dispatchers.IO)" while launching on that very dispatcher — three statements describing
+     * a separation that did not exist. It is one dispatcher, and it is `Default`.
+     *
+     * Override in tests with `UnconfinedTestDispatcher` or `StandardTestDispatcher` to keep
+     * all coroutines on the test thread.
      */
     private val backgroundDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
 ) : ViewModel(),
@@ -100,6 +103,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         private const val WARN_SERIALIZATION_SIZE = 10_000
 
         private const val SLOW_INTENT_THRESHOLD_MS = 50L // Warn at 50ms — anything longer risks visible lag
+
+        /**
+         * How long an intent may hold the queue before the watchdog logs an error.
+         * Named rather than inlined so the value and the message can never disagree — the
+         * KDoc on [isWatchdogCancelEnabled] used to say 100ms while the code slept 500ms.
+         */
+        private const val WATCHDOG_TIMEOUT_MS = 500L
     }
 
     /**
@@ -114,19 +124,20 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     protected open val analyticsTracker: AnalyticsTracker? = null
 
     /**
-     * Controls whether the 100ms MVI watchdog hard-cancels blocking intents.
+     * Whether the MVI watchdog runs at all.
      *
-     * - `true` (default / DEBUG): watchdog cancels and logs ERROR. Forces developers to fix
-     *   blocking calls inside execute { } immediately.
-     * - `false` (PRODUCTION): watchdog does NOT cancel. Only logs WARNING. Prevents a brief
-     *   CPU spike on low-end devices or thermal-throttled SoCs from cancelling valid intents
-     *   and leaving state in a partially-updated condition.
+     * When `true` (the default) a companion coroutine is launched for every intent and logs an
+     * error, with a stacktrace, if the intent holds the queue longer than `WATCHDOG_TIMEOUT_MS`
+     * (500ms). It never cancels the intent — a thermally-throttled device can legitimately
+     * exceed the threshold, and cancelling mid-reduce would leave state half-updated.
      *
-     * Override at the app layer (e.g. via DI) based on [AppFlavor]:
+     * Turn it off in release builds to avoid an extra coroutine plus stacktrace capture per
+     * intent:
      * ```kotlin
-     * // In production ViewModel base:
      * override val isWatchdogCancelEnabled = BuildConfig.DEBUG
      * ```
+     *
+     * (The name is kept for source compatibility; it gates reporting, not cancellation.)
      */
     protected open val isWatchdogCancelEnabled: Boolean = true
 
@@ -165,7 +176,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     private val _uiRelay = Relay<UiAction>()
     val uiRelay: Flow<UiAction> = _uiRelay.events
 
-    private val _intentChannel = Channel<suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit>(Channel.BUFFERED)
+    // UNLIMITED so that [execute] can enqueue with a non-suspending trySend that never fails
+    // for capacity reasons. With the previous BUFFERED (64) channel, execute() had to wrap the
+    // send in a coroutine to be able to suspend — and that indirection is what allowed intents
+    // to reach the queue out of call order. Unbounded growth is not a practical risk here:
+    // intents are user actions, and a queue that stops draining is already reported by the
+    // watchdog as a blocking call inside execute { }.
+    private val _intentChannel = Channel<suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit>(Channel.UNLIMITED)
 
     init {
         /*
@@ -193,24 +210,35 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                 val startTime = Clock.System.now().toEpochMilliseconds()
 
                 // 🛡️ MVI WATCHDOG: guards against blocking calls inside execute { }.
-                // In production, we NEVER cancel the intent because a slow device might take >500ms
-                // for legitimate CPU work. Cancelling would leave the app in an inconsistent state.
-                // We use a concurrent watchdog coroutine to just log a severe error with stacktrace.
-                val watchdogJob = viewModelScope.launch {
-                    kotlinx.coroutines.delay(500L)
-                    AppLogger.e(
-                        "MVI_WATCHDOG",
-                        "⛔ MVI WATCHDOG FATAL: Intent in $vmName blocked the queue for >500ms. " +
-                            "MUST move blocking calls (network, db, flow.collect) to launchEffect { }.\\n" +
-                            "Stacktrace: ${Exception("Watchdog Timeout Stacktrace").stackTraceToString()}"
-                    )
-                    trace.setAttribute("watchdog_timeout", "true")
+                //
+                // Gated on [isWatchdogCancelEnabled], which until now was declared with fifteen
+                // lines of KDoc describing a production safety switch and then never read — the
+                // watchdog coroutine and its stacktrace capture ran unconditionally, once per
+                // intent, including for intents that only flip a boolean.
+                //
+                // Note the watchdog only ever *reports*: it does not cancel the intent. On a
+                // thermally-throttled device a legitimate CPU-bound intent can exceed the
+                // threshold, and cancelling it would leave state half-updated.
+                val watchdogJob = if (isWatchdogCancelEnabled) {
+                    viewModelScope.launch {
+                        kotlinx.coroutines.delay(WATCHDOG_TIMEOUT_MS)
+                        AppLogger.e(
+                            "MVI_WATCHDOG",
+                            "⛔ MVI WATCHDOG: Intent in $vmName blocked the queue for " +
+                                ">${WATCHDOG_TIMEOUT_MS}ms. MUST move blocking calls " +
+                                "(network, db, flow.collect) to launchEffect { }.\n" +
+                                "Stacktrace: ${Exception("Watchdog Timeout Stacktrace").stackTraceToString()}"
+                        )
+                        trace.setAttribute("watchdog_timeout", "true")
+                    }
+                } else {
+                    null
                 }
 
                 try {
                     intent(createScope())
                 } finally {
-                    watchdogJob.cancel()
+                    watchdogJob?.cancel()
                 }
 
                 // Never let a diagnostic-only failure (e.g. a throwing analyticsTracker override)
@@ -310,30 +338,48 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         onCancel: (suspend (Exception) -> Unit)?,
         block: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit
     ) {
-        viewModelScope.launch(AppCoroutineExceptionHandler.handler) {
-            _intentChannel.send {
-                val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
-                try {
-                    GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
-                    if (timeoutMs != null) {
-                        kotlinx.coroutines.withTimeout(timeoutMs) {
-                            block()
-                        }
-                    } else {
+        // Enqueued with trySend rather than `viewModelScope.launch { channel.send(...) }`.
+        //
+        // Sequential processing is this class's central guarantee, but wrapping the send in a
+        // coroutine undermined it: each execute() call scheduled an independent coroutine, and
+        // the order in which those coroutines reached `send` is not the order execute() was
+        // called in — off the main thread, or once the 64-slot buffer filled and `send`
+        // suspended, two intents could swap places. trySend enqueues synchronously on the
+        // caller's thread, so queue order is call order.
+        val intent: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit = {
+            val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
+            try {
+                GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
+                if (timeoutMs != null) {
+                    kotlinx.coroutines.withTimeout(timeoutMs) {
                         block()
                     }
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) {
-                        AppLogger.w("MVI_INTENT", "Intent cancelled: ${e.message}")
-                        onCancel?.invoke(e)
-                        // ⚠️ MUST re-throw
-                        throw e
-                    }
-                    GlobalMviObserver.onError(vmName, e)
-                    AppLogger.e("MVI_INTENT", "Intent failed: ${e.message}", e)
-                    onCancel?.invoke(e)
+                } else {
+                    block()
                 }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) {
+                    AppLogger.w("MVI_INTENT", "Intent cancelled: ${e.message}")
+                    onCancel?.invoke(e)
+                    // ⚠️ MUST re-throw
+                    throw e
+                }
+                GlobalMviObserver.onError(vmName, e)
+                AppLogger.e("MVI_INTENT", "Intent failed: ${e.message}", e)
+                onCancel?.invoke(e)
             }
+        }
+
+        val result = _intentChannel.trySend(intent)
+        // The channel is UNLIMITED, so the only way this fails is a closed channel — i.e. the
+        // ViewModel was already cleared. That is benign (the work has nowhere to go) but worth
+        // a debug line, because an intent dispatched after onCleared usually means a UI
+        // callback outlived its owner.
+        if (result.isFailure && result.isClosed) {
+            AppLogger.w(
+                "MVI_INTENT",
+                "Intent dispatched to ${this::class.simpleName} after onCleared() — ignored."
+            )
         }
     }
 
@@ -357,7 +403,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         )
     }
 
-    protected open fun extractSavableState(state: STATE): String? {
+    // Deliberately NOT open. [restoreSavableState] is called from the `_state` property
+    // initializer, and an overridable method invoked during construction would run before the
+    // subclass's own fields are initialised — a classic source of null-on-a-non-null-field
+    // crashes. Subclasses that need to slim down persisted state implement
+    // [PartialSavableState] instead, which is the supported extension point and is applied
+    // below. Nothing in the codebase overrode these.
+    protected fun extractSavableState(state: STATE): String? {
         val serializer = stateSerializer ?: return null
 
         // 🛡️ Resolve "Silent State Drop": If state provides a slimmed-down version, use it.
@@ -413,7 +465,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         }
     }
 
-    protected open fun restoreSavableState(json: String): STATE? {
+    /** See [extractSavableState] for why this is `final`. */
+    protected fun restoreSavableState(json: String): STATE? {
         val serializer = stateSerializer ?: return null
         return try {
             Json.decodeFromString(serializer, json)
@@ -465,8 +518,10 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
         kotlinx.atomicfu.locks.synchronized(saveStateLock) {
             saveStateJob?.cancel()
-            // Always use Dispatchers.Default — JSON serialization is CPU-bound, not IO.
-            // backgroundDispatcher (Dispatchers.IO) is reserved for launchEffect network/DB ops.
+            // JSON serialization is CPU-bound, so this belongs on Dispatchers.Default — which
+            // is exactly what backgroundDispatcher defaults to. (The previous comment claimed
+            // backgroundDispatcher was Dispatchers.IO and "reserved" for launchEffect, while
+            // launching on it here; there is only one dispatcher and it is Default.)
             saveStateJob = viewModelScope.launch(backgroundDispatcher) {
                 kotlinx.coroutines.delay(SAVE_STATE_DEBOUNCE_MS)
                 val json = extractSavableState(_state.value) ?: return@launch
@@ -497,7 +552,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
         // 🛡️ ZERO-JANK POLICY: We ONLY use the background-encoded cached state.
         // If the cache is null (e.g., user pressed Home immediately after launch before the
-        // 1000ms debounce fired), we DROP the save. In Fintech, we prioritize a completely
+        // SAVE_STATE_DEBOUNCE_MS window elapsed), we DROP the save. In Fintech, we prioritize a completely
         // fluid OS transition (0ms Main Thread block) over perfectly fresh state restoration
         // during extreme edge cases.
         val json = cachedStateJson ?: return

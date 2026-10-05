@@ -75,7 +75,10 @@ private fun setupLogger(koin: Koin) {
     val env = koin.getOrNull<Environment>()
     val buildConfig = koin.getOrNull<BuildConfiguration>()
 
-    if (env?.flavor != AppFlavor.PRODUCTION || buildConfig?.isDebug == true) {
+    // The Android module already plants a DebugTree at start-up; planting a second one printed
+    // every debug log twice.
+    val alreadyPlanted = AppLogger.isPlanted { it is DebugTree }
+    if (!alreadyPlanted && (env?.flavor != AppFlavor.PRODUCTION || buildConfig?.isDebug == true)) {
         val config = buildConfig ?: com.kmp.base.core.logger
             .DefaultBuildConfiguration(isDebug = true)
         AppLogger.plant(DebugTree(config))

@@ -41,7 +41,11 @@ class AppViewModel(
     private val performanceMonitor: com.kmp.base.core.telemetry.PerformanceMonitor,
     private val buildConfiguration: com.kmp.base.core.logger.BuildConfiguration,
     private val inAppUpdateManager: InAppUpdateManager? = null,
+    private val deepLinkInbox: DeepLinkInbox = DeepLinkInbox(),
 ) : ViewModel() {
+    /** Debug-only destinations (e.g. the feature-flag screen) must not be reachable by links in release. */
+    val allowDebugRoutes: Boolean get() = buildConfiguration.isDebug
+
     private val _isInitializing = MutableStateFlow(true)
     val isInitializing: StateFlow<Boolean> = _isInitializing.asStateFlow()
 
@@ -84,7 +88,7 @@ class AppViewModel(
             } catch (
                 @Suppress("TooGenericExceptionCaught") e: Exception
             ) {
-                AppLogger.e("AppViewModel", "Database init failed: \${e.message}")
+                AppLogger.e("AppViewModel", "Database init failed: ${e.message}", e)
             } finally {
                 _isInitializing.value = false
             }
@@ -96,6 +100,15 @@ class AppViewModel(
 
         viewModelScope.launch {
             featureToggleService.loadOverrides()
+        }
+
+        viewModelScope.launch {
+            deepLinkInbox.pending.collect { uri ->
+                if (uri != null) {
+                    handleDeepLink(uri)
+                    deepLinkInbox.consume(uri)
+                }
+            }
         }
 
         viewModelScope.launch {

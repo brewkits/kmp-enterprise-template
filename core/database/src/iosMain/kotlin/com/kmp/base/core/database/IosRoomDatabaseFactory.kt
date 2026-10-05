@@ -2,7 +2,9 @@ package com.kmp.base.core.database
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.kmp.base.core.database.cipher.DatabaseLocation
+import com.kmp.base.core.database.cipher.SqlCipherDriver
+import com.kmp.base.core.database.cipher.SqlCipherMigration
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -18,15 +20,37 @@ import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSURL
 import kotlinx.cinterop.ObjCObjectVar
 
-class IosRoomDatabaseFactory : RoomDatabaseFactory {
+/**
+ * iOS Room factory. The database is encrypted with the bundled SQLCipher ([SqlCipherDriver]);
+ * NSFileProtection on top of it is defence in depth, not the primary protection.
+ *
+ * @param directory where the database lives (excluded from backup, see [DatabaseLocation]).
+ * @param legacyDirectory where older builds kept it; a database found there is moved once.
+ *   `null` disables the move (tests).
+ */
+class IosRoomDatabaseFactory(
+    private val directory: String = DatabaseLocation.defaultDirectory,
+    private val legacyDirectory: String? = DatabaseLocation.legacyDirectory
+) : RoomDatabaseFactory {
+    private val dbFilePath get() = "$directory/${DatabaseConstants.DATABASE_NAME}"
+
     @OptIn(ExperimentalForeignApi::class)
     override fun createBuilder(
         encryptionKey: ByteArray,
         isProd: Boolean
     ): RoomDatabase.Builder<AppDatabase> {
-        val dbFilePath = NSHomeDirectory() + "/Documents/" + DatabaseConstants.DATABASE_NAME
+        val dbFilePath = dbFilePath
 
-        // Apply NSFileProtectionComplete to the database file.
+        DatabaseLocation.prepare(directory)
+        legacyDirectory?.let {
+            DatabaseLocation.relocate("$it/${DatabaseConstants.DATABASE_NAME}", dbFilePath, encryptionKey)
+        }
+
+        // Installs from before encryption hold a plaintext file. Convert it first: opening it with
+        // a key fails with "not a database", which the recovery path would answer by deleting it.
+        SqlCipherMigration.migrateIfPlaintext(dbFilePath, encryptionKey)
+
+        // Apply NSFileProtection to the database file (defence in depth on top of SQLCipher).
         applyFileProtectionToDbFile(dbFilePath)
 
         return Room
@@ -38,7 +62,7 @@ class IosRoomDatabaseFactory : RoomDatabaseFactory {
                 if (!isProd) {
                     fallbackToDestructiveMigration(dropAllTables = true)
                 }
-            }.setDriver(BundledSQLiteDriver())
+            }.setDriver(SqlCipherDriver(encryptionKey))
             .setQueryCoroutineContext(Dispatchers.IO)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
     }
@@ -66,7 +90,7 @@ class IosRoomDatabaseFactory : RoomDatabaseFactory {
 
     @OptIn(ExperimentalForeignApi::class)
     override fun deleteDatabase() {
-        val dbFilePath = NSHomeDirectory() + "/Documents/" + DatabaseConstants.DATABASE_NAME
+        val dbFilePath = dbFilePath
         val fileManager = NSFileManager.defaultManager
         for (suffix in listOf("", "-wal", "-shm", "-journal")) {
             val path = dbFilePath + suffix

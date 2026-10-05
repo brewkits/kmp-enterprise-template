@@ -49,6 +49,8 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
+        // Not on the convention plugin — wire the consumer rules explicitly.
+        consumerProguardFiles("consumer-rules.pro")
     }
     buildFeatures {
         compose = true

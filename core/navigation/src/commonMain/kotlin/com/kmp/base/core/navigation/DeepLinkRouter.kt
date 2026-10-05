@@ -27,7 +27,8 @@ object DeepLinkRouter {
         val lowerUri = cleanedUri.lowercase()
         if (lowerUri.contains("<script>") || lowerUri.contains("javascript:") || lowerUri.contains("data:")) {
             com.kmp.base.core.logger.AppLogger
-                .w("DEEP_LINK", "Blocked potentially malicious deep link: $uri")
+                // Not the URI itself: query strings can carry tokens and would end up in logs.
+                .w("DEEP_LINK", "Blocked potentially malicious deep link (${uri.length} chars)")
             return null
         }
 
@@ -81,8 +82,14 @@ object DeepLinkRouter {
 
     /**
      * Maps a parsed deep link to a shell [NavRoute] for the app host to execute.
+     *
+     * @param allowDebugRoutes pass `true` only in debug builds. Deep links, push payloads and SDUI
+     *   actions all come from outside the app, so in release they must not open debug screens.
      */
-    fun toNavRoute(route: DeepLinkRoute): NavRoute? =
+    fun toNavRoute(
+        route: DeepLinkRoute,
+        allowDebugRoutes: Boolean = false
+    ): NavRoute? =
         when (route) {
             DeepLinkRoute.Market -> NavRoute.Home("market")
 
@@ -96,7 +103,7 @@ object DeepLinkRouter {
 
             DeepLinkRoute.UserProfile -> NavRoute.Home("profile")
 
-            DeepLinkRoute.DebugFeatures -> NavRoute.DebugFeatures
+            DeepLinkRoute.DebugFeatures -> if (allowDebugRoutes) NavRoute.DebugFeatures else null
 
             // Mini-apps are hosted on Home as a layer; encode the target appId in `tab`
             // so the host can launch it. Query params aren't carried through yet —

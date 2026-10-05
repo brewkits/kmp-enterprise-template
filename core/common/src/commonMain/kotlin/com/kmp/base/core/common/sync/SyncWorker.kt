@@ -98,14 +98,22 @@ class SyncWorker(
     private val json: Json
 ) {
     /**
-     * High-level entry point that fetches tasks from [dataSource], processes them,
-     * and deletes succeeded ones from the DB.
+     * High-level entry point. Drains the outbox: deletes what was sent and schedules a
+     * backed-off retry for what failed.
+     * Shared by both platforms (Android's AppSyncWorker and iOS's BackgroundSyncManager), so
+     * retry handling cannot diverge between them again: iOS used to skip it, leaving retryCount
+     * at 0 and re-sending failed tasks on every run with no backoff.
      */
     suspend fun performFullSync(dataSource: OutboxDataSource): SyncResult {
         val tasks = dataSource.getPendingTasks()
         val result = doWork(tasks)
         if (result.succeededIds.isNotEmpty()) {
             dataSource.deleteByIds(result.succeededIds)
+        }
+        val tasksById = tasks.associateBy { it.id }
+        result.failedIds.forEach { id ->
+            val task = tasksById[id] ?: return@forEach
+            dataSource.scheduleRetry(id, OutboxRetryScheduler.nextRetryAt(task.retryCount), "sync_failed")
         }
         return result
     }
@@ -146,6 +154,17 @@ class SyncWorker(
         val failedIds = mutableListOf<Long>()
 
         for (task in pendingTasks) {
+            if (task.retryCount >= MAX_RETRIES) {
+                // Parked: neither sent nor deleted. It used to be reported as a success, so the
+                // caller deleted the user's unsent change. It stays in the outbox (with its
+                // lastError) for diagnosis or a manual retry; data sources exclude it from the
+                // due list.
+                AppLogger.e(
+                    TAG,
+                    "Task id=${task.id} type=${task.type} exhausted $MAX_RETRIES retries — parked, not sent."
+                )
+                continue
+            }
             // iOS BGProcessingTask has a hard ~30s wall clock limit.
             // Checking here ensures we exit cleanly between tasks rather than being
             // killed mid-write, which could leave the DB in a partially-updated state.
@@ -177,11 +196,6 @@ class SyncWorker(
      * @return true if handled successfully, false on error or unknown type.
      */
     private suspend fun processTask(task: OutboxTask): Boolean {
-        if (task.retryCount >= 5) {
-            AppLogger.e(TAG, "Task id=${task.id} type=${task.type} exceeded max retries (5) — discarding.")
-            return true // Consume (treat as success) to stop infinite retry loops
-        }
-
         AppLogger.d(TAG, "Processing task type=${task.type} id=${task.id} (Attempt ${task.retryCount + 1})")
 
         val handler = handlers.find { it.canHandle(task) }
@@ -194,6 +208,9 @@ class SyncWorker(
 
     companion object {
         private const val TAG = "SyncWorker"
+
+        /** Attempts after which a task is parked (kept, no longer retried) instead of re-sent. */
+        const val MAX_RETRIES = 5
     }
 }
 

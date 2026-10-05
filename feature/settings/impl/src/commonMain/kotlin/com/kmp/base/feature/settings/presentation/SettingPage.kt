@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -22,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,8 +73,12 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
             color = colors.textPrimary
         )
 
+        var showLicenses by remember { mutableStateOf(false) }
+
         Column(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
             SettingSection(title = "App Settings") {
                 SettingItem(
@@ -117,6 +127,25 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         color = colors.textPrimary,
                         style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            HorizontalDivider(color = colors.utilityUiBorder)
+
+            SettingSection(title = "About") {
+                SettingItem(
+                    icon = Icons.Default.Info,
+                    title = "Open-source licenses",
+                    trailingText = if (showLicenses) "Hide" else "Show",
+                    onClick = { showLicenses = !showLicenses }
+                )
+                if (showLicenses) {
+                    Text(
+                        text = OpenSourceNotices.text,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }

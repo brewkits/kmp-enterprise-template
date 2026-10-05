@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:PermissionButtonTest.kt$PermissionButtonTest.FakePermissionManager${}</ID>
+    <ID>LongParameterList:AppDialog.kt$( title: String, message: String, onDismiss: () -&gt; Unit, modifier: Modifier = Modifier, confirmLabel: String = "Confirm", dismissLabel: String = "Cancel", onConfirm: (() -&gt; Unit)? = null, destructive: Boolean = false, )</ID>
+    <ID>LongParameterList:AppSearchBar.kt$( query: String, onQueryChange: (String) -&gt; Unit, modifier: Modifier = Modifier, placeholder: String = "Search…", debounceMs: Long = 300L, onSearch: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:EmptyState.kt$( title: String, modifier: Modifier = Modifier, message: String? = null, icon: ImageVector = Icons.Outlined.Inbox, actionLabel: String? = null, onAction: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:ErrorState.kt$( modifier: Modifier = Modifier, title: String = "Something went wrong", message: String? = null, error: ApiError? = null, retryLabel: String = "Try again", onRetry: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongParameterList:PermissionButton.kt$( title: String, permission: AppPermission, permissionManager: PermissionManager?, onClicked: () -&gt; Unit, modifier: Modifier = Modifier, onPermissionDenied: ((PermissionState) -&gt; Unit)? = null, isLoading: Boolean = false, enabled: Boolean = true )</ID>
+    <ID>LongParameterList:PrimaryButton.kt$( title: String, onClicked: () -&gt; Unit, modifier: Modifier = Modifier, isLoading: Boolean = false, enabled: Boolean = true, throttleTimeMs: Long = 500L, radius: Dp = 8.dp, backgroundColor: Color? = null, disabledBackgroundColor: Color? = null, textStyle: TextStyle? = null, width: Modifier = Modifier.fillMaxWidth(), height: Dp = 40.dp, )</ID>
+    <ID>LongParameterList:TextFormField.kt$( value: String, innerTextField: @Composable () -&gt; Unit, placeholder: String?, isError: Boolean, isPassword: Boolean, passwordVisible: Boolean, passwordShowLabel: String, passwordHideLabel: String, onPasswordToggle: () -&gt; Unit, visualTransformation: VisualTransformation, interactionSource: MutableInteractionSource, contentPadding: PaddingValues )</ID>
+    <ID>LongParameterList:TextFormField.kt$( value: String, onValueChange: (String) -&gt; Unit, modifier: Modifier = Modifier, title: String? = null, placeholder: String? = null, errorText: String? = null, isPassword: Boolean = false, passwordShowLabel: String? = null, passwordHideLabel: String? = null, keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default, contentPadding: PaddingValues? = null, )</ID>
+    <ID>LongParameterList:TextFormField.kt$( value: String, onValueChange: (String) -&gt; Unit, placeholder: String?, errorText: String?, isPassword: Boolean, passwordShowLabel: String, passwordHideLabel: String, keyboardOptions: KeyboardOptions, keyboardActions: KeyboardActions, contentPadding: PaddingValues, )</ID>
+    <ID>MagicNumber:NoiseTexture.kt$1000</ID>
+    <ID>MagicNumber:NoiseTexture.kt$42</ID>
+    <ID>MagicNumber:Shimmer.kt$1000</ID>
+    <ID>MatchingDeclarationName:SduiModel.kt$SduiComponent</ID>
+    <ID>MaxLineLength:ComponentScreenshotTest.kt$ComponentScreenshotTest$rule.setContent { AppTheme { AppBadge(count = 5) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, null) } } }</ID>
+    <ID>MaxLineLength:ComponentScreenshotTest.kt$ComponentScreenshotTest$rule.setContent { AppTheme { AppBadge(count = 999) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Default.Close, null) } } }</ID>
+    <ID>UnusedParameter:AppChip.kt$onRemove: () -&gt; Unit</ID>
+    <ID>UnusedParameter:Theme.kt$languageCode: String = "en"</ID>
+    <ID>UnusedPrivateProperty:NoiseTexture.kt$i</ID>
+  </CurrentIssues>
+</SmellBaseline>

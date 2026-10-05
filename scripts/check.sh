@@ -1,6 +1,15 @@
 #!/bin/bash
 
 # Industrial quality check for KMP v1.0.0-GOLD
+#
+# -e  : abort on the first failing command. Without it this script ran every step
+#       regardless of outcome and still printed "All checks passed" at the end, which
+#       made the whole local gate decorative.
+# -u  : treat unset variables as an error.
+# -o pipefail : a failure anywhere in a pipeline fails the pipeline, so `gradlew ... | tee`
+#       cannot mask a failed build.
+set -euo pipefail
+
 echo "🚀 Starting Quality Gate Check (v1.0.0-GOLD)..."
 
 # 1. Formatting & Code Style (Fastest)
@@ -46,11 +55,13 @@ fi
 # 5. Technical Debt Scan (Safe)
 echo "📝 Updating Technical Debt report..."
 # Use grep with --exclude-dir to avoid infinite loops and scanning binary/build folders
+# `|| true`: grep exits 1 when it finds no matches, which under `set -e` would abort the
+# script precisely when the codebase is clean. Zero TODOs is a success, not a failure.
 grep -r "TODO" . \
     --exclude-dir={.git,.gradle,.kotlin,build,bin,iosApp/build} \
     --exclude="TECHNICAL_DEBT.md" \
     --exclude="*.hprof" \
-    > TECHNICAL_DEBT.md 2>/dev/null
+    > TECHNICAL_DEBT.md 2>/dev/null || true
 echo "✅ Done. See TECHNICAL_DEBT.md for details."
 
 echo "✅ All checks passed! You are ready to push."

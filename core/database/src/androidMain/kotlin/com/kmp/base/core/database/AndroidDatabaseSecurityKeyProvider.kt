@@ -3,26 +3,44 @@ package com.kmp.base.core.database
 import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.security.UnrecoverableKeyException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import com.kmp.base.core.common.security.DatabaseSecurityKeyProvider
+import com.kmp.base.core.common.security.DatabaseKeyCorruptedException
 
 /**
  * Android implementation of DatabaseSecurityKeyProvider.
  * Generates an AES master key in KeyStore (StrongBox/Keymaster protected)
  * and uses it to encrypt/decrypt the database passcode stored in private SharedPreferences.
  */
-public class AndroidDatabaseSecurityKeyProvider(
+public open class AndroidDatabaseSecurityKeyProvider(
     private val context: Context
 ) : DatabaseSecurityKeyProvider {
-    private companion object {
+    internal companion object {
+        /**
+         * True only when the wrapped database key can never be unwrapped again:
+         * - [AEADBadTagException]: the GCM tag does not verify, i.e. the ciphertext was produced by
+         *   a different master key (the Keystore entry was regenerated or wiped);
+         * - [KeyPermanentlyInvalidatedException]: the OS invalidated the key (e.g. lock-screen reset);
+         * - [UnrecoverableKeyException]: the Keystore entry is unusable;
+         * - [IllegalArgumentException]: the stored Base64 is malformed.
+         */
+        internal fun isPermanentKeyLoss(e: Throwable): Boolean =
+            e is AEADBadTagException ||
+                e is KeyPermanentlyInvalidatedException ||
+                e is UnrecoverableKeyException ||
+                e is IllegalArgumentException
+
         private const val KEY_ALIAS = "db_master_key_alias"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
         private const val PREFS_NAME = "db_security_prefs"
@@ -32,7 +50,29 @@ public class AndroidDatabaseSecurityKeyProvider(
         private const val KEY_SIZE_BYTES = 32 // 256-bit
     }
 
-    override fun getOrCreateKey(): ByteArray {
+    // Memoised so that concurrent callers cannot each run the read-or-generate sequence.
+    // CommonAesCrypto calls getDatabaseKey() on *every* encrypt/decrypt, and MyApplication
+    // warms the database up in parallel on Dispatchers.IO, so without this two callers could
+    // both find SharedPreferences empty and generate two different keys — the last write
+    // winning while the other had already encrypted data with the loser. The next launch
+    // would then fail to decrypt and hit DatabaseManager's deleteDatabase() recovery path,
+    // silently wiping all local data.
+    @Volatile
+    private var cachedKey: ByteArray? = null
+    private val keyLock = Any()
+
+    override fun getOrCreateKey(): ByteArray =
+        cachedKey ?: synchronized(keyLock) {
+            cachedKey ?: loadOrGenerateKey().also { cachedKey = it }
+        }
+
+    /**
+     * `internal open` purely as a test seam: Robolectric does not provide the "AndroidKeyStore"
+     * JCA provider, so the Keystore path cannot run under unit test. Tests override this to
+     * supply key material and assert the caching/locking behaviour above, which is where the
+     * data-loss bug lived.
+     */
+    internal open fun loadOrGenerateKey(): ByteArray {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
         // 1. Ensure master key exists in Android Keystore
@@ -86,9 +126,17 @@ public class AndroidDatabaseSecurityKeyProvider(
 
                 return cipher.doFinal(encryptedBytes)
             } catch (e: Exception) {
-                // Key corruption or rotation occurred
-                // Clear prefs to trigger regeneration
-                sharedPrefs.edit().clear().apply()
+                // Only a provably permanent loss may fall through to generating a new key: that
+                // makes the existing encrypted database unreadable, and the recovery path then
+                // deletes it. Anything else (a busy or restarting Keystore daemon, a provider
+                // error) is surfaced instead, so the next launch can still open the user's data.
+                if (!isPermanentKeyLoss(e)) {
+                    throw DatabaseKeyCorruptedException(
+                        "Could not unwrap the database key (${e::class.simpleName}); keeping the existing key.",
+                        e
+                    )
+                }
+                sharedPrefs.edit().clear().commit()
             }
         }
 
@@ -103,11 +151,22 @@ public class AndroidDatabaseSecurityKeyProvider(
         val encryptedBytes = cipher.doFinal(rawKey)
         val iv = cipher.iv
 
-        sharedPrefs
+        // commit(), not apply(): apply() writes asynchronously, so a process death between
+        // returning this key and the write landing would leave the database encrypted with a
+        // key that was never persisted — unrecoverable on next launch. The synchronous write
+        // costs a few milliseconds and happens once per install.
+        val persisted = sharedPrefs
             .edit()
             .putString(ENCRYPTED_KEY_PREF, Base64.encodeToString(encryptedBytes, Base64.DEFAULT))
             .putString(IV_PREF, Base64.encodeToString(iv, Base64.DEFAULT))
-            .apply()
+            .commit()
+
+        if (!persisted) {
+            throw DatabaseKeyCorruptedException(
+                "Failed to persist the wrapped database key to SharedPreferences. " +
+                    "Continuing would encrypt the database with a key that cannot be recovered."
+            )
+        }
 
         return rawKey
     }

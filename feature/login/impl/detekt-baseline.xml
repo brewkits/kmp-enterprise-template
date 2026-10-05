@@ -1,0 +1,16 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>EmptyFunctionBlock:LoginRepositoryCommonTest.kt$LoginRepositoryCommonTest.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:LoginViewModelCommonTest.kt$LoginViewModelCommonTest.FakeLocalStorage${}</ID>
+    <ID>EmptyFunctionBlock:LoginViewModelCommonTest.kt$LoginViewModelCommonTest.FakeNavigator${}</ID>
+    <ID>EmptyFunctionBlock:LoginViewModelCommonTest.kt$LoginViewModelCommonTest.FakeTokenProvider${}</ID>
+    <ID>MagicNumber:LoginViewModel.kt$LoginViewModel$1000</ID>
+    <ID>MaxLineLength:LoginRepositoryCommonTest.kt$LoginRepositoryCommonTest$mockNetworkClient(io.ktor.http.HttpStatusCode.BadRequest, """{"error": {"messageKey":"Network error"}}""")</ID>
+    <ID>MaxLineLength:LoginRepositoryCommonTest.kt$LoginRepositoryCommonTest$mockNetworkClient(io.ktor.http.HttpStatusCode.OK, """{"data": {"id":"u1","accessToken":"acc_token","refreshToken":"ref_token"}}""")</ID>
+    <ID>MaxLineLength:LoginViewModel.kt$LoginViewModel$private val rateLimiter: ClientSideRateLimiter = ClientSideRateLimiter("login", maxAttempts = 5, windowMs = 300_000L)</ID>
+    <ID>MaxLineLength:LoginViewModelCommonTest.kt$LoginViewModelCommonTest$private fun createUseCase(repo: LoginRepository = FakeLoginRepository()): LoginUseCase</ID>
+    <ID>UnusedPrivateMember:LoginPage.kt$@Composable private fun LoginSideEffect.ShowMessage.toDisplayText(): String</ID>
+  </CurrentIssues>
+</SmellBaseline>

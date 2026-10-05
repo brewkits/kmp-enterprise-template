@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>InvalidPackageDeclaration:UserType.kt$package com.kmp.base.feature.user.data.model.enums</ID>
+    <ID>MaxLineLength:UserRepositoryImpl.kt$UserRepositoryImpl$AppLogger.e("UserRepositoryImpl", "Failed to encrypt+save user profile — data not cached", e)</ID>
+    <ID>MaxLineLength:UserViewModel.kt$UserViewModel$"PermissionManager is null — camera permission check skipped. Register it in your platform DI module."</ID>
+    <ID>TooGenericExceptionCaught:UserRepositoryImpl.kt$UserRepositoryImpl$e: Exception</ID>
+    <ID>UnusedPrivateProperty:UserRemoteDataSource.kt$UserRemoteDataSource$private val localStorage: LocalStorage</ID>
+  </CurrentIssues>
+</SmellBaseline>

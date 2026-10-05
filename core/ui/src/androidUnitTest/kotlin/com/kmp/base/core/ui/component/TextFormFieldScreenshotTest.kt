@@ -42,7 +42,10 @@ class TextFormFieldScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("src/test/snapshots/images/TextFormField_empty.png")
+        rule.onRoot().captureRoboImage(
+            "src/test/snapshots/images/TextFormField_empty.png",
+            roborazziOptions = SnapshotOptions
+        )
     }
 
     @Test
@@ -56,7 +59,10 @@ class TextFormFieldScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("src/test/snapshots/images/TextFormField_filled.png")
+        rule.onRoot().captureRoboImage(
+            "src/test/snapshots/images/TextFormField_filled.png",
+            roborazziOptions = SnapshotOptions
+        )
     }
 
     @Test
@@ -71,7 +77,10 @@ class TextFormFieldScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("src/test/snapshots/images/TextFormField_error.png")
+        rule.onRoot().captureRoboImage(
+            "src/test/snapshots/images/TextFormField_error.png",
+            roborazziOptions = SnapshotOptions
+        )
     }
 
     @Test
@@ -88,6 +97,9 @@ class TextFormFieldScreenshotTest {
                 )
             }
         }
-        rule.onRoot().captureRoboImage("src/test/snapshots/images/TextFormField_password_hidden.png")
+        rule.onRoot().captureRoboImage(
+            "src/test/snapshots/images/TextFormField_password_hidden.png",
+            roborazziOptions = SnapshotOptions
+        )
     }
 }

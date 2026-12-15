@@ -18,9 +18,8 @@ public class HostPermissionProxy(
         miniAppName: String
     ): Boolean {
         // Map requested string to Host AppPermission
-        val appPermission = try {
-            AppPermission.valueOf(permission.uppercase())
-        } catch (e: IllegalArgumentException) {
+        val appPermission = appPermissionFor(permission)
+        if (appPermission == null) {
             println("HostPermissionProxy: Unknown permission requested by $miniAppName: $permission")
             return false
         }
@@ -35,3 +34,14 @@ public class HostPermissionProxy(
         return state == PermissionState.GRANTED
     }
 }
+
+/** Manifests name Android permissions; the host speaks [AppPermission]. */
+internal fun appPermissionFor(name: String): AppPermission? =
+    when (name.removePrefix("android.permission.").uppercase()) {
+        "CAMERA" -> AppPermission.CAMERA
+        "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "LOCATION" -> AppPermission.LOCATION
+        "POST_NOTIFICATIONS", "NOTIFICATION" -> AppPermission.NOTIFICATION
+        "READ_MEDIA_IMAGES", "GALLERY" -> AppPermission.GALLERY
+        "READ_CONTACTS", "CONTACTS" -> AppPermission.CONTACTS
+        else -> null
+    }

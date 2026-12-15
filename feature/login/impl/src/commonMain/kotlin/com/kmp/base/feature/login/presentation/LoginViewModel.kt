@@ -5,6 +5,7 @@ import com.kmp.base.feature.login.domain.usecase.LoginUseCase
 import com.kmp.base.core.common.util.onSuccess
 import com.kmp.base.core.common.util.onError
 import com.kmp.base.core.common.util.Secret
+import com.kmp.base.core.common.util.ValidateUtil
 import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.core.common.mvi.UiAction
 import com.kmp.base.core.navigation.NavRoute
@@ -112,6 +113,12 @@ class LoginViewModel(
             // 🛡️ SECURITY HARDENING: Wipe raw password from state IMMEDIATELY
             if (currentPassword.isBlank()) {
                 reduce { copy(passwordError = ApiError(messageKey = ERROR_REQUIRED_PASSWORD)) }
+                return@execute
+            }
+
+            // A typo never reaches the server, so it must not use up an attempt.
+            if (!ValidateUtil.isValidEmail(currentEmail)) {
+                reduce { copy(emailError = ApiError(messageKey = ERROR_INVALID_EMAIL)) }
                 return@execute
             }
 

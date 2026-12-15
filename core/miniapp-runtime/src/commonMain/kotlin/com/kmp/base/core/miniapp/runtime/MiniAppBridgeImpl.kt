@@ -8,7 +8,7 @@ import com.kmp.base.core.navigation.Navigator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
-import com.kmp.base.core.navigation.NavRoute
+import com.kmp.base.core.navigation.DeepLinkRouter
 
 /**
  * Implementation of the [MiniAppBridge] providing Host App services to Mini-Apps.
@@ -20,12 +20,10 @@ class MiniAppBridgeImpl(
     private val permissionProxy: PermissionProxy,
     private val publicPreferencesProvider: com.kmp.base.core.miniapp.api.PublicPreferencesProvider
 ) : MiniAppBridge {
+    // The same parser and rules as links from outside: a mini-app gets no debug routes.
     override fun navigateTo(deepLink: String) {
-        // Simple mapping for this research phase.
-        // In production, this would go through DeepLinkRouter.
-        if (deepLink.contains("home")) {
-            navigator.navigateTo(NavRoute.Home())
-        }
+        val route = DeepLinkRouter.parse(deepLink)?.let { DeepLinkRouter.toNavRoute(it) }
+        if (route != null) navigator.navigateTo(route)
     }
 
     override fun trackEvent(event: AnalyticsEvent) {

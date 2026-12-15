@@ -1,5 +1,15 @@
 package com.kmp.base.feature.authotp.presentation
 
+import com.kmp.base.core.ui.Res
+import org.jetbrains.compose.resources.stringResource
+import com.kmp.base.core.ui.otp_title
+import com.kmp.base.core.ui.otp_code_label
+import com.kmp.base.core.ui.otp_verify
+import com.kmp.base.core.ui.otp_resend
+import com.kmp.base.core.ui.otp_resend_in
+import com.kmp.base.core.ui.otp_sent_sms
+import com.kmp.base.core.ui.otp_enter_totp
+import com.kmp.base.core.ui.otp_enter_code
 import com.kmp.base.core.ui.mvi.collectAsEffect
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.i18n.localizedMessage
@@ -57,15 +67,14 @@ fun OtpPage(
     val session = uiState.value.otpSession
 
     val methodLabel = when (val m = session?.method) {
-        is OtpMethod.Sms -> "A 6-digit code was sent to ${m.maskedPhone}"
-        OtpMethod.Totp -> "Enter the 6-digit code from your authenticator app"
-        null -> "Enter the 6-digit verification code"
-        else -> "Enter the 6-digit verification code"
+        is OtpMethod.Sms -> stringResource(Res.string.otp_sent_sms, m.maskedPhone)
+        OtpMethod.Totp -> stringResource(Res.string.otp_enter_totp)
+        null -> stringResource(Res.string.otp_enter_code)
     }
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Two-Factor Authentication") })
+            TopAppBar(title = { Text(stringResource(Res.string.otp_title)) })
         },
     ) { padding ->
         Column(
@@ -88,7 +97,7 @@ fun OtpPage(
             OutlinedTextField(
                 value = code,
                 onValueChange = viewModel::onCodeChanged,
-                label = { Text("Verification Code") },
+                label = { Text(stringResource(Res.string.otp_code_label)) },
                 placeholder = { Text("000000") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 singleLine = true,
@@ -106,7 +115,7 @@ fun OtpPage(
             Spacer(Modifier.height(24.dp))
 
             PrimaryButton(
-                title = "Verify",
+                title = stringResource(Res.string.otp_verify),
                 onClicked = viewModel::onVerifyClick,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !isLoading && code.length == 6,
@@ -126,11 +135,11 @@ fun OtpPage(
 
                 if (isResendEnabled) {
                     TextButton(onClick = viewModel::onResendClick) {
-                        Text("Resend Code", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(Res.string.otp_resend), fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     Text(
-                        text = "Resend in ${resendCountdownSec}s",
+                        text = stringResource(Res.string.otp_resend_in, resendCountdownSec),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

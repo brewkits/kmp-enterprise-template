@@ -127,7 +127,7 @@ class DeepLinkRouterTest {
 
     @Test
     fun `toNavRoute maps Login to Login nav route`() {
-        assertEquals(NavRoute.Login, DeepLinkRouter.toNavRoute(DeepLinkRoute.Login))
+        assertNull(DeepLinkRouter.toNavRoute(DeepLinkRoute.Login))
     }
 
     @Test
@@ -163,7 +163,7 @@ class DeepLinkRouterTest {
     fun `login deep link round-trip resolves to Login NavRoute`() {
         val parsed = DeepLinkRouter.parse("kmpbase://login")
         assertIs<DeepLinkRoute.Login>(parsed)
-        assertEquals(NavRoute.Login, DeepLinkRouter.toNavRoute(parsed))
+        assertNull(DeepLinkRouter.toNavRoute(parsed))
     }
 
     @Test

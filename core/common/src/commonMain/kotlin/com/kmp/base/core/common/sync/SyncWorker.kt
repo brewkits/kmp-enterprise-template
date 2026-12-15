@@ -111,18 +111,21 @@ class SyncWorker(
      */
     suspend fun performFullSync(dataSource: OutboxDataSource): SyncResult = drainLock.withLock { drain(dataSource) }
 
+    // Each outcome is recorded as soon as it is known: a later failure, or the OS cancelling the
+    // run, must not leave already-sent tasks in the outbox to be sent again.
     private suspend fun drain(dataSource: OutboxDataSource): SyncResult {
-        val tasks = dataSource.getPendingTasks()
-        val result = doWork(tasks)
-        if (result.succeededIds.isNotEmpty()) {
-            dataSource.deleteByIds(result.succeededIds)
+        val succeeded = mutableListOf<Long>()
+        val failed = mutableListOf<Long>()
+        dataSource.getPendingTasks().forEach { task ->
+            val result = doWork(listOf(task))
+            if (result.succeededIds.isNotEmpty()) dataSource.deleteByIds(result.succeededIds)
+            if (result.failedIds.isNotEmpty()) {
+                dataSource.scheduleRetry(task.id, OutboxRetryScheduler.nextRetryAt(task.retryCount), "sync_failed")
+            }
+            succeeded += result.succeededIds
+            failed += result.failedIds
         }
-        val tasksById = tasks.associateBy { it.id }
-        result.failedIds.forEach { id ->
-            val task = tasksById[id] ?: return@forEach
-            dataSource.scheduleRetry(id, OutboxRetryScheduler.nextRetryAt(task.retryCount), "sync_failed")
-        }
-        return result
+        return SyncResult(succeededIds = succeeded, failedIds = failed)
     }
 
     /**
@@ -222,7 +225,16 @@ class SyncWorker(
             AppLogger.w(TAG, "No handler registered for task type '${task.type}' — skipping id=${task.id}")
             return false
         }
-        return handler.handle(task)
+        return try {
+            handler.handle(task)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            AppLogger.e(TAG, "Handler for task type '${task.type}' failed, id=${task.id}", e)
+            false
+        }
     }
 
     companion object {

@@ -20,6 +20,7 @@ import kotlinx.serialization.serializer
 class StandardRestTransformer(
     private val json: Json = Json { ignoreUnknownKeys = true }
 ) : ResponseTransformer {
+    @Suppress("ReturnCount")
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
@@ -35,6 +36,17 @@ class StandardRestTransformer(
                     exception = null,
                     apiError = parseError(bodyText)
                 )
+            }
+
+            // `typeInfo` describes ApiResponse<T>; an endpoint that returns nothing has T = Unit.
+            val expectsNothing = typeInfo.kotlinType
+                ?.arguments
+                ?.firstOrNull()
+                ?.type
+                ?.classifier == Unit::class
+            if (expectsNothing && bodyText.isBlank()) {
+                @Suppress("UNCHECKED_CAST")
+                return NetworkResult.Success(Unit as T)
             }
 
             @Suppress("UNCHECKED_CAST")
@@ -53,13 +65,10 @@ class StandardRestTransformer(
                     exception = null,
                     apiError = apiResponse.error
                 )
-            } else if (apiResponse.data == null &&
-                typeInfo.kotlinType?.classifier != Unit::class &&
-                typeInfo.kotlinType?.classifier != Nothing::class
-            ) {
-                // Server returned 2xx with no data and no error — contract violation.
-                // Exception: Unit/Nothing callers (e.g. DELETE, fire-and-forget) legitimately
-                // receive null data; do not treat that as an error.
+            } else if (expectsNothing) {
+                @Suppress("UNCHECKED_CAST")
+                NetworkResult.Success(Unit as T)
+            } else if (apiResponse.data == null) {
                 NetworkResult.Error(
                     code = response.status.value,
                     exception = DataPayloadMissingException(response.status.value),

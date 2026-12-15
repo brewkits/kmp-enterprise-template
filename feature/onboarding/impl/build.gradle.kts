@@ -28,6 +28,7 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
+            implementation(libs.compose.components.resources)
             implementation(libs.compose.animation)
             implementation(libs.koin.core)
             implementation(libs.koin.compose.viewmodel)

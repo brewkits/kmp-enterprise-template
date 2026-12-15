@@ -14,6 +14,10 @@ val marketModule = module {
         MarketRepositoryImpl(
             httpClient = get<NetworkClient>().client,
             environment = get<NetworkClient>().getEnvironment(),
+            scope = get(
+                org.koin.core.qualifier
+                    .named("app_scope")
+            ),
         )
     }
     single<MarketFeatureApi> { MarketFeatureImpl() }

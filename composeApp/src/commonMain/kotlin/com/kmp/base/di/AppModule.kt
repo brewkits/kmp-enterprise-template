@@ -54,7 +54,12 @@ val appModule = module {
     single<CoroutineDispatcher> { Dispatchers.Default }
 
     // ── Session / App Lock ────────────────────────────────────────────────────
-    single { AppLockManager() }
+    single {
+        AppLockManager(
+            timeSource = com.kmp.base.core.common.auth
+                .sleepAwareTimeSource()
+        )
+    }
 
     // ── Navigation ────────────────────────────────────────────────────────────
     // GlobalNavigator is the shared bus. Must be a single instance so both

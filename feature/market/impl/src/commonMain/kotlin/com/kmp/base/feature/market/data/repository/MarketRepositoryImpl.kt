@@ -1,5 +1,10 @@
 package com.kmp.base.feature.market.data.repository
 
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
 import com.kmp.base.core.logger.AppLogger
 import com.kmp.base.core.network.AppFlavor
 import com.kmp.base.core.network.Environment
@@ -31,6 +36,11 @@ import kotlinx.serialization.json.boolean
 import kotlin.random.Random
 
 private const val TAG = "MarketRepositoryImpl"
+private const val STOP_TIMEOUT_MS = 5_000L
+
+// Generated "series" listings are priced around the real symbol they are named after.
+private const val SERIES_MIN_FACTOR = 0.8
+private const val SERIES_MAX_FACTOR = 1.2
 
 private val BACKOFF_DELAYS_MS = longArrayOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L, 32_000L)
 
@@ -41,18 +51,23 @@ class MarketRepositoryImpl(
         .replace("https://", "wss://")
         .replace("http://", "ws://")
         .trimEnd('/') + "/market/ws",
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : MarketRepository {
     private val _connectionState = MutableStateFlow<WebSocketConnectionState>(WebSocketConnectionState.Disconnected)
     override val connectionState: StateFlow<WebSocketConnectionState> = _connectionState.asStateFlow()
 
-    override fun getMarketStream(): Flow<List<MarketItem>> =
-        if (environment.flavor == AppFlavor.DEMO || environment.flavor == AppFlavor.DEV) {
-            simulatedFlow()
-        } else {
-            webSocketFlow()
-        }
+    // One upstream however many screens collect: two sockets (or two simulations) would disagree.
+    private val sharedUpdates: Flow<List<MarketItem>> by lazy {
+        val upstream =
+            if (environment.flavor == AppFlavor.DEMO || environment.flavor == AppFlavor.DEV) {
+                simulatedFlow()
+            } else {
+                webSocketFlow()
+            }
+        upstream.shareIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), replay = 1)
+    }
 
-    // ── Real WebSocket path ──────────────────────────────────────────────────
+    override fun getMarketStream(): Flow<List<MarketItem>> = sharedUpdates
 
     private fun webSocketFlow(): Flow<List<MarketItem>> =
         flow {
@@ -126,28 +141,29 @@ class MarketRepositoryImpl(
     // ── Simulated local flow (DEMO / DEV) ────────────────────────────────────
 
     private val baseStocks = listOf(
-        Pair("AAPL", "Apple Inc."),
-        Pair("MSFT", "Microsoft Corp."),
-        Pair("GOOGL", "Alphabet Inc."),
-        Pair("AMZN", "Amazon.com Inc."),
-        Pair("NVDA", "NVIDIA Corp."),
-        Pair("META", "Meta Platforms"),
-        Pair("TSLA", "Tesla Inc."),
-        Pair("BRK.B", "Berkshire Hathaway"),
-        Pair("V", "Visa Inc."),
-        Pair("JPM", "JPMorgan Chase"),
-        Pair("BTC", "Bitcoin"),
-        Pair("ETH", "Ethereum"),
-        Pair("SOL", "Solana"),
-        Pair("ADA", "Cardano"),
-        Pair("XRP", "Ripple"),
+        Triple("AAPL", "Apple Inc.", 185.2),
+        Triple("MSFT", "Microsoft Corp.", 421.0),
+        Triple("GOOGL", "Alphabet Inc.", 168.0),
+        Triple("AMZN", "Amazon.com Inc.", 182.0),
+        Triple("NVDA", "NVIDIA Corp.", 890.5),
+        Triple("META", "Meta Platforms", 492.0),
+        Triple("TSLA", "Tesla Inc.", 244.0),
+        Triple("BRK.B", "Berkshire Hathaway", 412.0),
+        Triple("V", "Visa Inc.", 276.0),
+        Triple("JPM", "JPMorgan Chase", 198.0),
+        Triple("BTC", "Bitcoin", 64200.0),
+        Triple("ETH", "Ethereum", 3450.0),
+        Triple("SOL", "Solana", 148.0),
+        Triple("ADA", "Cardano", 0.45),
+        Triple("XRP", "Ripple", 0.52),
     )
 
     private val initialItems = (0 until 100).map { index ->
         val base = baseStocks[index % baseStocks.size]
         val symbol = if (index < baseStocks.size) base.first else "${base.first}-$index"
         val name = if (index < baseStocks.size) base.second else "${base.second} Series $index"
-        val price = 50.0 + Random.nextDouble(500.0)
+        val spread = if (index < baseStocks.size) 1.0 else Random.nextDouble(SERIES_MIN_FACTOR, SERIES_MAX_FACTOR)
+        val price = base.third * spread
         MarketItem(
             id = "id_$index",
             symbol = symbol,

@@ -43,6 +43,11 @@ kotlin {
             implementation(libs.play.review)
             implementation(libs.play.review.ktx)
         }
+        val androidUnitTest by getting {
+            dependencies {
+                implementation(libs.robolectric)
+            }
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

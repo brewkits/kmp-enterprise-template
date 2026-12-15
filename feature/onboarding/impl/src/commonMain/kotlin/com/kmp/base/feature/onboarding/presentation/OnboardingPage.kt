@@ -1,5 +1,18 @@
 package com.kmp.base.feature.onboarding.presentation
 
+import com.kmp.base.core.ui.Res
+import org.jetbrains.compose.resources.stringResource
+import com.kmp.base.core.ui.onboarding_welcome_title
+import com.kmp.base.core.ui.onboarding_welcome_desc
+import com.kmp.base.core.ui.onboarding_security_title
+import com.kmp.base.core.ui.onboarding_security_desc
+import com.kmp.base.core.ui.onboarding_markets_title
+import com.kmp.base.core.ui.onboarding_markets_desc
+import com.kmp.base.core.ui.onboarding_ready_title
+import com.kmp.base.core.ui.onboarding_ready_desc
+import com.kmp.base.core.ui.action_skip
+import com.kmp.base.core.ui.action_next
+import com.kmp.base.core.ui.action_get_started
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,7 +73,7 @@ fun OnboardingPage(
             ) {
                 if (!isLastStep) {
                     TextButton(onClick = viewModel::onSkipClick) {
-                        Text("Skip")
+                        Text(stringResource(Res.string.action_skip))
                     }
                 }
             }
@@ -95,7 +108,7 @@ fun OnboardingPage(
                     Spacer(Modifier.height(40.dp))
 
                     Text(
-                        text = currentStep.titleKey,
+                        text = onboardingText(currentStep.titleKey),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -104,7 +117,7 @@ fun OnboardingPage(
                     Spacer(Modifier.height(16.dp))
 
                     Text(
-                        text = currentStep.descriptionKey,
+                        text = onboardingText(currentStep.descriptionKey),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -136,7 +149,7 @@ fun OnboardingPage(
             Spacer(Modifier.height(32.dp))
 
             PrimaryButton(
-                title = if (isLastStep) "Get Started" else "Next",
+                title = stringResource(if (isLastStep) Res.string.action_get_started else Res.string.action_next),
                 onClicked = viewModel::onNextClick,
                 modifier = Modifier.fillMaxWidth(),
                 isLoading = isCompleting,
@@ -145,4 +158,21 @@ fun OnboardingPage(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** The steps carry message keys; unknown ones (added by an app) are shown as they are. */
+@Composable
+private fun onboardingText(key: String): String {
+    val resource = when (key) {
+        "onboarding.welcome.title" -> Res.string.onboarding_welcome_title
+        "onboarding.welcome.desc" -> Res.string.onboarding_welcome_desc
+        "onboarding.security.title" -> Res.string.onboarding_security_title
+        "onboarding.security.desc" -> Res.string.onboarding_security_desc
+        "onboarding.markets.title" -> Res.string.onboarding_markets_title
+        "onboarding.markets.desc" -> Res.string.onboarding_markets_desc
+        "onboarding.ready.title" -> Res.string.onboarding_ready_title
+        "onboarding.ready.desc" -> Res.string.onboarding_ready_desc
+        else -> return key
+    }
+    return stringResource(resource)
 }

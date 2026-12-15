@@ -30,7 +30,8 @@ import kotlinx.coroutines.sync.withLock
 import io.ktor.client.plugins.websocket.WebSockets
 import com.kmp.base.core.logger.AppLogger
 import com.kmp.base.core.network.model.RefreshTokenRequest
-import com.kmp.base.core.network.model.RefreshTokenResponse
+import com.kmp.base.core.network.model.parseRefreshResponse
+import io.ktor.client.statement.bodyAsText
 import com.kmp.base.core.network.resilience.CircuitOpenException
 import com.kmp.base.core.network.security.HmacPlugin
 
@@ -433,7 +434,7 @@ class NetworkClient(
                             throw TokenRefreshTransientException(status)
                         }
 
-                        val tokenBody = response.body<RefreshTokenResponse>()
+                        val tokenBody = parseRefreshResponse(response.bodyAsText())
                         tokenProvider.updateAccessToken(tokenBody.accessToken)
 
                         // Honour refresh-token rotation. Previously only the access token was

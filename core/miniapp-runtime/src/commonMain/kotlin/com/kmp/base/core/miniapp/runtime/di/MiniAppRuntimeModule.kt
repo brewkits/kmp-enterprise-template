@@ -16,7 +16,9 @@ public val miniAppRuntimeModule = module {
         com.kmp.base.core.miniapp.runtime.security
             .MiniAppSignatureVerifierImpl(
                 flavor = get<Environment>().flavor,
-                allowDemoBypass = get<com.kmp.base.core.logger.BuildConfiguration>().isDebug
+                allowDemoBypass = get<com.kmp.base.core.logger.BuildConfiguration>().isDebug,
+                // Base64 DER of your publisher key: startKoin { properties(mapOf("miniapp.publicKey" to …)) }
+                publicKeyDerBase64 = getKoin().getProperty<String>("miniapp.publicKey")
             )
     }
     single { MiniAppManager(get(), getKoin(), get()) }

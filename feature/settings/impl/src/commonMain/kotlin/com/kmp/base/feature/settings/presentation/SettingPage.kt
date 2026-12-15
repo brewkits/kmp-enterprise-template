@@ -1,5 +1,18 @@
 package com.kmp.base.feature.settings.presentation
 
+import com.kmp.base.core.ui.settings_app_section
+import com.kmp.base.core.ui.settings_language
+import com.kmp.base.core.ui.settings_dark_mode
+import com.kmp.base.core.ui.settings_security
+import com.kmp.base.core.ui.settings_secure_memo
+import com.kmp.base.core.ui.settings_no_memo
+import com.kmp.base.core.ui.settings_account
+import com.kmp.base.core.ui.settings_about
+import com.kmp.base.core.ui.settings_licenses
+import com.kmp.base.core.ui.action_show
+import com.kmp.base.core.ui.action_hide
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.DarkMode
 import com.kmp.base.core.network.AppFlavor
 import com.kmp.base.core.network.Environment
 import org.koin.compose.koinInject
@@ -24,7 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -98,10 +110,10 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            SettingSection(title = "App Settings") {
+            SettingSection(title = stringResource(Res.string.settings_app_section)) {
                 SettingItem(
-                    icon = Icons.Default.Notifications,
-                    title = "Language",
+                    icon = Icons.Default.Language,
+                    title = stringResource(Res.string.settings_language),
                     trailingText = when (state.currentLanguage) {
                         AppLanguage.ENGLISH -> "English"
                         AppLanguage.JAPANESE -> "日本語"
@@ -110,8 +122,8 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
                     onClick = { viewModel.onChangeLanguageClick() }
                 )
                 SettingItem(
-                    icon = Icons.Default.Notifications,
-                    title = "Dark Mode",
+                    icon = Icons.Default.DarkMode,
+                    title = stringResource(Res.string.settings_dark_mode),
                     trailing = {
                         Switch(
                             checked = state.currentTheme == SettingsAppTheme.DARK,
@@ -144,11 +156,11 @@ private fun SecureMemoSection(
 ) {
     val colors = AppTheme.colors
 
-    SettingSection(title = "Security") {
+    SettingSection(title = stringResource(Res.string.settings_security)) {
         SettingItem(
             icon = Icons.Default.Lock,
-            title = "Secure Memo",
-            trailingText = if (state.isMemoVisible) "Hide" else "Show",
+            title = stringResource(Res.string.settings_secure_memo),
+            trailingText = stringResource(if (state.isMemoVisible) Res.string.action_hide else Res.string.action_show),
             onClick = {
                 if (state.isMemoVisible) {
                     viewModel.hideMemo()
@@ -160,7 +172,7 @@ private fun SecureMemoSection(
 
         if (state.isMemoVisible) {
             Text(
-                text = state.decryptedMemo.ifBlank { "No memo saved" },
+                text = state.decryptedMemo.ifBlank { stringResource(Res.string.settings_no_memo) },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = colors.textPrimary,
                 style = MaterialTheme.typography.bodyMedium
@@ -173,7 +185,7 @@ private fun SecureMemoSection(
 
 @Composable
 private fun AccountSection(onLogout: () -> Unit) {
-    SettingSection(title = "Account") {
+    SettingSection(title = stringResource(Res.string.settings_account)) {
         SettingItem(
             icon = Icons.Default.Lock,
             title = stringResource(Res.string.action_logout),
@@ -189,11 +201,11 @@ private fun AboutSection() {
     var showLicenses by remember { mutableStateOf(false) }
     val colors = AppTheme.colors
 
-    SettingSection(title = "About") {
+    SettingSection(title = stringResource(Res.string.settings_about)) {
         SettingItem(
             icon = Icons.Default.Info,
-            title = "Open-source licenses",
-            trailingText = if (showLicenses) "Hide" else "Show",
+            title = stringResource(Res.string.settings_licenses),
+            trailingText = stringResource(if (showLicenses) Res.string.action_hide else Res.string.action_show),
             onClick = { showLicenses = !showLicenses }
         )
         if (showLicenses) {

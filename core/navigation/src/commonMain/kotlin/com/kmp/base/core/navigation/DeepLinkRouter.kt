@@ -97,7 +97,8 @@ object DeepLinkRouter {
 
             DeepLinkRoute.Settings -> NavRoute.Home("settings")
 
-            DeepLinkRoute.Login -> NavRoute.Login
+            // Signed out, the login screen is already showing; signed in, a link must not leave the session.
+            DeepLinkRoute.Login -> null
 
             DeepLinkRoute.Home -> NavRoute.Home(null)
 

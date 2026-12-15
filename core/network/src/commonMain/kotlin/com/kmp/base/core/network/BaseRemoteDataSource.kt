@@ -28,9 +28,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.withLock
 import com.kmp.base.core.network.resilience.CircuitBreaker
 import com.kmp.base.core.network.resilience.CircuitOpenException
@@ -215,6 +213,11 @@ abstract class BaseRemoteDataSource(
      * The map is never iterated while locked, so there is no deadlock risk.
      */
     private val inFlightRequestsMutex = kotlinx.coroutines.sync.Mutex()
+
+    // A shared request belongs to no single caller: started in a caller's scope, cancelling that
+    // caller also failed everyone else waiting for the same response.
+    private val inFlightScope =
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Default)
     private val inFlightRequests = mutableMapOf<String, Deferred<NetworkResult<*>>>()
 
     /**
@@ -235,25 +238,21 @@ abstract class BaseRemoteDataSource(
     protected suspend fun <T> deduplicatedGet(
         key: String,
         call: suspend () -> NetworkResult<T>,
-    ): NetworkResult<T> =
-        coroutineScope {
-            // Atomic check-and-register: both steps happen under one lock acquisition.
-            // Previously the lock was released between check and register, allowing two
-            // concurrent callers to both see `null` and both create an HTTP call (race condition).
-            val deferred: Deferred<NetworkResult<T>> = inFlightRequestsMutex.withLock {
-                @Suppress("UNCHECKED_CAST")
-                (inFlightRequests[key] as? Deferred<NetworkResult<T>>)
-                    ?: async(start = CoroutineStart.LAZY) {
+    ): NetworkResult<T> {
+        val deferred: Deferred<NetworkResult<T>> = inFlightRequestsMutex.withLock {
+            @Suppress("UNCHECKED_CAST")
+            (inFlightRequests[key] as? Deferred<NetworkResult<T>>)
+                ?: inFlightScope
+                    .async {
                         try {
                             call()
                         } finally {
                             inFlightRequestsMutex.withLock { inFlightRequests.remove(key) }
                         }
                     }.also { inFlightRequests[key] = it }
-            }
-            // LAZY deferred starts here (outside the lock). Subsequent callers join the same deferred.
-            deferred.await()
         }
+        return deferred.await()
+    }
 
     companion object {
         /** Maximum file size accepted by [postMultipart]. Larger files must use [postMultipartStreaming]. */

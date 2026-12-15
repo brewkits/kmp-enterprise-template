@@ -27,7 +27,7 @@ public interface MiniAppSignatureVerifier {
 @OptIn(ExperimentalEncodingApi::class)
 public class MiniAppSignatureVerifierImpl(
     private val flavor: AppFlavor,
-    private val publicKeyDerBase64: String = DEFAULT_PUBLIC_KEY,
+    private val publicKeyDerBase64: String? = null,
     /**
      * Whether the test-signature bypass strings are honoured. Must be true only for debuggable
      * builds: keying this off [flavor] alone is not enough, because a *release* build can still be
@@ -36,12 +36,15 @@ public class MiniAppSignatureVerifierImpl(
     private val allowDemoBypass: Boolean = false
 ) : MiniAppSignatureVerifier {
     public companion object {
-        // 2048-bit RSA Public Key in DER format (Base64 encoded)
-        // In production, this matches the publisher certificate key.
-        public const val DEFAULT_PUBLIC_KEY: String =
-            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz6lS2jKxlYI5vT7W6zUeBwYFkCfe" +
-                "wOG2Jl7QU3hywNmDUHx1bKdrFFCNW5tEj0JNAi/AeN3+O3Y6FVGNLkdrB3tMbQBYceg4ejOh" +
-                "5cO+0gP2B8qSCVeuMaBwape8J0zS5TkEb1n3GuZYEDl0h+cL9fvgOok39FzZx1hvpPaXHQ=="
+        /**
+         * The bytes a publisher signs (RSA-PSS, SHA-256). The permissions are part of it, so a
+         * tampered manifest cannot grant itself more than was signed.
+         */
+        public fun signedPayload(manifest: MiniAppManifest): ByteArray {
+            val permissions = manifest.requiredPermissions.sorted().joinToString(",")
+            val fields = listOf(manifest.id, manifest.name, manifest.version, manifest.entryDeepLink, permissions)
+            return fields.joinToString(":").encodeToByteArray()
+        }
     }
 
     override suspend fun verify(manifest: MiniAppManifest): Boolean {
@@ -66,13 +69,18 @@ public class MiniAppSignatureVerifierImpl(
         }
 
         // ── REAL RSA CRYPTOGRAPHIC SIGNATURE VERIFICATION ────────────────────────
+        if (publicKeyDerBase64.isNullOrBlank()) {
+            AppLogger.e("MiniAppSecurity", "Launch blocked: no publisher key is configured (miniapp.publicKey).")
+            return false
+        }
+
         return try {
             val provider = CryptographyProvider.Default
             val rsa = provider.get(RSA.PSS)
             val derBytes = Base64.Default.decode(publicKeyDerBase64.trim())
             val key = rsa.publicKeyDecoder(SHA256).decodeFromByteArray(RSA.PublicKey.Format.DER, derBytes)
             val signatureBytes = Base64.Default.decode(signature)
-            val payload = "${manifest.id}:${manifest.name}:${manifest.version}:${manifest.entryDeepLink}".encodeToByteArray()
+            val payload = signedPayload(manifest)
 
             val isValid = key.signatureVerifier().tryVerifySignature(payload, signatureBytes)
             if (isValid) {

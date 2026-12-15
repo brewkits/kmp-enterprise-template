@@ -1,5 +1,6 @@
 package com.kmp.base.core.common.security
 
+import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSURL
@@ -7,6 +8,9 @@ import platform.UIKit.UIApplication
 
 actual open class SecurityChecker actual constructor() {
     actual open fun detectThreats(): List<SecurityThreat> {
+        // A simulator has /bin/bash and a writable parent directory; it would always look jailbroken.
+        if (NSProcessInfo.processInfo.environment.containsKey("SIMULATOR_DEVICE_NAME")) return emptyList()
+
         val threats = mutableListOf<SecurityThreat>()
 
         if (hasCydia()) threats += SecurityThreat.CYDIA_INSTALLED

@@ -1,5 +1,7 @@
 package com.kmp.base.core.common.security
 
+import com.kmp.base.core.common.platform.AppContextProvider
+
 import java.io.File
 
 actual open class SecurityChecker actual constructor() {
@@ -43,14 +45,9 @@ actual open class SecurityChecker actual constructor() {
             "com.zhiqupk.root.global",
             "com.alephzain.framaroot"
         )
-        return packages.any { packageName ->
-            try {
-                // Probe by checking for the package's data directory
-                File("/data/data/$packageName").exists()
-            } catch (_: Exception) {
-                false
-            }
-        }
+        val packageManager = runCatching { AppContextProvider.context.packageManager }.getOrNull() ?: return false
+        // Visible only because each name is listed under <queries> in the manifest.
+        return packages.any { name -> runCatching { packageManager.getPackageInfo(name, 0) }.isSuccess }
     }
 
     private fun hasTestKeysBuild(): Boolean =

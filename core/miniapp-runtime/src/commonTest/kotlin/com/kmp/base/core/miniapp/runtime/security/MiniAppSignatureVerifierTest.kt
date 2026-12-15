@@ -137,7 +137,7 @@ public class MiniAppSignatureVerifierTest {
             )
 
             // Sign the payload
-            val payload = "${manifest.id}:${manifest.name}:${manifest.version}:${manifest.entryDeepLink}".encodeToByteArray()
+            val payload = MiniAppSignatureVerifierImpl.signedPayload(manifest)
             val signer = privateKey.signatureGenerator()
             val signatureBytes = signer.generateSignature(payload)
             val signatureBase64 = Base64.Default.encode(signatureBytes)
@@ -147,6 +147,11 @@ public class MiniAppSignatureVerifierTest {
             assertTrue(verifier.verify(signedManifest))
 
             // Tamper with name to verify integrity check fails
+            val escalated = signedManifest.copy(requiredPermissions = listOf("android.permission.CAMERA"))
+            assertFalse(verifier.verify(escalated), "permissions must be covered by the signature")
+            val keyless = MiniAppSignatureVerifierImpl(flavor = AppFlavor.PRODUCTION)
+            assertFalse(keyless.verify(signedManifest), "no configured key must fail closed")
+
             val tamperedManifest = signedManifest.copy(name = "Tampered Name")
             assertFalse(verifier.verify(tamperedManifest))
         }

@@ -226,6 +226,21 @@ class LoginViewModelCommonTest {
         }
 
     @Test
+    fun `mistyped addresses do not use up the attempt budget`() =
+        runTest(testDispatcher) {
+            val repository = RecordingRepository()
+            val viewModel = viewModelWith(repository)
+            viewModel.onPasswordChanged("pass123")
+            viewModel.onEmailChanged("typo")
+            repeat(5) { viewModel.login() }
+            viewModel.onEmailChanged("user@test.com")
+            viewModel.login()
+            advanceUntilIdle()
+
+            assertEquals(listOf("pass123"), repository.passwords)
+        }
+
+    @Test
     fun `onEmailChanged updates email and clears error`() =
         runTest(testDispatcher) {
             viewModel.onEmailChanged("user@test.com")

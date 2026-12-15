@@ -1,5 +1,7 @@
 package com.kmp.base.feature.market.presentation
 
+import com.kmp.base.core.ui.market_subtitle
+import com.kmp.base.core.ui.market_active
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -62,7 +64,6 @@ fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(16.dp)
         ) {
             Row(
@@ -77,7 +78,7 @@ fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Real-time Terminal • v1.0",
+                        text = stringResource(Res.string.market_subtitle),
                         style = AppTheme.typography.caption,
                         color = colors.primary.copy(alpha = 0.7f)
                     )
@@ -127,7 +128,7 @@ private fun MarketStatsRow(state: MarketState) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        StatCard("Active", "${state.items.size}", Modifier.weight(1f))
+        StatCard(stringResource(Res.string.market_active), "${state.items.size}", Modifier.weight(1f))
     }
 }
 

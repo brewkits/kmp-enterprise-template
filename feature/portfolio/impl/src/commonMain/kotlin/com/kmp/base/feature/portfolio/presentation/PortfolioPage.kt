@@ -1,5 +1,7 @@
 package com.kmp.base.feature.portfolio.presentation
 
+import com.kmp.base.core.ui.portfolio_your_assets
+import com.kmp.base.core.ui.portfolio_daily_change
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -57,7 +59,6 @@ fun PortfolioPage(viewModel: PortfolioViewModel = koinViewModel()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
                 .padding(16.dp)
         ) {
             Text(
@@ -84,7 +85,7 @@ fun PortfolioPage(viewModel: PortfolioViewModel = koinViewModel()) {
                 // Asset List Header
                 item {
                     Text(
-                        "Your Assets",
+                        stringResource(Res.string.portfolio_your_assets),
                         style = AppTheme.typography.h3,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(top = 8.dp)
@@ -154,7 +155,7 @@ private fun BalanceCard(state: PortfolioState) {
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "24h Change",
+                            stringResource(Res.string.portfolio_daily_change),
                             color = Color.White.copy(alpha = 0.7f),
                             style = AppTheme.typography.caption
                         )

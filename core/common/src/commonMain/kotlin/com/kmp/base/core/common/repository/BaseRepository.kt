@@ -54,10 +54,9 @@ abstract class BaseRepository(
             emit(DataResult.Loading)
 
             val localData = query().firstOrNull()
-            if (!shouldFetch(localData)) {
-                if (localData != null) emit(DataResult.Success(localData))
-                return@flow
-            }
+            // Cached data is shown first, so a failed refresh still leaves something on screen.
+            if (localData != null) emit(DataResult.Success(localData))
+            if (!shouldFetch(localData)) return@flow
 
             val result = fetch()
             when (result) {

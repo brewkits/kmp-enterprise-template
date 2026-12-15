@@ -2,6 +2,11 @@ package com.kmp.base.core.network.model
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 @Serializable
 data class RefreshTokenRequest(
@@ -30,12 +35,21 @@ data class RefreshTokenResponse(
     val userType: String? = null
 )
 
-@Serializable
-data class LoginResponse(
-    @SerialName("id")
-    val id: Int,
-    @SerialName("access_token")
-    val accessToken: String,
-    @SerialName("refresh_token")
-    val refreshToken: String
-)
+/**
+ * Reads a refresh response in either shape: the `{"data": {...}}` envelope with camelCase keys
+ * that every other endpoint of this template uses, or a flat OAuth-style body with `access_token`.
+ */
+internal fun parseRefreshResponse(body: String): RefreshTokenResponse {
+    val root = Json.parseToJsonElement(body).jsonObject
+    val fields = (root["data"] as? JsonObject) ?: root
+
+    fun text(
+        camel: String,
+        snake: String
+    ): String? = ((fields[camel] ?: fields[snake]) as? JsonPrimitive)?.contentOrNull
+
+    return RefreshTokenResponse(
+        accessToken = requireNotNull(text("accessToken", "access_token")) { "Refresh response has no access token" },
+        refreshToken = text("refreshToken", "refresh_token")
+    )
+}

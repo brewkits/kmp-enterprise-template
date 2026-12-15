@@ -1,5 +1,8 @@
 package com.kmp.base.feature.login.presentation
 
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.kmp.base.core.ui.mvi.collectAsEffect
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.mvi.LocalUiActionHandler
@@ -98,6 +101,8 @@ fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center

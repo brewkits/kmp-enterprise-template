@@ -4,5 +4,8 @@ import androidx.compose.runtime.Composable
 
 public interface AuthOtpFeatureApi {
     @Composable
-    public fun OtpScreen(onVerified: () -> Unit)
+    public fun OtpScreen(
+        session: OtpSession,
+        onVerified: () -> Unit
+    )
 }

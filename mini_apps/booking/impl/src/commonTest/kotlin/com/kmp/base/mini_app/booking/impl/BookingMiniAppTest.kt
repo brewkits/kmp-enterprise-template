@@ -13,7 +13,9 @@ public class BookingMiniAppTest {
 
     @Test
     public fun manifest_has_correct_id() {
-        assertEquals("mini-app-booking", createApp().manifest.id)
+        assertEquals("booking", createApp().manifest.id)
+        // Deep links resolve a mini-app by id.
+        assertEquals("kmpbase://miniapp/${createApp().manifest.id}", createApp().manifest.entryDeepLink)
     }
 
     @Test

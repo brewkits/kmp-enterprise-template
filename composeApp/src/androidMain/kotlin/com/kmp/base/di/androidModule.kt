@@ -15,6 +15,13 @@ import com.kmp.base.core.logger.PiiRedactingTree
 import com.kmp.base.core.common.util.ConnectivityObserver
 import com.kmp.base.core.common.util.AndroidConnectivityObserver
 import com.kmp.base.core.common.auth.BiometricAuthManager
+import com.kmp.base.analytics.FirebaseAnalyticsTracker
+import com.kmp.base.core.common.analytics.AnalyticsTracker
+import com.kmp.base.core.common.analytics.LoggingAnalyticsTracker
+import com.kmp.base.core.common.notification.PushNotificationHandler
+import com.kmp.base.core.network.AppFlavor
+import com.kmp.base.core.network.Environment
+import com.kmp.base.service.SystemTrayPushHandler
 import com.kmp.base.core.common.auth.AndroidBiometricAuthManager
 import com.kmp.base.core.common.util.AndroidLanguageManager
 import com.kmp.base.core.common.util.LanguageManager
@@ -77,6 +84,17 @@ val androidModule = module {
     single<BiometricAuthManager> {
         AndroidBiometricAuthManager(androidContext())
     }
+
+    // Analytics: only the production backend reports to Firebase.
+    single<AnalyticsTracker> {
+        if (get<Environment>().flavor == AppFlavor.PRODUCTION) {
+            FirebaseAnalyticsTracker(androidContext())
+        } else {
+            LoggingAnalyticsTracker()
+        }
+    }
+
+    single<PushNotificationHandler> { SystemTrayPushHandler(androidContext()) }
 
     // Device security checks and attestation
     single { SecurityChecker() }

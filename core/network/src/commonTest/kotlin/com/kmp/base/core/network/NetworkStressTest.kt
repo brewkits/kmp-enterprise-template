@@ -9,6 +9,8 @@ import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -164,14 +166,16 @@ class NetworkStressTest {
     fun `mixed latency requests all complete without being dropped`() =
         runTest {
             val latencies = listOf(100L, 50L, 200L, 10L, 150L)
+            // The engine serves requests on several threads at once; an unguarded list loses entries.
             val completionOrder = mutableListOf<Int>()
+            val completionLock = Mutex()
             val engine = MockEngine { request ->
                 val idx = request.url.encodedPath
                     .split("/")
                     .last()
                     .toIntOrNull() ?: 0
                 delay(latencies[idx % latencies.size])
-                completionOrder.add(idx)
+                completionLock.withLock { completionOrder.add(idx) }
                 respond(successBody(), HttpStatusCode.OK, successHeaders())
             }
             val networkClient = buildClient(engine)

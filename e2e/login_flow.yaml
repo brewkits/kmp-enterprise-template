@@ -1,31 +1,6 @@
 appId: com.kmp.base
 ---
-# Login Flow — Golden Path
-# Verifies: email input → password input → login tap → home screen appears
-
-- launchApp:
-    clearState: true
-
-- assertVisible:
-    text: "Email"
-
-- tapOn:
-    id: "email_field"
-
-- inputText: "demo@example.com"
-
-- tapOn:
-    id: "password_field"
-
-- inputText: "Demo@123456"
-
-- tapOn:
-    id: "login_button"
-
-# Expect home screen to appear within 5 seconds
-- assertVisible:
-    text: "Market"
-    timeout: 5000
-
+# Login Flow — golden path: credentials → home, with the login screen gone.
+- runFlow: common/sign_in.yaml
 - assertNotVisible:
-    text: "Sign In"
+    id: "login_button"

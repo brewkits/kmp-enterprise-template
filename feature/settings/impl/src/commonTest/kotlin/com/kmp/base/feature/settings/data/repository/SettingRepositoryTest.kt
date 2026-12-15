@@ -148,4 +148,22 @@ class SettingRepositoryTest {
                 assertEquals(lang, repo.getLanguage())
             }
         }
+
+    // Pushing a language at start-up recreates the Android activity, so only a choice is pushed.
+    @Test
+    fun `start-up leaves the platform language alone until the user has chosen one`() =
+        runTest(testDispatcher) {
+            val untouched = FakeLanguageManager().apply { lang = "fr" }
+            SettingRepositoryImpl(FakeLocalStorage(), untouched, backgroundScope)
+            testScheduler.runCurrent()
+            assertEquals("fr", untouched.lang)
+
+            val storage = FakeLocalStorage()
+            val first = SettingRepositoryImpl(storage, FakeLanguageManager(), backgroundScope)
+            first.changeLanguage(AppLanguage.VIETNAMESE)
+            val restarted = FakeLanguageManager()
+            SettingRepositoryImpl(storage, restarted, backgroundScope)
+            testScheduler.runCurrent()
+            assertEquals("vi", restarted.lang)
+        }
 }

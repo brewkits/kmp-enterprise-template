@@ -6,10 +6,22 @@ platform :ios do
     # Increment build number (optional, requires project setup)
     # increment_build_number(xcodeproj: "iosApp/iosApp.xcodeproj")
     
+    # Reads the APP_STORE_CONNECT_API_KEY_* environment variables.
+    app_store_connect_api_key
+
+    # ENV.fetch fails the lane instead of shipping the demo backend or unpinned TLS.
+    build_settings = {
+      "APP_ENV" => ENV.fetch("APP_ENV"),
+      "SSL_PIN_1" => ENV.fetch("SSL_PIN_1"),
+      "SSL_PIN_2" => ENV.fetch("SSL_PIN_2"),
+      "CURRENT_PROJECT_VERSION" => ENV.fetch("BUILD_NUMBER")
+    }
+
     build_app(
-      workspace: "iosApp/iosApp.xcworkspace", 
+      project: "iosApp/iosApp.xcodeproj",
       scheme: "iosApp",
-      export_method: "app-store"
+      export_method: "app-store",
+      xcargs: build_settings.map { |key, value| "#{key}=#{value.shellescape}" }.join(" ")
     )
     
     upload_to_testflight(

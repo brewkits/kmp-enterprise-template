@@ -1,5 +1,6 @@
 package com.kmp.base.feature.portfolio.presentation
 
+import kotlinx.coroutines.flow.onStart
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.mvi.BaseMviViewModel
@@ -52,6 +53,9 @@ class PortfolioViewModel(
             val marketFlow = marketRepository
                 .getMarketStream()
                 .let { if (sampleIntervalMs > 0) it.sample(sampleIntervalMs) else it }
+                // combine waits for every source; without a first value the screen would spin
+                // for as long as the live feed is silent or unreachable.
+                .onStart { emit(emptyList()) }
 
             combine(
                 portfolioFlow,

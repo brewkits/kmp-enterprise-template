@@ -55,6 +55,8 @@ val generateBuildConfig = tasks.register("generateBuildConfig") {
     }
     val xApiKey = localProps.getProperty("x.api.key") ?: System.getenv("X_API_KEY") ?: ""
     val outputDir = layout.buildDirectory.dir("generated/source/buildconfig/commonMain/kotlin")
+    // Declared so that changing the key regenerates the file instead of reusing the cached one.
+    inputs.property("xApiKey", xApiKey)
     outputs.dir(outputDir)
     
     doLast {

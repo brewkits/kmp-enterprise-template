@@ -4,6 +4,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.delay
@@ -16,6 +17,8 @@ import kotlinx.coroutines.delay
  * - Comprehensive Feature Mocks (Chat, User, etc.) with Paging support
  */
 object MockNetworkEngine {
+    /** The one password the demo backend refuses; every other one signs in. */
+    const val REJECTED_PASSWORD = "WrongPass"
     private const val MOCK_ACCESS_TOKEN = "valid_access_token"
     private const val MOCK_REFRESH_TOKEN = "valid_refresh_token"
     private const val EXPIRED_ACCESS_TOKEN = "expired_access_token"
@@ -40,6 +43,16 @@ object MockNetworkEngine {
             }
 
             when {
+                // --- AUTH: LOGIN, REJECTED --- so failure handling can be exercised offline.
+                path.endsWith("/v1/auth/login") && method == "POST" &&
+                    (request.body as? TextContent)?.text?.contains(REJECTED_PASSWORD) == true -> {
+                    respond(
+                        content = ByteReadChannel("""{"error": {"code": "400", "message": "Invalid credentials"}}"""),
+                        status = HttpStatusCode.BadRequest,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
                 // --- AUTH: LOGIN ---
                 path.endsWith("/v1/auth/login") && method == "POST" -> {
                     respond(
@@ -73,6 +86,31 @@ object MockNetworkEngine {
                             }
                             """.trimIndent()
                         ),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                // --- DEVICE: PUSH TOKEN AND ATTESTATION ---
+                path.endsWith("/v1/devices") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel("""{"data": {"accepted": true}}"""),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                path.endsWith("/v1/device/attestation/challenge") && method == "GET" -> {
+                    respond(
+                        content = ByteReadChannel("""{"data": {"nonce": "demo-challenge"}}"""),
+                        status = HttpStatusCode.OK,
+                        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+                    )
+                }
+
+                path.endsWith("/v1/device/attestation") && method == "POST" -> {
+                    respond(
+                        content = ByteReadChannel("""{"data": {"accepted": true}}"""),
                         status = HttpStatusCode.OK,
                         headers = headersOf("Content-Type", ContentType.Application.Json.toString())
                     )

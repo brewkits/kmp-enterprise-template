@@ -1,5 +1,6 @@
 package com.kmp.base.core.network.transformer
 
+import io.ktor.http.isSuccess
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.util.reflect.TypeInfo
@@ -37,8 +38,11 @@ class DirectTransformer : ResponseTransformer {
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> =
-        try {
+    ): NetworkResult<T> {
+        if (!response.status.isSuccess()) {
+            return NetworkResult.Error(code = response.status.value, exception = null, apiError = null)
+        }
+        return try {
             // Use Ktor's body() with TypeInfo for dynamic deserialization
             val data = response.body<T>(typeInfo)
             NetworkResult.Success(data)
@@ -49,6 +53,7 @@ class DirectTransformer : ResponseTransformer {
                 apiError = null
             )
         }
+    }
 
     override fun canHandle(response: HttpResponse): Boolean {
         // Can handle any content type, but should be explicitly chosen

@@ -1,0 +1,23 @@
+appId: com.kmp.base
+---
+# Starts from a clean install state and signs in with the demo backend.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login_button"
+    timeout: 30000
+- tapOn:
+    id: "email_field"
+- eraseText: 50
+- inputText: "demo@example.com"
+- tapOn:
+    id: "password_field"
+- eraseText: 50
+- inputText: "Demo@123456"
+- hideKeyboard
+- tapOn:
+    id: "login_button"
+- extendedWaitUntil:
+    visible: "Market Terminal"
+    timeout: 20000

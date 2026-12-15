@@ -100,4 +100,24 @@ class StandardRestTransformerTest {
             assertEquals("ERR_1", result.apiError?.code)
             assertEquals("Failure", result.apiError?.messageKey)
         }
+
+    @Test
+    fun `a server error is a failure even when the body decodes as an empty envelope`() =
+        runTest {
+            val mockEngine = MockEngine {
+                respond(
+                    content = """{"message": "boom"}""",
+                    status = HttpStatusCode.InternalServerError,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                )
+            }
+            val client = HttpClient(mockEngine) {
+                install(ContentNegotiation) { json(json) }
+            }
+
+            val result = transformer.transform<Unit>(client.get("/"), typeInfo<ApiResponse<Unit>>())
+
+            assertTrue(result is NetworkResult.Error)
+            assertEquals(500, result.code)
+        }
 }

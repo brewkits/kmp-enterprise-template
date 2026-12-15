@@ -83,9 +83,12 @@ class SessionManagerImpl(
             }
             if (!shouldLogout) return@withLock
 
-            // 1. Clear all local data (DB, Prefs, tokens, etc.) — exactly once
-            onClearData()
-            // 2. Broadcast system-wide logout event — exactly once
-            GlobalMviEvents.emit(GlobalMviEvent.Logout)
+            try {
+                onClearData()
+            } finally {
+                // The UI must leave the signed-in screens even if part of the cleanup failed.
+                userId = null
+                GlobalMviEvents.emit(GlobalMviEvent.Logout)
+            }
         }
 }

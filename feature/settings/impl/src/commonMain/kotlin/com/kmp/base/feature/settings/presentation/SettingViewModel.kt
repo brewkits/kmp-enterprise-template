@@ -98,14 +98,17 @@ class SettingViewModel(
     fun logout() =
         execute {
             reduce { copy(isLoading = true) }
-            try {
-                sessionManager.logout()
-                postSideEffect(SettingSideEffect.LogoutSuccess)
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error"))
-            } finally {
-                reduce { copy(isLoading = false) }
+            // Wipes the database and tokens, so it must not hold the intent queue.
+            launchEffect {
+                try {
+                    sessionManager.logout()
+                    execute { postSideEffect(SettingSideEffect.LogoutSuccess) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    execute { postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error")) }
+                } finally {
+                    execute { reduce { copy(isLoading = false) } }
+                }
             }
         }
 

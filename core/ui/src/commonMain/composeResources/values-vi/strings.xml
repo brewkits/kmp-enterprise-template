@@ -29,4 +29,32 @@
     <string name="portfolio_header_title">Danh mục của tôi</string>
     <string name="portfolio_total_balance">Tổng số dư</string>
     <string name="portfolio_available_cash">Tiền mặt khả dụng</string>
+
+    <!-- Messages and dialogs -->
+    <string name="msg_invalid_email">Vui lòng nhập đúng địa chỉ email</string>
+    <string name="msg_required_password">Bắt buộc nhập mật khẩu</string>
+    <string name="msg_invalid_otp">Vui lòng nhập mã gồm 6 chữ số</string>
+    <string name="msg_network_failed">Lỗi mạng. Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="msg_insufficient_balance">Số dư không đủ</string>
+    <string name="msg_verification_required">Bạn cần xác minh danh tính</string>
+    <string name="msg_update_required">Vui lòng cập nhật ứng dụng để tiếp tục</string>
+    <string name="msg_miniapp_blocked">Mini app không vượt qua kiểm tra bảo mật</string>
+    <string name="msg_session_expired">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</string>
+    <string name="msg_generic_error">Đã có lỗi xảy ra. Vui lòng thử lại.</string>
+    <string name="dialog_error_title">Lỗi</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Huỷ</string>
+    <string name="action_retry">Thử lại</string>
+    <string name="action_logout">Đăng xuất</string>
+    <string name="action_open_web">Mở trang web</string>
+    <string name="action_open_app">Mở</string>
+    <string name="lock_unlock">Mở khoá</string>
+    <string name="lock_prompt_title">Mở khoá ứng dụng</string>
+    <string name="lock_prompt_subtitle">Xác nhận danh tính để tiếp tục</string>
+    <string name="msg_access_denied">Bạn không có quyền truy cập.</string>
+    <string name="msg_server_error">Máy chủ đang gặp sự cố. Vui lòng thử lại sau.</string>
+    <string name="msg_not_found">Không tìm thấy.</string>
+    <string name="msg_invalid_request">Vui lòng kiểm tra lại thông tin và thử lại.</string>
+    <string name="msg_timeout">Yêu cầu quá thời gian chờ. Vui lòng thử lại.</string>
+    <string name="msg_device_compromised">Thiết bị này có vẻ đã bị root hoặc jailbreak. Dữ liệu của bạn có thể gặp rủi ro.</string>
 </resources>

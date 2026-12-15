@@ -84,11 +84,11 @@ kotlin {
             // 🚀 BUILD ISOLATION: di-aggregator is the only module that assembly implementation layers.
             implementation(project(":feature:di-aggregator"))
 
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
 
             implementation(libs.androidx.lifecycle.viewmodel)
             implementation(libs.androidx.lifecycle.runtime)
@@ -168,10 +168,10 @@ android {
         // SSL Certificate Pins — read priority: env var (CI) → local.properties → gradle.properties
         // CI:    export SSL_PIN_1="sha256/..."   export SSL_PIN_2="sha256/..."
         // Local: add ssl.pin1 / ssl.pin2 to local.properties (gitignored)
-        val sslPin1 = System.getenv("SSL_PIN_1")
+        val sslPin1 = System.getenv("SSL_PIN_1")?.takeIf { it.isNotBlank() }
             ?: (project.findProperty("ssl.pin1") as? String)
             ?: "sha256/PLACEHOLDER_NOT_CONFIGURED="
-        val sslPin2 = System.getenv("SSL_PIN_2")
+        val sslPin2 = System.getenv("SSL_PIN_2")?.takeIf { it.isNotBlank() }
             ?: (project.findProperty("ssl.pin2") as? String)
             ?: "sha256/PLACEHOLDER_NOT_CONFIGURED="
         buildConfigField("String", "SSL_PIN_1", "\"$sslPin1\"")
@@ -198,6 +198,12 @@ android {
             "Unknown app.env '$appEnv'. Expected one of: dev, staging, demo, prod."
         }
         buildConfigField("String", "APP_ENV", "\"$appEnv\"")
+
+        // Google Cloud project number for Play Integrity; 0 leaves attestation switched off.
+        val integrityProject = System.getenv("PLAY_INTEGRITY_PROJECT_NUMBER")?.takeIf { it.isNotBlank() }
+            ?: (project.findProperty("play.integrity.project") as? String)
+            ?: "0"
+        buildConfigField("long", "PLAY_INTEGRITY_PROJECT_NUMBER", "${integrityProject.toLong()}L")
     }
     buildFeatures {
         buildConfig = true
@@ -302,8 +308,7 @@ android {
 }
 
 composeCompiler {
-    // 🚀 BUG FIX: Use new featureFlags API for Strong Skipping
-    featureFlags.set(setOf(org.jetbrains.kotlin.compose.compiler.gradle.ComposeFeatureFlag.StrongSkipping))
+    // Strong skipping is the compiler default; naming the flag is an error from Kotlin 2.4.
     reportsDestination.set(layout.buildDirectory.dir("compose_compiler"))
 }
 
@@ -318,3 +323,11 @@ dependencyGuard {
 // Firebase is declared inside androidMain.dependencies above.
 // No additional root-level dependencies block needed.
 
+dependencies {
+    // Raises a transitive dependency of firebase-analytics past a published advisory.
+    constraints {
+        add("androidMainImplementation", libs.guava) {
+            because("GHSA-xxph-c9ww-hj94")
+        }
+    }
+}

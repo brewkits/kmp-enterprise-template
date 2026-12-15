@@ -38,7 +38,7 @@ echo "🧪 Running Tests..."
 ./gradlew testDebugUnitTest --parallel
 
 # 4. Coverage (Optional)
-if [[ "$1" == "--full" ]]; then
+if [[ "${1:-}" == "--full" ]]; then
     echo "📊 [Android/KMP] Generating coverage report & enforcing thresholds..."
     ./gradlew koverXmlReport koverHtmlReport koverVerify
     echo "📂 HTML: build/reports/kover/html/index.html"
@@ -53,7 +53,9 @@ if [[ "$1" == "--full" ]]; then
 fi
 
 # 5. Technical Debt Scan (Safe)
-echo "📝 Updating Technical Debt report..."
+# TECHNICAL_DEBT.md is tracked, so the generated listing goes to build/ instead.
+echo "📝 Collecting TODOs..."
+mkdir -p build
 # Use grep with --exclude-dir to avoid infinite loops and scanning binary/build folders
 # `|| true`: grep exits 1 when it finds no matches, which under `set -e` would abort the
 # script precisely when the codebase is clean. Zero TODOs is a success, not a failure.
@@ -61,7 +63,7 @@ grep -r "TODO" . \
     --exclude-dir={.git,.gradle,.kotlin,build,bin,iosApp/build} \
     --exclude="TECHNICAL_DEBT.md" \
     --exclude="*.hprof" \
-    > TECHNICAL_DEBT.md 2>/dev/null || true
-echo "✅ Done. See TECHNICAL_DEBT.md for details."
+    > build/todo-report.txt 2>/dev/null || true
+echo "✅ Done. See build/todo-report.txt for details."
 
 echo "✅ All checks passed! You are ready to push."

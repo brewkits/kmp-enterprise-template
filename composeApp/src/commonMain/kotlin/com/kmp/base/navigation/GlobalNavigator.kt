@@ -54,7 +54,7 @@ class GlobalNavigator(
      * Convenience for logout / forced re-login flows:
      * Navigate to [route] AND clear the entire back stack.
      */
-    fun navigateAndClear(route: Any) {
+    override fun navigateAndClear(route: Any) {
         _relay.dispatch(NavigationCommand.Push(route, clearBackStack = true))
     }
 }

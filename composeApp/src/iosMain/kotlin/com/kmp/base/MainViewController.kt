@@ -3,6 +3,7 @@ package com.kmp.base
 import androidx.compose.ui.window.ComposeUIViewController
 import com.kmp.base.app.App
 import com.kmp.base.app.DeepLinkInbox
+import com.kmp.base.push.PushRegistrar
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
@@ -30,6 +31,13 @@ fun handleDeepLink(uri: String) {
     object : KoinComponent {
         fun resolve(): DeepLinkInbox = get()
     }.resolve().post(uri)
+}
+
+/** Call from `application(_:didRegisterForRemoteNotificationsWithDeviceToken:)` with the hex token. */
+fun onApnsToken(hexToken: String) {
+    object : KoinComponent {
+        fun resolve(): PushRegistrar = get()
+    }.resolve().onNewToken(hexToken)
 }
 
 /**

@@ -148,8 +148,22 @@ class PiiRedactingTree(
         if (level == AppLogLevel.DEBUG || level == AppLogLevel.INFO) return false
 
         // WARNING and ERROR: sanitize then forward.
-        return delegate.log(level, tag, redactPii(message), throwable)
+        return delegate.log(level, tag, redactPii(message), throwable?.redacted())
     }
+
+    /**
+     * Exception messages carry the same data as log messages. The original is kept when clean,
+     * so crash grouping is unaffected; otherwise it is replaced by a redacted trace.
+     */
+    private fun Throwable.redacted(): Throwable {
+        val trace = stackTraceToString()
+        val clean = redactPii(trace)
+        return if (clean == trace) this else RedactedException(clean)
+    }
+
+    private class RedactedException(
+        redactedTrace: String
+    ) : RuntimeException(redactedTrace)
 
     companion object {
         // ── Regex patterns (compiled once, shared across all calls) ───────────

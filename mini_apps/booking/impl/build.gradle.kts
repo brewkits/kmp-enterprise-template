@@ -16,9 +16,9 @@ kotlin {
             implementation(project(":core:ui"))
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
         }
     }
 }

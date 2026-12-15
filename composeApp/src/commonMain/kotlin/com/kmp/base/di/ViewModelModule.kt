@@ -24,12 +24,14 @@ val viewModelModule = module {
             settingRepository = get(),
             securityChecker = get(),
             deviceAttestor = get(),
+            attestationGateway = get<com.kmp.base.data.DeviceRemoteDataSource>(),
             featureToggleService = get(),
             appLockManager = get(),
             performanceMonitor = get(),
             buildConfiguration = get(),
             inAppUpdateManager = getOrNull(),
-            deepLinkInbox = get()
+            deepLinkInbox = get(),
+            sessionManager = get()
         )
     }
 

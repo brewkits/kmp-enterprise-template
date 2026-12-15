@@ -79,8 +79,9 @@ class AppTokenProvider(
             // Use "" (not null) — null means "not yet loaded from storage".
             // "" means "loaded, token does not exist". Prevents a repeated storage hit
             // on the next getAccessToken() call after logout.
-            cachedAccessToken = ""
-            cachedRefreshToken = ""
+            // null, not "": an empty string would be served as the token until the next update.
+            cachedAccessToken = null
+            cachedRefreshToken = null
             localStorage.removeUserAccessToken()
             localStorage.removeUserRefreshToken()
         }

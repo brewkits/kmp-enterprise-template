@@ -36,6 +36,14 @@ class GuardedNavigator(
         }
     }
 
+    override fun navigateAndClear(route: Any) {
+        if (isPublicRoute(route) || sessionManager.isLoggedIn) {
+            delegate.navigateAndClear(route)
+        } else {
+            delegate.navigateAndClear(NavRoute.Login)
+        }
+    }
+
     override fun back() = delegate.back()
 
     override fun popToRoot() = delegate.popToRoot()

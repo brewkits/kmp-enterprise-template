@@ -105,4 +105,39 @@ internal class SettingViewModelTest {
             assertEquals(true, viewModel.state.value.isMemoVisible)
             assertEquals("This is a highly sensitive demo memo.", viewModel.state.value.decryptedMemo)
         }
+
+    @Test
+    internal fun `the memo is shown only after decryption and can be hidden again`() =
+        runTest(testDispatcher) {
+            viewModel.onSecureMemoChanged("note")
+            viewModel.decryptAndShowMemo()
+            advanceUntilIdle()
+            assertEquals("note", viewModel.state.value.decryptedMemo)
+            assertEquals(true, viewModel.state.value.isMemoVisible)
+
+            viewModel.hideMemo()
+            advanceUntilIdle()
+            assertEquals("", viewModel.state.value.decryptedMemo)
+            assertEquals(false, viewModel.state.value.isMemoVisible)
+        }
+
+    @Test
+    internal fun `saving the memo hides the plain text`() =
+        runTest(testDispatcher) {
+            viewModel.onSecureMemoChanged("note")
+            viewModel.decryptAndShowMemo()
+            viewModel.encryptAndSaveMemo()
+            advanceUntilIdle()
+
+            assertEquals("", viewModel.state.value.decryptedMemo)
+        }
+
+    @Test
+    internal fun `logout finishes without staying in the loading state`() =
+        runTest(testDispatcher) {
+            viewModel.logout()
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.state.value.isLoading)
+        }
 }

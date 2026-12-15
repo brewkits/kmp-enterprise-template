@@ -32,7 +32,13 @@ interface OutboxDao {
     @Query("SELECT COUNT(*) FROM outbox")
     fun getPendingTasksCount(): Flow<Int>
 
+    @Query("DELETE FROM outbox WHERE type = :type")
+    suspend fun deleteByType(type: String)
+
     /** Removes tasks after successful remote execution. */
+    @Query("DELETE FROM outbox")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM outbox WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 

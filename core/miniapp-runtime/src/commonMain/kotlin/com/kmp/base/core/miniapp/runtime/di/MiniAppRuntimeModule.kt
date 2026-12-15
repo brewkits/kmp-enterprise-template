@@ -1,5 +1,6 @@
 package com.kmp.base.core.miniapp.runtime.di
 
+import com.kmp.base.core.miniapp.runtime.permission.DenyAllPermissionManager
 import com.kmp.base.core.miniapp.api.MiniAppBridge
 import com.kmp.base.core.miniapp.api.MiniAppRegistry
 import com.kmp.base.core.miniapp.api.PermissionProxy
@@ -19,6 +20,6 @@ public val miniAppRuntimeModule = module {
             )
     }
     single { MiniAppManager(get(), getKoin(), get()) }
-    single<PermissionProxy> { HostPermissionProxy(get()) }
+    single<PermissionProxy> { HostPermissionProxy(getOrNull() ?: DenyAllPermissionManager()) }
     single<MiniAppBridge> { MiniAppBridgeImpl(get(), get(), get(), get(), get()) }
 }

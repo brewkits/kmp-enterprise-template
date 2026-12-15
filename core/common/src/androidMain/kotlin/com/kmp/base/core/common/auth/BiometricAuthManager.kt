@@ -1,5 +1,8 @@
 package com.kmp.base.core.common.auth
 
+import android.os.Build
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -21,7 +24,17 @@ class AndroidBiometricAuthManager(
 ) : BiometricAuthManager {
     private val biometricManager = BiometricManager.from(context)
 
-    override suspend fun isAvailable(): Boolean = biometricManager.canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+    // Device PIN/pattern is accepted as well: a user without an enrolled strong biometric must
+    // still be able to get past the app lock. STRONG|DEVICE_CREDENTIAL is unsupported on API 28-29,
+    // so older releases use WEAK|DEVICE_CREDENTIAL.
+    private val unlockAuthenticators: Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+        } else {
+            BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        }
+
+    override suspend fun isAvailable(): Boolean = biometricManager.canAuthenticate(unlockAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS
 
     override suspend fun authenticate(
         title: String,
@@ -58,6 +71,7 @@ class AndroidBiometricAuthManager(
 
                         BiometricPrompt.ERROR_HW_NOT_PRESENT,
                         BiometricPrompt.ERROR_NO_BIOMETRICS,
+                        BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL,
                         BiometricPrompt.ERROR_HW_UNAVAILABLE -> BiometricResult.NotAvailable
 
                         else -> BiometricResult.Error(errString.toString())
@@ -67,13 +81,20 @@ class AndroidBiometricAuthManager(
             }
 
             val prompt = BiometricPrompt(activity, executor, callback)
-            val info = BiometricPrompt.PromptInfo
+            val builder = BiometricPrompt.PromptInfo
                 .Builder()
                 .setTitle(title)
                 .setSubtitle(subtitle)
-                .setNegativeButtonText("Cancel")
-                .setAllowedAuthenticators(BIOMETRIC_STRONG)
-                .build()
+            if (cryptoObject != null) {
+                // A Keystore-bound operation must be unlocked by a strong biometric.
+                builder
+                    .setAllowedAuthenticators(BIOMETRIC_STRONG)
+                    .setNegativeButtonText(activity.getString(android.R.string.cancel))
+            } else {
+                // The platform forbids a negative button when the device credential is allowed.
+                builder.setAllowedAuthenticators(unlockAuthenticators)
+            }
+            val info = builder.build()
 
             if (cryptoObject != null) {
                 prompt.authenticate(info, cryptoObject)

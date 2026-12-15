@@ -60,32 +60,19 @@ class CircuitBreaker(
             state
         }
 
-    suspend fun <T> execute(block: suspend () -> T): T {
-        val currentState = currentState()
-        when {
-            currentState == State.OPEN -> {
-                throw CircuitOpenException("Circuit [$name] is OPEN — request rejected")
-            }
-
-            // HALF_OPEN: allow only one probe through; block all concurrent callers fast.
-            currentState == State.HALF_OPEN -> {
-                val allowProbe = mutex.withLock {
-                    if (probeInFlight) {
-                        false
-                    } else {
-                        probeInFlight = true
-                        true
-                    }
-                }
-                if (!allowProbe) throw CircuitOpenException("Circuit [$name] is HALF_OPEN — probe already in flight")
-            }
-
-            else -> {}
-        }
+    /**
+     * Runs [block] under the breaker. An exception counts as a failure according to the failure
+     * predicate; [isFailure] marks results that are failures too, such as an HTTP 5xx response.
+     */
+    suspend fun <T> execute(
+        isFailure: (T) -> Boolean = { false },
+        block: suspend () -> T
+    ): T {
+        admit()
 
         return try {
             val result = block()
-            onSuccess()
+            if (isFailure(result)) onFailure() else onSuccess()
             result
         } catch (e: CancellationException) {
             // Cancellation is not a service failure — do NOT trip the breaker.
@@ -99,6 +86,23 @@ class CircuitBreaker(
             throw e
         }
     }
+
+    /** Throws unless the breaker lets this call through; a half-open breaker admits one probe. */
+    private suspend fun admit() {
+        val rejection = when (currentState()) {
+            State.OPEN -> "is OPEN — request rejected"
+            State.HALF_OPEN -> "is HALF_OPEN — probe already in flight".takeUnless { claimProbe() }
+            State.CLOSED -> null
+        }
+        if (rejection != null) throw CircuitOpenException("Circuit [$name] $rejection")
+    }
+
+    private suspend fun claimProbe(): Boolean =
+        mutex.withLock {
+            val free = !probeInFlight
+            probeInFlight = true
+            free
+        }
 
     private suspend fun onSuccess() =
         mutex.withLock {

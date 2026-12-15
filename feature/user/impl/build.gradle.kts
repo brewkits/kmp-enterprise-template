@@ -39,11 +39,11 @@ kotlin {
             implementation(project(":core:database"))
             implementation(project(":core:ui"))
 
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
-            implementation(compose.components.resources)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
 
             implementation(libs.koin.core)
             implementation(libs.koin.annotations)

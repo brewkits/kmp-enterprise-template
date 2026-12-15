@@ -53,6 +53,18 @@ class DatabaseOutboxTest {
         }
 
     @Test
+    fun `outbox - replace keeps only the latest task of a type`() =
+        runTest {
+            dataSource.replace("TOKEN", "old")
+            dataSource.replace("OTHER", "kept")
+            dataSource.replace("TOKEN", "new")
+
+            val pending = dataSource.getPendingTasks()
+
+            assertEquals(listOf("kept", "new"), pending.map { it.payload }.sorted())
+        }
+
+    @Test
     fun `outbox - deletion by ids cleans up successful tasks`() =
         runTest {
             dao.insertTask(OutboxEntity(id = 1, type = "MSG", payload = "A"))

@@ -24,7 +24,7 @@ class MiniAppBridgeImpl(
         // Simple mapping for this research phase.
         // In production, this would go through DeepLinkRouter.
         if (deepLink.contains("home")) {
-            navigator.navigateTo(NavRoute.Home)
+            navigator.navigateTo(NavRoute.Home())
         }
     }
 

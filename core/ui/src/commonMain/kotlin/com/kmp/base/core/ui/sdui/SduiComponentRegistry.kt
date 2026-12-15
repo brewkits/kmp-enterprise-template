@@ -7,7 +7,8 @@ import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Maps SDUI types from JSON to actual Compose components.
@@ -27,13 +28,13 @@ object SduiComponentRegistry {
     init {
         // Register default base components
         register("text") { props, _ ->
-            val textValue = props?.get("text")?.jsonPrimitive?.content ?: ""
+            val textValue = props.string("text") ?: ""
             Text(text = textValue)
         }
 
         register("button") { props, _ ->
-            val label = props?.get("label")?.jsonPrimitive?.content ?: "Button"
-            val actionUrl = props?.get("actionUrl")?.jsonPrimitive?.content
+            val label = props.string("label") ?: "Button"
+            val actionUrl = props.string("actionUrl")
             Button(onClick = {
                 actionUrl?.let { url ->
                     onButtonClick?.invoke(url)
@@ -89,3 +90,6 @@ object SduiComponentRegistry {
         }
     }
 }
+
+/** The string value of [key], or null when it is missing or is not a primitive. */
+private fun JsonObject?.string(key: String): String? = (this?.get(key) as? JsonPrimitive)?.contentOrNull

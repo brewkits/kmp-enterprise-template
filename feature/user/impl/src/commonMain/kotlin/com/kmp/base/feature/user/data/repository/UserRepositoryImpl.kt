@@ -59,7 +59,21 @@ class UserRepositoryImpl(
             }
 
             // 2. Fetch from Remote
-            val remoteResult = remoteDataSource.getProfile(id.toLong())
+            val numericId = id.toLongOrNull()
+            if (numericId == null) {
+                // The profile endpoint is keyed by a number; other ids only have the cached copy.
+                AppLogger.w("UserRepositoryImpl", "Profile id is not numeric; skipping the remote fetch")
+                if (localUser == null) {
+                    emit(
+                        DataResult.Error(
+                            com.kmp.base.core.error.model
+                                .ApiError(messageKey = "error_generic")
+                        )
+                    )
+                }
+                return@flow
+            }
+            val remoteResult = remoteDataSource.getProfile(numericId)
             when (remoteResult) {
                 is NetworkResult.Success -> {
                     val user = remoteResult.data

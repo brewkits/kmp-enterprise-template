@@ -1,5 +1,17 @@
 package com.kmp.base.ui.common
 
+import com.kmp.base.core.error.model.ErrorSeverity
+import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.action_cancel
+import com.kmp.base.core.ui.action_logout
+import com.kmp.base.core.ui.action_ok
+import com.kmp.base.core.ui.action_open_app
+import com.kmp.base.core.ui.action_open_web
+import com.kmp.base.core.ui.action_retry
+import com.kmp.base.core.ui.dialog_error_title
+import com.kmp.base.core.ui.i18n.localizedMessage
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,7 +24,7 @@ import com.kmp.base.core.error.model.ErrorAction
 fun GlobalErrorHandler(
     error: ApiError?,
     onDismiss: () -> Unit,
-    onRetry: () -> Unit = {},
+    onRetry: (() -> Unit)? = null,
     onLogout: () -> Unit = {}
 ) {
     // 🚩 BUG FIX: Use LaunchedEffect to handle side effects of error state changes
@@ -21,24 +33,23 @@ fun GlobalErrorHandler(
 
     val uriHandler = LocalUriHandler.current
 
-    // Real localization: Map messageKey to actual user-friendly strings.
-    // If you don't have a sophisticated ResourceMapper, at least fallback gracefully.
-    val message = error.messageKey ?: "An unexpected error occurred"
-
-    val title = "Error" // Should also use stringResource(Res.string.error_title)
+    val message = localizedMessage(error.messageKey)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        // Low severity is informational (e.g. a toast-like notice), so no "Error" heading.
+        title = errorTitle(error),
         text = { Text(message) },
         confirmButton = {
-            when (error.action) {
+            // Without a retry handler the button would do nothing, so plain OK is shown instead.
+            val action = if (error.action == ErrorAction.RETRY && onRetry == null) ErrorAction.NONE else error.action
+            when (action) {
                 ErrorAction.RETRY -> {
                     TextButton(onClick = {
                         onDismiss()
-                        onRetry()
+                        onRetry?.invoke()
                     }) {
-                        Text("Retry") // Should be stringResource(Res.string.retry)
+                        Text(stringResource(Res.string.action_retry))
                     }
                 }
 
@@ -47,32 +58,46 @@ fun GlobalErrorHandler(
                         onDismiss()
                         onLogout()
                     }) {
-                        Text("Logout") // Should be stringResource(Res.string.logout)
+                        Text(stringResource(Res.string.action_logout))
                     }
                 }
 
                 ErrorAction.DEEP_LINK, ErrorAction.OPEN_WEB -> {
                     TextButton(onClick = {
                         onDismiss()
-                        error.actionData?.let { uriHandler.openUri(it) }
+                        error.actionData?.let { uri ->
+                            runCatching { uriHandler.openUri(uri) }
+                                .onFailure { AppLogger.e("GlobalErrorHandler", "Nothing can open $uri", it) }
+                        }
                     }) {
-                        Text(if (error.action == ErrorAction.OPEN_WEB) "Open Web" else "Open App")
+                        val label = if (error.action == ErrorAction.OPEN_WEB) {
+                            Res.string.action_open_web
+                        } else {
+                            Res.string.action_open_app
+                        }
+                        Text(stringResource(label))
                     }
                 }
 
                 else -> {
                     TextButton(onClick = onDismiss) {
-                        Text("OK")
+                        Text(stringResource(Res.string.action_ok))
                     }
                 }
             }
         },
         dismissButton = {
-            if (error.action != ErrorAction.NONE) {
+            val hasAction = error.action != ErrorAction.NONE && (error.action != ErrorAction.RETRY || onRetry != null)
+            if (hasAction) {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.action_cancel))
                 }
             }
         }
     )
+}
+
+private fun errorTitle(error: ApiError): (@Composable () -> Unit)? {
+    if (error.severity == ErrorSeverity.LOW) return null
+    return { Text(stringResource(Res.string.dialog_error_title)) }
 }

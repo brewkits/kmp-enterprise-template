@@ -42,7 +42,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Handle deep link from cold-start (notification tap, OS launcher, share sheet).
-        intent?.data?.toString()?.let { uri -> appViewModel.handleDeepLink(uri) }
+        // Only for a fresh launch: a recreated activity (rotation, process restore) still holds the
+        // original intent and would open the same link again.
+        if (savedInstanceState == null) {
+            intent?.let(::deepLinkOf)?.let { uri -> appViewModel.handleDeepLink(uri) }
+        }
 
         setContent {
             // Exposes Compose testTags as resource ids so UiAutomator (the :benchmark
@@ -57,12 +61,21 @@ class MainActivity : AppCompatActivity() {
      * Called when the Activity is already running and a new deep link arrives
      * (e.g. user taps another push notification while the app is in foreground).
      */
+    override fun onDestroy() {
+        ActivityHolder.clearActivity(this)
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Keep getIntent() current so a later recreation does not replay the launch intent's link.
         setIntent(intent)
-        intent.data?.toString()?.let { uri -> appViewModel.handleDeepLink(uri) }
+        deepLinkOf(intent)?.let { uri -> appViewModel.handleDeepLink(uri) }
     }
+
+    // Tapping a notification shown by the system (app in background) delivers the message data
+    // as extras, not as intent data. DeepLinkRouter validates either source the same way.
+    private fun deepLinkOf(intent: Intent): String? = intent.data?.toString() ?: intent.getStringExtra("deepLink")
 }
 
 @Preview

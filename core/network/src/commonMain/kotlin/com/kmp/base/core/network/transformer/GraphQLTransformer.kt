@@ -5,7 +5,10 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.util.reflect.TypeInfo
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 import kotlinx.serialization.json.JsonElement
 import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.core.error.model.ErrorAction
@@ -56,38 +59,27 @@ class GraphQLTransformer : ResponseTransformer {
         val extensions: Map<String, JsonElement>? = null
     )
 
+    private val json = Json { ignoreUnknownKeys = true }
+
+    /**
+     * [typeInfo] describes `ApiResponse<T>`, as the data source passes it. `T` is erased here, so
+     * `data` is read as raw JSON first and then decoded with the serializer for that type.
+     */
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
     ): NetworkResult<T> =
         try {
-            // Ktor's body<T>() relies on content negotiation and type inference
-            val graphQLResponse = response.body<GraphQLResponse<T>>()
+            val body = response.body<GraphQLResponse<JsonElement>>()
+            val firstError = body.errors?.firstOrNull()
 
-            // Check for GraphQL errors
-            if (!graphQLResponse.errors.isNullOrEmpty()) {
-                val firstError = graphQLResponse.errors.first()
-                val errorCode = firstError.extensions
-                    ?.get("code")
-                    ?.toString()
-                    ?.trim('"') ?: "GRAPHQL_ERROR"
-
-                val apiError = ApiError(
-                    code = errorCode,
-                    messageKey = firstError.message,
-                    severity = ErrorSeverity.MEDIUM,
-                    action = ErrorAction.NONE,
-                    actionData = firstError.path?.joinToString(".") ?: "unknown"
-                )
-
-                NetworkResult.Error(
-                    code = response.status.value,
-                    exception = null,
-                    apiError = apiError
-                )
+            if (firstError != null) {
+                NetworkResult.Error(code = response.status.value, exception = null, apiError = firstError.toApiError())
             } else {
-                NetworkResult.Success(graphQLResponse.data)
+                NetworkResult.Success(body.data?.let { decode<T>(it, typeInfo) })
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             NetworkResult.Error(
                 code = response.status.value,
@@ -95,6 +87,36 @@ class GraphQLTransformer : ResponseTransformer {
                 apiError = null
             )
         }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> decode(
+        data: JsonElement,
+        typeInfo: TypeInfo
+    ): T {
+        val dataType = requireNotNull(
+            typeInfo.kotlinType
+                ?.arguments
+                ?.firstOrNull()
+                ?.type
+        ) {
+            "GraphQLTransformer needs the ApiResponse<T> type"
+        }
+        return json.decodeFromJsonElement(serializer(dataType), data) as T
+    }
+
+    private fun GraphQLError.toApiError(): ApiError {
+        val errorCode = extensions
+            ?.get("code")
+            ?.toString()
+            ?.trim('"') ?: "GRAPHQL_ERROR"
+        return ApiError(
+            code = errorCode,
+            messageKey = message,
+            severity = ErrorSeverity.MEDIUM,
+            action = ErrorAction.NONE,
+            actionData = path?.joinToString(".") ?: "unknown"
+        )
+    }
 
     override fun canHandle(response: HttpResponse): Boolean {
         // GraphQL typically uses application/json but can be detected by structure

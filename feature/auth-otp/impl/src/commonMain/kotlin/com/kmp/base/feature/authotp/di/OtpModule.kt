@@ -15,7 +15,7 @@ val otpModule = module {
     singleOf(::OtpRemoteDataSource)
     singleOf(::OtpRepositoryImpl) bind OtpRepository::class
 
-    viewModel { OtpViewModel(get(), get(), get()) }
+    viewModel { params -> OtpViewModel(otpRepository = get(), session = params.get()) }
 
     singleOf(::AuthOtpFeatureImpl) bind AuthOtpFeatureApi::class
 }

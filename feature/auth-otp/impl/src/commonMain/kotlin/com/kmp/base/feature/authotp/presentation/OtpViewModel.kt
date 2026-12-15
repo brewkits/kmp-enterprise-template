@@ -62,9 +62,12 @@ class OtpViewModel(
 
     fun onCodeChanged(value: String) {
         execute {
+            // Ignored while verifying, so one code is never submitted twice.
+            if (state.isLoading) return@execute
             val clean = value.filter { it.isDigit() }.take(6)
             reduce { copy(code = clean, codeError = null) }
             if (clean.length == 6) {
+                reduce { copy(isLoading = true) }
                 launchEffect { verifyInternal(clean) }
             }
         }
@@ -72,6 +75,7 @@ class OtpViewModel(
 
     fun onVerifyClick() {
         execute {
+            if (state.isLoading) return@execute
             val currentCode = state.code
             if (currentCode.length < 6) {
                 reduce { copy(codeError = ApiError(messageKey = ERROR_INVALID_CODE)) }

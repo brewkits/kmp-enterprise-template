@@ -1,41 +1,38 @@
 appId: com.kmp.base
 ---
-# Rate Limit Protection — Login Brute Force Guard
-# Verifies: 5 rapid failed login attempts → 6th attempt shows rate limit message
-
+# Rate Limit Protection — login brute-force guard.
+# The demo backend refuses the password "WrongPass"; the 6th attempt must be stopped on the device.
 - launchApp:
     clearState: true
-
-- assertVisible:
-    text: "Email"
-
+- extendedWaitUntil:
+    visible:
+      id: "login_button"
+    timeout: 30000
+- tapOn:
+    id: "email_field"
+# The demo build pre-fills this field.
+- eraseText: 50
+- inputText: "attacker@evil.com"
 - repeat:
     times: 5
     commands:
       - tapOn:
-          id: "email_field"
-      - clearText
-      - inputText: "attacker@evil.com"
-      - tapOn:
           id: "password_field"
-      - clearText
       - inputText: "WrongPass"
+      - hideKeyboard
       - tapOn:
           id: "login_button"
-      - waitForAnimationToEnd
-
-# 6th attempt — should be blocked
-- tapOn:
-    id: "email_field"
-- clearText
-- inputText: "attacker@evil.com"
+      # The server's refusal, in a dialog.
+      - extendedWaitUntil:
+          visible: "OK"
+          timeout: 10000
+      - tapOn: "OK"
 - tapOn:
     id: "password_field"
-- clearText
 - inputText: "WrongPass"
+- hideKeyboard
 - tapOn:
     id: "login_button"
-
-- assertVisible:
-    text: "Too many login attempts"
-    timeout: 3000
+- extendedWaitUntil:
+    visible: "Too many login attempts.*"
+    timeout: 5000

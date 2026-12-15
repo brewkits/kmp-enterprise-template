@@ -31,4 +31,7 @@ expect object AppBuildConfig {
      * iOS: set `AppEnv` in `Config.xcconfig`, surfaced through Info.plist.
      */
     val appEnv: String
+
+    /** Selects the store link: the Play Store on Android, the App Store on iOS. */
+    val isAndroid: Boolean
 }

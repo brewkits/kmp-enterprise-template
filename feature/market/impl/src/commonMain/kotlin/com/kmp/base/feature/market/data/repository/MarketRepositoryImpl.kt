@@ -81,8 +81,10 @@ class MarketRepositoryImpl(
                             }
                         }
                     }
-                    // Session closed gracefully — server-side disconnect
+                    // Session closed gracefully — server-side disconnect. Wait before reconnecting,
+                    // or a server that accepts and immediately closes is hammered in a tight loop.
                     _connectionState.value = WebSocketConnectionState.Disconnected
+                    delay(BACKOFF_DELAYS_MS.first())
                 } catch (e: CancellationException) {
                     _connectionState.value = WebSocketConnectionState.Disconnected
                     throw e

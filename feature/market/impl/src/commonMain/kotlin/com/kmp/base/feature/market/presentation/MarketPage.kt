@@ -69,7 +69,7 @@ fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                BrewKitsLogo(modifier = Modifier.size(32.dp))
+                BrewKitsLogo(size = 32.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(Res.string.market_header_title),
@@ -127,8 +127,6 @@ private fun MarketStatsRow(state: MarketState) {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        StatCard("Market Cap", "$1.2T", Modifier.weight(1f))
-        StatCard("Volume", "$45B", Modifier.weight(1f))
         StatCard("Active", "${state.items.size}", Modifier.weight(1f))
     }
 }

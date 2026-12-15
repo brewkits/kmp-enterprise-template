@@ -1,5 +1,8 @@
 package com.kmp.base.feature.authotp.presentation
 
+import com.kmp.base.core.ui.mvi.collectAsEffect
+import com.kmp.base.core.ui.mvi.CollectUiActions
+import com.kmp.base.core.ui.i18n.localizedMessage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +40,14 @@ fun OtpPage(
     viewModel: OtpViewModel,
     onVerified: () -> Unit,
 ) {
+    CollectUiActions(viewModel)
+    viewModel.sideEffect.collectAsEffect { effect ->
+        when (effect) {
+            OtpSideEffect.VerifySuccess -> onVerified()
+            else -> Unit
+        }
+    }
+
     val uiState: State<OtpState> = viewModel.state.collectAsState()
     val code = uiState.value.code
     val codeErrorKey = uiState.value.codeError?.messageKey
@@ -85,7 +96,7 @@ fun OtpPage(
                 isError = codeErrorKey != null,
                 supportingText = if (codeErrorKey != null) {
                     @Composable {
-                        Text(codeErrorKey, color = MaterialTheme.colorScheme.error)
+                        Text(localizedMessage(codeErrorKey), color = MaterialTheme.colorScheme.error)
                     }
                 } else {
                     null

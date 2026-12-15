@@ -6,9 +6,22 @@ import com.kmp.base.core.common.platform.AppContextProvider
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
+/** Google Cloud project number for Play Integrity; the app sets it at start-up. 0 = not configured. */
+object PlayIntegrityConfig {
+    var cloudProjectNumber: Long = 0L
+}
+
 actual open class DeviceAttestor actual constructor() {
     actual open suspend fun requestAttestation(nonce: String): AttestationResult {
-        return try {
+        val projectNumber = PlayIntegrityConfig.cloudProjectNumber
+        return if (projectNumber == 0L) AttestationResult.Unavailable else attest(nonce, projectNumber)
+    }
+
+    private suspend fun attest(
+        nonce: String,
+        projectNumber: Long
+    ): AttestationResult =
+        try {
             val context = AppContextProvider.context
             val integrityManager = IntegrityManagerFactory.createStandard(context)
 
@@ -17,8 +30,7 @@ actual open class DeviceAttestor actual constructor() {
                     .prepareIntegrityToken(
                         StandardIntegrityManager.PrepareIntegrityTokenRequest
                             .builder()
-                            // Replace 0L with your Google Cloud Project Number from Cloud Console.
-                            .setCloudProjectNumber(0L)
+                            .setCloudProjectNumber(projectNumber)
                             .build()
                     ).addOnSuccessListener { cont.resume(it) }
                     .addOnFailureListener { cont.resume(null) }
@@ -43,5 +55,4 @@ actual open class DeviceAttestor actual constructor() {
         } catch (e: Exception) {
             AttestationResult.Failure(e.message ?: "Unknown error")
         }
-    }
 }

@@ -21,6 +21,9 @@ interface Navigator {
     fun navigateTo(route: Any)
 
     /** Pop the current screen off the back stack. */
+    // Navigates to the route and removes every other destination from the back stack.
+    fun navigateAndClear(route: Any)
+
     fun back()
 
     /** Clear the entire back stack and return to the root destination. */

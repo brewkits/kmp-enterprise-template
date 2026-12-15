@@ -1,4 +1,6 @@
 [versions]
+# Not used directly: firebase-analytics pulls in 32.0.0, which has GHSA-xxph-c9ww-hj94.
+guava = "33.7.2-android"
 # Shared by the atomicfu library and Gradle plugin; they must move together.
 atomicfu = "0.33.0"
 agp = "8.13.2"
@@ -7,6 +9,8 @@ android-minSdk = "26"
 android-targetSdk = "36"
 kotlin = "2.3.20"
 composeMultiplatform = "1.11.1"
+# Material3 is versioned on its own line, not with Compose Multiplatform.
+composeMaterial3 = "1.9.0"
 ksp = "2.3.12"
 androidx-activity = "1.13.0"
 androidx-appcompat = "1.8.0"
@@ -45,9 +49,10 @@ dependency-guard = "0.5.0"
 kotest = "6.2.5"
 binary-compatibility-validator = "0.18.2"
 certificatetransparency = "2.8.20"
-firebase-bom = "33.1.0"
+firebase-bom = "34.19.0"
 
 [libraries]
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
 # Gradle plugin classpath deps — used by build-logic convention plugins
 plugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 plugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -83,7 +88,8 @@ cryptography-provider-apple = { module = "dev.whyoleg.cryptography:cryptography-
 cryptography-provider-cryptokit = { module = "dev.whyoleg.cryptography:cryptography-provider-cryptokit", version.ref = "cryptography-kotlin" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMaterial3" }
+compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "composeMultiplatform" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "composeMultiplatform" }

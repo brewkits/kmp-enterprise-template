@@ -21,12 +21,15 @@ import kotlinx.coroutines.launch
 
 public class BookingMiniApp : MiniApp {
     override val manifest: MiniAppManifest = MiniAppManifest(
-        id = "mini-app-booking",
+        // Must equal the last segment of entryDeepLink: links are resolved by id.
+        id = "booking",
         name = "Booking Services",
         version = "1.1.0",
         entryDeepLink = "kmpbase://miniapp/booking",
         requiredPermissions = listOf("android.permission.ACCESS_FINE_LOCATION"),
-        signature = "PLATINUM_MOCK_SIGNATURE_OK" // Valid signature bypasses verifying abort
+        // Demo signature, accepted by debug non-production builds only. A real release needs an
+        // RSA-PSS signature from the publisher key.
+        signature = "valid_sig_booking"
     )
 
     override var scope: org.koin.core.scope.Scope? = null

@@ -1,5 +1,6 @@
 package com.kmp.base
 
+import java.util.regex.Pattern
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
@@ -14,7 +15,8 @@ private const val UI_TIMEOUT_MS = 10_000L
  * as resource ids by MainActivity (testTagsAsResourceId).
  */
 internal fun MacrobenchmarkScope.signInAndOpenMarket() {
-    device.wait(Until.hasObject(By.res("login_button")), UI_TIMEOUT_MS)
+    // With a saved session the app opens on the market screen and there is no login button.
+    device.wait(Until.hasObject(By.res(Pattern.compile("login_button|market_list"))), UI_TIMEOUT_MS)
     device.findObject(By.res("login_button"))?.click()
     check(device.wait(Until.hasObject(By.res("market_list")), UI_TIMEOUT_MS)) {
         "Market list did not appear after signing in"

@@ -4,5 +4,5 @@ apple_id("dev@yourcompany.com") # Tài khoản Developer Apple
 itc_team_id("123456789") # Team ID trên App Store Connect (Lấy trong URL)
 
 # Thông tin Google Play
-json_key_file("") # Sẽ truyền bằng ENV["SUPPLY_JSON_KEY"] thay vì hardcode
+json_key_file(ENV["SUPPLY_JSON_KEY"]) # Đường dẫn tới file JSON, truyền qua biến môi trường
 package_name("com.kmp.base") # Application ID trên Play Store

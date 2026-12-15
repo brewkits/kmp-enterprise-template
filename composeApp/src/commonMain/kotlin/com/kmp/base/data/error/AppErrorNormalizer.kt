@@ -36,16 +36,16 @@ class AppErrorNormalizer(
                 code = "1020",
                 messageKey = "error.insufficient_balance",
                 severity = ErrorSeverity.MEDIUM,
-                action = ErrorAction.DEEP_LINK,
-                actionData = "app://deposit"
+                // No screen handles this yet, so no action button is offered.
+                action = ErrorAction.NONE
             )
 
             "2001" -> ApiError(
                 code = "2001",
                 messageKey = "error.verification_required",
                 severity = ErrorSeverity.HIGH,
-                action = ErrorAction.DEEP_LINK,
-                actionData = "app://kyc"
+                // No screen handles this yet, so no action button is offered.
+                action = ErrorAction.NONE
             )
 
             "9999" -> ApiError(

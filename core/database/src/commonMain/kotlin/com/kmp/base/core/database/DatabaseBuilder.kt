@@ -122,8 +122,7 @@ fun getAppDatabase(
         buildDb()
     } catch (e: Throwable) {
         if (isDatabaseCorruptionError(e)) {
-            // Hardware key was rotated (biometric change, OS upgrade), the file is corrupt,
-            // or the native library failed to load correctly.
+            // Hardware key was rotated (biometric change, OS upgrade) or the file is corrupt.
             // Wipe the database and restart with a clean slate. Local data is lost.
             //
             // This is destructive and irreversible, so it must never happen silently — an
@@ -143,8 +142,8 @@ fun getAppDatabase(
 }
 
 /**
- * Returns true when [e] indicates a decryption failure, file corruption, or library loading
- * error — scenarios where deleting and recreating the database is the correct recovery path.
+ * Returns true when [e] indicates a decryption failure or file corruption — scenarios
+ * where deleting and recreating the database is the correct recovery path.
  *
  * We match on exception class names and message substrings rather than exact types to
  * avoid adding platform-specific SQLCipher/SQLite imports to commonMain.
@@ -175,10 +174,10 @@ internal fun isDatabaseCorruptionError(e: Throwable): Boolean {
 // "out of memory" / "SQLiteOutOfMemoryException" were previously included and have been
 // removed: memory pressure is transient and says nothing about the integrity of the file
 // on disk. A single OOM while opening the database would have wiped it permanently.
+// "unable to open" and "UnsatisfiedLinkError" are excluded for the same reason: a full disk, a
+// permission problem or a missing native library leave the file itself intact.
 private fun String.matchesCorruption() =
     contains("corrupt", ignoreCase = true) ||
-        contains("unable to open", ignoreCase = true) ||
         contains("SQLiteDatabaseCorrupt", ignoreCase = true) ||
         contains("decrypt", ignoreCase = true) ||
-        contains("SQLITE_NOTADB", ignoreCase = true) ||
-        contains("UnsatisfiedLinkError", ignoreCase = true)
+        contains("SQLITE_NOTADB", ignoreCase = true)

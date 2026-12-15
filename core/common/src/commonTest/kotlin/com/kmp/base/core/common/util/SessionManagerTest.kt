@@ -1,5 +1,7 @@
 package com.kmp.base.core.common.util
 
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import com.kmp.base.core.common.mvi.GlobalMviEvents
 import com.kmp.base.core.common.mvi.GlobalMviEvent
 import kotlinx.coroutines.test.runTest
@@ -93,5 +95,24 @@ class SessionManagerTest {
             // Data should only be cleared ONCE
             assertEquals(1, clearCount)
             assertFalse(manager.isLoggedIn)
+        }
+
+    @Test
+    fun `logout still ends the session when clearing data fails`() =
+        runTest {
+            val manager = SessionManagerImpl(
+                readIsLoggedIn = { true },
+                onClearData = { error("disk full") }
+            )
+            manager.onLoginSuccess("user-42")
+
+            GlobalMviEvents.events.test {
+                assertFailsWith<IllegalStateException> { manager.logout() }
+                assertEquals(GlobalMviEvent.Logout, awaitItem())
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            assertFalse(manager.isLoggedIn)
+            assertNull(manager.userId)
         }
 }

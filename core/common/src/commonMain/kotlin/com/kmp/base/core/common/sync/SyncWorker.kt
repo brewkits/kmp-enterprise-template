@@ -4,6 +4,8 @@ import com.kmp.base.core.logger.AppLogger
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 
 /**
@@ -97,6 +99,9 @@ class SyncWorker(
     private val handlers: List<OutboxTaskHandler>,
     private val json: Json
 ) {
+    // The periodic worker and an immediate drain must not send the same task twice.
+    private val drainLock = Mutex()
+
     /**
      * High-level entry point. Drains the outbox: deletes what was sent and schedules a
      * backed-off retry for what failed.
@@ -104,7 +109,9 @@ class SyncWorker(
      * retry handling cannot diverge between them again: iOS used to skip it, leaving retryCount
      * at 0 and re-sending failed tasks on every run with no backoff.
      */
-    suspend fun performFullSync(dataSource: OutboxDataSource): SyncResult {
+    suspend fun performFullSync(dataSource: OutboxDataSource): SyncResult = drainLock.withLock { drain(dataSource) }
+
+    private suspend fun drain(dataSource: OutboxDataSource): SyncResult {
         val tasks = dataSource.getPendingTasks()
         val result = doWork(tasks)
         if (result.succeededIds.isNotEmpty()) {
@@ -130,8 +137,20 @@ class SyncWorker(
         // triggered by the OS, and we return the Job for lifecycle management.
         @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
         return kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            val result = performFullSync(dataSource)
-            onCompletion(result)
+            // iOS must always be told the task finished, including after a failure or when the
+            // OS expires the task, or it penalises the app's future background time.
+            var result = SyncResult(succeededIds = emptyList(), failedIds = listOf(UNKNOWN_TASK_ID))
+            try {
+                result = performFullSync(dataSource)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception
+            ) {
+                AppLogger.e(TAG, "Background sync failed", e)
+            } finally {
+                onCompletion(result)
+            }
         }
     }
 
@@ -207,7 +226,8 @@ class SyncWorker(
     }
 
     companion object {
-        private const val TAG = "SyncWorker"
+        private const val UNKNOWN_TASK_ID = -1L
+        const val TAG = "SyncWorker"
 
         /** Attempts after which a task is parked (kept, no longer retried) instead of re-sent. */
         const val MAX_RETRIES = 5

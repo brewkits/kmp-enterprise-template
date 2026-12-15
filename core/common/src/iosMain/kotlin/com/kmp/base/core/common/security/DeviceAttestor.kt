@@ -9,6 +9,9 @@ import platform.Foundation.base64EncodedStringWithOptions
 import kotlin.coroutines.resume
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.convert
+import platform.CoreCrypto.CC_SHA256
+import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
 import kotlinx.cinterop.usePinned
 
 actual open class DeviceAttestor actual constructor() {
@@ -24,7 +27,8 @@ actual open class DeviceAttestor actual constructor() {
                 }
             } ?: return AttestationResult.Failure("Key generation failed")
 
-            val nonceData = nonce.encodeToByteArray().toNSData()
+            // App Attest takes the SHA-256 of the client data, not the raw challenge.
+            val nonceData = sha256(nonce.encodeToByteArray()).toNSData()
 
             val attestationToken = suspendCancellableCoroutine<NSData?> { cont ->
                 service.attestKey(keyId, nonceData) { attestation: NSData?, error: NSError? ->
@@ -34,10 +38,19 @@ actual open class DeviceAttestor actual constructor() {
 
             val tokenBase64 = attestationToken.base64EncodedStringWithOptions(0UL)
 
-            AttestationResult.Success(tokenBase64)
+            AttestationResult.Success(tokenBase64, keyId)
         } catch (e: Exception) {
             AttestationResult.Failure(e.message ?: "Unknown error")
         }
+    }
+
+    @OptIn(ExperimentalForeignApi::class, ExperimentalUnsignedTypes::class)
+    private fun sha256(input: ByteArray): ByteArray {
+        val digest = UByteArray(CC_SHA256_DIGEST_LENGTH)
+        input.usePinned { data ->
+            digest.usePinned { out -> CC_SHA256(data.addressOf(0), input.size.convert(), out.addressOf(0)) }
+        }
+        return digest.asByteArray()
     }
 
     @OptIn(ExperimentalForeignApi::class)

@@ -26,4 +26,32 @@
     <string name="portfolio_header_title">My Portfolio</string>
     <string name="portfolio_total_balance">Total Balance</string>
     <string name="portfolio_available_cash">Available Cash</string>
+
+    <!-- Messages and dialogs -->
+    <string name="msg_invalid_email">Please enter a valid email address</string>
+    <string name="msg_required_password">Password is required</string>
+    <string name="msg_invalid_otp">Enter the 6-digit code</string>
+    <string name="msg_network_failed">Network error. Check your connection and try again.</string>
+    <string name="msg_insufficient_balance">Insufficient balance</string>
+    <string name="msg_verification_required">Identity verification is required</string>
+    <string name="msg_update_required">Please update the app to continue</string>
+    <string name="msg_miniapp_blocked">This mini app failed the security check</string>
+    <string name="msg_session_expired">Your session has expired. Please sign in again.</string>
+    <string name="msg_generic_error">Something went wrong. Please try again.</string>
+    <string name="dialog_error_title">Error</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_logout">Log out</string>
+    <string name="action_open_web">Open web</string>
+    <string name="action_open_app">Open</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock app</string>
+    <string name="lock_prompt_subtitle">Confirm your identity to continue</string>
+    <string name="msg_access_denied">You do not have access to this.</string>
+    <string name="msg_server_error">The server ran into a problem. Please try again later.</string>
+    <string name="msg_not_found">Not found.</string>
+    <string name="msg_invalid_request">Please check the information and try again.</string>
+    <string name="msg_timeout">The request timed out. Please try again.</string>
+    <string name="msg_device_compromised">This device appears to be rooted or jailbroken. Your data may be at risk.</string>
 </resources>

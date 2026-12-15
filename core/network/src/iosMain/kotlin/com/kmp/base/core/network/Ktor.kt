@@ -74,18 +74,27 @@ internal fun isLocalDevelopmentHost(host: String): Boolean {
         h == "[::1]" ||
         h.endsWith(".local") ||
         h.endsWith(".localhost") ||
-        h.startsWith("10.") ||
-        h.startsWith("192.168.") ||
-        // 172.16.0.0 – 172.31.255.255
-        (
-            h.startsWith("172.") &&
-                h
-                    .split(".")
-                    .getOrNull(1)
-                    ?.toIntOrNull()
-                    ?.let { it in PRIVATE_172_RANGE } == true
-        )
+        isPrivateIpv4(h)
 }
+
+/** Only literal addresses count: a name such as `10.example.com` is a public host. */
+@Suppress("ReturnCount")
+private fun isPrivateIpv4(host: String): Boolean {
+    val octets = host.split(".").map { it.toIntOrNull() ?: return false }
+    if (octets.size != IPV4_OCTETS || octets.any { it !in 0..MAX_OCTET }) return false
+    val (first, second) = octets
+    return first == PRIVATE_10 ||
+        (first == PRIVATE_192 && second == PRIVATE_168) ||
+        // 172.16.0.0 – 172.31.255.255
+        (first == PRIVATE_172 && second in PRIVATE_172_RANGE)
+}
+
+private const val IPV4_OCTETS = 4
+private const val MAX_OCTET = 255
+private const val PRIVATE_10 = 10
+private const val PRIVATE_172 = 172
+private const val PRIVATE_192 = 192
+private const val PRIVATE_168 = 168
 
 /** Second octet range of the RFC 1918 172.16.0.0/12 block. */
 @Suppress("MagicNumber")

@@ -1,5 +1,6 @@
 package com.kmp.base.di
 
+import platform.Foundation.NSBundle
 import org.koin.dsl.module
 import com.kmp.base.core.storage.SecureStorage
 import com.kmp.base.core.storage.createSecureStorage
@@ -16,6 +17,8 @@ import com.kmp.base.core.common.security.SecurityChecker
 import com.kmp.base.core.common.util.IosLanguageManager
 import com.kmp.base.core.common.util.LanguageManager
 import com.kmp.base.config.AppBuildConfig
+import com.kmp.base.core.common.analytics.AnalyticsTracker
+import com.kmp.base.core.common.analytics.LoggingAnalyticsTracker
 
 /**
  * iOS-specific dependencies
@@ -31,8 +34,8 @@ val iosModule = module {
     single<BuildConfiguration> {
         DefaultBuildConfiguration(
             isDebug = AppBuildConfig.isDebug,
-            versionName = "1.0.0",
-            buildNumber = "1"
+            versionName = bundleString("CFBundleShortVersionString") ?: "1.0",
+            buildNumber = bundleString("CFBundleVersion") ?: "1"
         )
     }
 
@@ -61,6 +64,9 @@ val iosModule = module {
         IosBiometricAuthManager()
     }
 
+    // No Firebase SDK on iOS yet, so events are only logged.
+    single<AnalyticsTracker> { LoggingAnalyticsTracker() }
+
     // Device security checks and attestation
     single { SecurityChecker() }
     single { DeviceAttestor() }
@@ -81,3 +87,5 @@ val iosModule = module {
     //    dev.brewkits.kmpworkmanager.background.domain.KmpWorkManager.getScheduler()
     // }
 }
+
+private fun bundleString(key: String): String? = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String

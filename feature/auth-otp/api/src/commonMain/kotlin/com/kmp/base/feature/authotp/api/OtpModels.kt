@@ -1,5 +1,7 @@
 package com.kmp.base.feature.authotp.api
 
+import kotlinx.serialization.Serializable
+
 /** Sealed hierarchy for 2FA method selection. */
 sealed class OtpMethod {
     /** Time-based one-time password via authenticator app (RFC 6238). */
@@ -12,6 +14,7 @@ sealed class OtpMethod {
 }
 
 /** Result of a successful OTP verification. */
+@Serializable
 data class OtpVerifyResult(
     /** Short-lived token to exchange for full session tokens at the auth endpoint. */
     val upgradeToken: String,
@@ -19,6 +22,7 @@ data class OtpVerifyResult(
 )
 
 /** Data needed to display a TOTP enrollment QR code. */
+@Serializable
 data class TotpEnrollment(
     /** Base-32 encoded secret key (used by authenticator apps). */
     val secret: String,

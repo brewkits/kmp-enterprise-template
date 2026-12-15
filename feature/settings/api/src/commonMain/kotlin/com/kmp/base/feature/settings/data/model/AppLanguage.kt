@@ -11,7 +11,7 @@ enum class AppLanguage(
         /**
          * Resolves a BCP-47 language tag (e.g. "ja-JP", "en-US") to the matching entry.
          *
-         * Falls back to [JAPANESE] when no entry matches and logs a warning so
+         * Falls back to [ENGLISH] when no entry matches and logs a warning so
          * developers notice stale/invalid language codes rather than silently seeing
          * the wrong language. The fallback is intentional for production resilience —
          * remove the log-but-continue pattern only if you want a hard failure.
@@ -21,11 +21,11 @@ enum class AppLanguage(
             if (match == null && code != null) {
                 com.kmp.base.core.logger.AppLogger.w(
                     "AppLanguage",
-                    "Unknown language code '$code' — falling back to JAPANESE. " +
+                    "Unknown language code '$code' — falling back to ENGLISH. " +
                         "If this is a user-visible bug, the stored preference may be stale."
                 )
             }
-            return match ?: JAPANESE
+            return match ?: ENGLISH
         }
 
         /**

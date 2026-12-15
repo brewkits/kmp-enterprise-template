@@ -12,6 +12,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.mp.KoinPlatform
 
 import com.kmp.base.core.common.platform.AppContextProvider
+import com.kmp.base.core.common.security.PlayIntegrityConfig
 import com.kmp.base.core.network.NetworkContextHolder
 import com.kmp.base.core.common.worker.schedulePeriodicDataSync
 import com.kmp.base.worker.AppWorkerFactory
@@ -25,6 +26,7 @@ class MyApplication : Application() {
         AppContextProvider.init(this)
         // Init before Koin so HmacPlugin's deviceIdProvider (reads Settings.Secure.ANDROID_ID) works.
         NetworkContextHolder.init(this)
+        PlayIntegrityConfig.cloudProjectNumber = BuildConfig.PLAY_INTEGRITY_PROJECT_NUMBER
 
         // Setup notification channels
         com.kmp.base.core.notifications.NotificationChannelManager
@@ -64,7 +66,13 @@ class MyApplication : Application() {
         // ensures the singleton is ready before any ViewModel requests it,
         // avoiding the risk of blocking the Main thread on first access.
         CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
-            KoinPlatform.getKoin().get<AppDatabase>()
+            // Only a warm-up: a failure here must not crash the launch. The same error
+            // surfaces to whoever actually needs the database, which retries the open.
+            runCatching { KoinPlatform.getKoin().get<AppDatabase>() }
+                .onFailure {
+                    com.kmp.base.core.logger.AppLogger
+                        .e("MyApplication", "Database warm-up failed", it)
+                }
         }
     }
 }

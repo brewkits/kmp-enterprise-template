@@ -22,4 +22,9 @@ object ActivityHolder {
     fun updateActivity(activity: Any?) {
         _currentActivity.value = activity
     }
+
+    /** Releases [activity] when it is destroyed, unless a newer one has already replaced it. */
+    fun clearActivity(activity: Any) {
+        _currentActivity.compareAndSet(activity, null)
+    }
 }

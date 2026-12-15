@@ -39,6 +39,12 @@ class TestViewModel(
         }
     }
 
+    fun cancelledIntent() {
+        execute {
+            throw kotlin.coroutines.cancellation.CancellationException("cancelled inside the block")
+        }
+    }
+
     fun triggerEffect() {
         execute {
             postSideEffect(TestSideEffect.Success)
@@ -65,6 +71,15 @@ class BaseMviViewModelTest {
         runTest {
             val viewModel = TestViewModel(TestState(count = 5), backgroundDispatcher = testDispatcher)
             assertEquals(5, viewModel.state.value.count)
+        }
+
+    @Test
+    fun `a cancellation raised inside an intent does not stop later intents`() =
+        runTest {
+            val viewModel = TestViewModel(backgroundDispatcher = testDispatcher)
+            viewModel.cancelledIntent()
+            viewModel.increment()
+            assertEquals(1, viewModel.state.value.count)
         }
 
     @Test

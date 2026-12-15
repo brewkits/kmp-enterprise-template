@@ -61,6 +61,7 @@ object NotificationChannelManager {
     }
 
     /** Build and show a rich notification in the system tray. */
+    @Suppress("LongParameterList")
     @android.annotation.SuppressLint("MissingPermission")
     fun showNotification(
         context: Context,
@@ -70,6 +71,7 @@ object NotificationChannelManager {
         body: String,
         bigText: String? = null,
         smallIconRes: Int = android.R.drawable.ic_dialog_info,
+        contentIntent: android.app.PendingIntent? = null,
     ) {
         val builder = NotificationCompat
             .Builder(context, channelId)
@@ -83,6 +85,7 @@ object NotificationChannelManager {
                     else -> NotificationCompat.PRIORITY_LOW
                 }
             ).setAutoCancel(true)
+            .setContentIntent(contentIntent)
 
         bigText?.let {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(it))

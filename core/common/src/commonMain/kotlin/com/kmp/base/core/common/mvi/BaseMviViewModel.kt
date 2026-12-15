@@ -1,5 +1,7 @@
 package com.kmp.base.core.common.mvi
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.BufferOverflow
@@ -140,6 +142,19 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      * (The name is kept for source compatibility; it gates reporting, not cancellation.)
      */
     protected open val isWatchdogCancelEnabled: Boolean = true
+
+    /**
+     * Pre-encoded JSON cache populated by the debounced [saveState] path on Dispatchers.Default.
+     * [saveStateSync] writes this cache to [savedStateHandle] on Main Thread, avoiding a
+     * synchronous JSON encoding call on the Main Thread which would cause Jank on large States.
+     *
+     * Marked @Volatile so the write from Default thread is immediately visible on Main thread.
+     */
+    @Volatile private var cachedStateJson: String? = null
+
+    // Declared before the init blocks: they start a coroutine that may use these immediately.
+    private val saveStateLock = kotlinx.atomicfu.locks.SynchronizedObject()
+    private var saveStateJob: kotlinx.coroutines.Job? = null
 
     private val _state = MutableStateFlow(restoreState() ?: initialState)
     override val state: StateFlow<STATE> = _state.asStateFlow()
@@ -346,7 +361,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         // called in — off the main thread, or once the 64-slot buffer filled and `send`
         // suspended, two intents could swap places. trySend enqueues synchronously on the
         // caller's thread, so queue order is call order.
-        val intent: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit = {
+        val intent: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit = intent@{
             val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
             try {
                 GlobalMviObserver.onIntentExecuted(vmName, "Lambda Intent")
@@ -361,8 +376,11 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                 if (e is kotlinx.coroutines.CancellationException) {
                     AppLogger.w("MVI_INTENT", "Intent cancelled: ${e.message}")
                     onCancel?.invoke(e)
-                    // ⚠️ MUST re-throw
-                    throw e
+                    // Re-throw only when the intent loop itself is being cancelled. A timeout, or a
+                    // cancellation raised inside the block, must not stop the only consumer of
+                    // the intent queue.
+                    currentCoroutineContext().ensureActive()
+                    return@intent
                 }
                 GlobalMviObserver.onError(vmName, e)
                 AppLogger.e("MVI_INTENT", "Intent failed: ${e.message}", e)
@@ -500,18 +518,6 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
             _trackedCancellables.add(cancellable)
         }
     }
-
-    private val saveStateLock = kotlinx.atomicfu.locks.SynchronizedObject()
-    private var saveStateJob: kotlinx.coroutines.Job? = null
-
-    /**
-     * Pre-encoded JSON cache populated by the debounced [saveState] path on Dispatchers.Default.
-     * [saveStateSync] writes this cache to [savedStateHandle] on Main Thread, avoiding a
-     * synchronous JSON encoding call on the Main Thread which would cause Jank on large States.
-     *
-     * Marked @Volatile so the write from Default thread is immediately visible on Main thread.
-     */
-    @Volatile private var cachedStateJson: String? = null
 
     internal fun saveState() {
         if (savedStateHandle == null) return

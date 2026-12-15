@@ -1,5 +1,10 @@
 package com.kmp.base.feature.login.presentation
 
+import com.kmp.base.core.ui.mvi.collectAsEffect
+import com.kmp.base.core.ui.mvi.CollectUiActions
+import com.kmp.base.core.ui.mvi.LocalUiActionHandler
+import com.kmp.base.core.common.mvi.UiAction
+import com.kmp.base.core.ui.i18n.resolveMessage
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -51,6 +56,24 @@ private fun LoginSideEffect.ShowMessage.toDisplayText(): String =
 
 @Composable
 fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
+    val handleUiAction = LocalUiActionHandler.current
+    CollectUiActions(viewModel)
+    viewModel.sideEffect.collectAsEffect { effect ->
+        when (effect) {
+            is LoginSideEffect.ShowError -> {
+                handleUiAction(UiAction.ShowError(effect.error))
+            }
+
+            is LoginSideEffect.ShowMessage -> {
+                handleUiAction(UiAction.ShowToast(resolveMessage(effect.messageKey, effect.args)))
+            }
+
+            // Navigation is already done by the ViewModel.
+            LoginSideEffect.LoginSuccess -> {
+                Unit
+            }
+        }
+    }
     val state by viewModel.state.collectAsState()
     val colors = AppTheme.colors
 
@@ -97,6 +120,7 @@ fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
             Spacer(modifier = Modifier.height(48.dp))
 
             TextFormField(
+                modifier = Modifier.testTag("email_field"),
                 value = state.email,
                 onValueChange = { viewModel.onEmailChanged(it) },
                 placeholder = stringResource(Res.string.login_field_email),
@@ -107,6 +131,7 @@ fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
             Spacer(modifier = Modifier.height(16.dp))
 
             TextFormField(
+                modifier = Modifier.testTag("password_field"),
                 value = state.password,
                 onValueChange = { viewModel.onPasswordChanged(it) },
                 placeholder = stringResource(Res.string.login_field_password),

@@ -258,6 +258,7 @@ abstract class BaseRemoteDataSource(
     companion object {
         /** Maximum file size accepted by [postMultipart]. Larger files must use [postMultipartStreaming]. */
         const val MAX_UPLOAD_BYTES = 10 * 1024 * 1024 // 10 MB
+        private const val SERVER_ERROR = 500
     }
 
     /**
@@ -380,7 +381,8 @@ abstract class BaseRemoteDataSource(
 
         return try {
             val response = if (circuitBreaker != null) {
-                circuitBreaker.execute { apiCall() }
+                // Ktor returns a 5xx as an ordinary response, so it has to be named as a failure.
+                circuitBreaker.execute(isFailure = { it.status.value >= SERVER_ERROR }) { apiCall() }
             } else {
                 apiCall()
             }

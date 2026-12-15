@@ -17,11 +17,13 @@ import kotlin.experimental.ExperimentalNativeApi
 @OptIn(ExperimentalNativeApi::class)
 actual object AppBuildConfig {
     actual val sslPin1: String
-        get() = NSBundle.mainBundle.objectForInfoDictionaryKey("SslPin1") as? String
+        get() = (NSBundle.mainBundle.objectForInfoDictionaryKey("SslPin1") as? String)
+            ?.takeIf { it.isNotBlank() }
             ?: "sha256/PLACEHOLDER_NOT_CONFIGURED="
 
     actual val sslPin2: String
-        get() = NSBundle.mainBundle.objectForInfoDictionaryKey("SslPin2") as? String
+        get() = (NSBundle.mainBundle.objectForInfoDictionaryKey("SslPin2") as? String)
+            ?.takeIf { it.isNotBlank() }
             ?: "sha256/PLACEHOLDER_NOT_CONFIGURED="
 
     actual val isDebug: Boolean
@@ -36,4 +38,6 @@ actual object AppBuildConfig {
         get() = (NSBundle.mainBundle.objectForInfoDictionaryKey("AppEnv") as? String)
             ?.takeIf { it.isNotBlank() }
             ?: "demo"
+
+    actual val isAndroid: Boolean get() = false
 }

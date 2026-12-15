@@ -1,5 +1,7 @@
 package com.kmp.base.core.network
 
+import io.ktor.http.Url
+import io.ktor.client.statement.request
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
@@ -217,8 +219,23 @@ class NetworkClient(
         logoutMutex.withLock { isLoggingOut = false }
     }
 
+    private val apiHost: String get() = Url(environment.baseUrl).host
+
     // 🚩 BUG FIX: Separate client for refreshing tokens to prevent infinite 401 loops
     private val tokenClient = createHttpClient(environment, engine) {
+        // Same signing and timeouts as the main client: a backend that enforces signatures would
+        // otherwise reject every refresh and log the user out.
+        if (environment.xApiKey.isNotBlank()) {
+            install(HmacPlugin) {
+                apiKey = environment.xApiKey
+                deviceIdProvider = this@NetworkClient.deviceIdProvider
+            }
+        }
+        install(io.ktor.client.plugins.HttpTimeout) {
+            requestTimeoutMillis = TimeoutConfig.DEFAULT.requestTimeoutMillis
+            connectTimeoutMillis = TimeoutConfig.DEFAULT.connectTimeoutMillis
+            socketTimeoutMillis = TimeoutConfig.DEFAULT.socketTimeoutMillis
+        }
         install(ContentNegotiation) {
             json(json)
         }
@@ -351,6 +368,10 @@ class NetworkClient(
                 }
 
                 refreshTokens {
+                    // A 401 from a foreign host says nothing about our session, and answering it
+                    // would send our token there.
+                    if (response.call.request.url.host != apiHost) return@refreshTokens null
+
                     val oldRefreshToken = tokenProvider.getRefreshToken() ?: ""
                     if (oldRefreshToken.isEmpty()) return@refreshTokens null
 
@@ -440,8 +461,10 @@ class NetworkClient(
 
                 sendWithoutRequest { request ->
                     // Use AuthConfig to determine if the path is public
-                    val path = request.url.build().encodedPath
-                    !authConfig.isPublicPath(path)
+                    val url = request.url.build()
+                    // Only our own backend gets the token proactively; a request to any other
+                    // host made through this client must not carry the user's credentials.
+                    url.host == apiHost && !authConfig.isPublicPath(url.encodedPath)
                 }
             }
         }

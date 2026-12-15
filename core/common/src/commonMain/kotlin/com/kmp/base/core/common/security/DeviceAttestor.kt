@@ -27,7 +27,9 @@ expect open class DeviceAttestor() {
 
 sealed class AttestationResult {
     data class Success(
-        val token: String
+        val token: String,
+        /** App Attest key identifier (iOS only); the server needs it to verify the token. */
+        val keyId: String? = null
     ) : AttestationResult()
 
     data class Failure(

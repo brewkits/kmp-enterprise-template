@@ -1,5 +1,7 @@
 package com.kmp.base.di
 
+import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.core.network.TokenProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,8 +27,6 @@ import com.kmp.base.core.common.sync.SyncWorker
 import com.kmp.base.core.common.sync.OutboxDataSource
 import com.kmp.base.core.common.worker.WorkerDependencies
 import com.kmp.base.core.network.resilience.CircuitBreakerRegistry
-import com.kmp.base.core.common.update.ForceUpdateChecker
-import com.kmp.base.core.common.update.NoOpForceUpdateChecker
 import com.kmp.base.core.database.RoomOutboxDataSource
 
 import com.kmp.base.core.database.AppDatabase
@@ -36,8 +36,6 @@ import com.kmp.base.core.common.security.EncryptionKeyProvider
 import com.kmp.base.core.storage.SecureStorage
 import kotlinx.coroutines.runBlocking
 import com.kmp.base.core.common.analytics.AnalyticsBridge
-import com.kmp.base.core.common.analytics.AnalyticsTracker
-import com.kmp.base.core.common.analytics.LoggingAnalyticsTracker
 import com.kmp.base.core.common.analytics.TrackerBackedAnalyticsBridge
 import com.kmp.base.core.common.util.ConnectivityObserver
 import com.kmp.base.core.common.notification.PushNotificationDispatcher
@@ -75,12 +73,6 @@ val appModule = module {
     // backend during outages when multiple DataSources share the same host.
     // See: CircuitBreakerRegistry — usage: get<CircuitBreakerRegistry>().getOrCreate("api.brewkits.dev")
     single { CircuitBreakerRegistry(defaultFailureThreshold = 5, defaultResetTimeoutMs = 60_000L) }
-
-    // ── Force Update ─────────────────────────────────────────────────────────
-    // Replace NoOpForceUpdateChecker with a FirebaseForceUpdateChecker once
-    // Firebase Remote Config is integrated. See ForceUpdateChecker.kt for the
-    // implementation template.
-    single<ForceUpdateChecker> { NoOpForceUpdateChecker() }
 
     single<com.kmp.base.core.miniapp.api.PublicPreferencesProvider> {
         val settingRepository = get<com.kmp.base.feature.settings.data.repository.SettingRepository>()
@@ -148,7 +140,7 @@ val appModule = module {
             return mapOf(host to listOf(pin1, pin2))
         }
 
-        when (AppBuildConfig.appEnv) {
+        val selected = when (AppBuildConfig.appEnv) {
             "dev" -> Environment.DEV
 
             "demo" -> Environment.DEMO
@@ -162,6 +154,7 @@ val appModule = module {
             // Never fall through to production on an unrecognised value.
             else -> error("Unknown APP_ENV '${AppBuildConfig.appEnv}'")
         }
+        selected.copy(isAndroid = AppBuildConfig.isAndroid)
     }
     // We'll move BiometricAuthManager to platform-specific modules to inject Context properly
 
@@ -188,6 +181,38 @@ val appModule = module {
 
     // Data Sources
     single<OutboxDataSource> { RoomOutboxDataSource(get()) }
+
+    // ── Device endpoints and push registration ───────────────────────────────
+    single {
+        com.kmp.base.data.DeviceRemoteDataSource(
+            networkClient = get(),
+            errorNormalizer = get(),
+            responseTransformer = get(),
+            platform = if (get<Environment>().isAndroid) "android" else "ios"
+        )
+    }
+    single<com.kmp.base.core.common.sync.OutboxTaskHandler> {
+        val device = get<com.kmp.base.data.DeviceRemoteDataSource>()
+        com.kmp.base.push
+            .PushTokenTaskHandler(device::registerPushToken)
+    }
+    single {
+        val koin = getKoin()
+        val tokens = com.kmp.base.core.notifications
+            .PushTokenProvider()
+        com.kmp.base.push.PushRegistrar(
+            currentToken = tokens::getToken,
+            deleteToken = tokens::deleteToken,
+            // Resolved on use: the database must not be built on the thread asking for this.
+            outbox = { RoomOutboxDataSource(koin.get<DatabaseManager>().getDatabase().outboxDao()) },
+            drainOutbox = {
+                val database = koin.get<DatabaseManager>().getDatabase()
+                koin.get<SyncWorker>().performFullSync(RoomOutboxDataSource(database.outboxDao()))
+            },
+            isSignedIn = { koin.get<SessionManager>().isLoggedIn },
+            scope = get(named("app_scope"))
+        )
+    }
 
     // Background Sync
     single { SyncWorker(handlers = getAll(), json = get()) }
@@ -252,17 +277,7 @@ val appModule = module {
         )
     }
 
-    // Analytics — swap LoggingAnalyticsTracker with FirebaseAnalyticsTracker in production.
-    single<AnalyticsTracker> {
-        val env = get<Environment>()
-        if (env.flavor == AppFlavor.PRODUCTION) {
-            // NOTE: FirebaseAnalyticsTracker() requires google-services.json configuration.
-            // Using LoggingAnalyticsTracker as fallback for this Research Alpha.
-            LoggingAnalyticsTracker()
-        } else {
-            LoggingAnalyticsTracker()
-        }
-    }
+    // AnalyticsTracker is bound by the platform modules.
     single<AnalyticsBridge> { TrackerBackedAnalyticsBridge(get()) }
 
     single<SessionManager> {
@@ -281,9 +296,30 @@ val appModule = module {
                 hasToken
             },
             onClearData = {
-                // Resolve UserRepository dynamically to avoid circular dependencies
-                val userRepo = get<UserRepository>()
-                userRepo.clearUserData()
+                // Resolved dynamically to avoid circular dependencies. Each step is isolated:
+                // one failing store must not leave the others holding this user's data.
+                suspend fun step(
+                    name: String,
+                    block: suspend () -> Unit
+                ) {
+                    try {
+                        block()
+                    } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                        throw e
+                    } catch (
+                        @Suppress("TooGenericExceptionCaught") e: Exception
+                    ) {
+                        AppLogger.e("Logout", "Failed to clear $name", e)
+                    }
+                }
+                step("push token") { get<com.kmp.base.push.PushRegistrar>().unregister() }
+                step("tokens") { get<TokenProvider>().clearTokens() }
+                step("user data") { get<UserRepository>().clearUserData() }
+                step("pending uploads and cache metadata") {
+                    val database = get<DatabaseManager>().getDatabase()
+                    database.outboxDao().deleteAll()
+                    database.cacheMetadataDao().deleteAll()
+                }
 
                 // Clear cached HTTP clients & reset concurrency guard flag
                 val networkClient = get<com.kmp.base.core.network.NetworkClient>()

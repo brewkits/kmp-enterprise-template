@@ -1,5 +1,8 @@
 package com.kmp.base.core.network.transformer
 
+import io.ktor.http.isSuccess
+import com.kmp.base.core.error.model.ApiError
+import kotlinx.serialization.Serializable
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -20,9 +23,19 @@ class StandardRestTransformer(
     override suspend fun <T> transform(
         response: HttpResponse,
         typeInfo: TypeInfo
-    ): NetworkResult<T> =
-        try {
+    ): NetworkResult<T> {
+        return try {
             val bodyText = response.bodyAsText()
+
+            // The status decides success. A 500 whose body is `{}` or an unrelated object would
+            // otherwise decode into an empty ApiResponse and report a Unit call as successful.
+            if (!response.status.isSuccess()) {
+                return NetworkResult.Error(
+                    code = response.status.value,
+                    exception = null,
+                    apiError = parseError(bodyText)
+                )
+            }
 
             @Suppress("UNCHECKED_CAST")
             val apiResponse = try {
@@ -63,6 +76,21 @@ class StandardRestTransformer(
                 apiError = null
             )
         }
+    }
+
+    private fun parseError(bodyText: String): ApiError? =
+        try {
+            json.decodeFromString(ErrorEnvelope.serializer(), bodyText).error
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception
+        ) {
+            null
+        }
+
+    @Serializable
+    private data class ErrorEnvelope(
+        val error: ApiError? = null
+    )
 
     override fun canHandle(response: HttpResponse): Boolean = response.contentType()?.match(ContentType.Application.Json) == true
 }

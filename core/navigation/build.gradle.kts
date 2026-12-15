@@ -32,7 +32,7 @@ kotlin {
             implementation(project(":core:logger"))
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
-            implementation(compose.runtime)
+            implementation(libs.compose.runtime)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

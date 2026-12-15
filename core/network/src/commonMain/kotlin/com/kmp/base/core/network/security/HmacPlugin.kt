@@ -98,23 +98,17 @@ class HmacPlugin private constructor(
             // again for every retry, so each attempt also gets a fresh timestamp and nonce.
             scope.plugin(HttpSend).intercept { request ->
                 SIGNED_HEADERS.forEach { request.headers.remove(it) }
-                try {
-                    val queryParams = request.url.parameters
-                        .entries()
-                        .associate { (k, v) -> k to (v.firstOrNull() ?: "") }
-                    val headers = plugin.signer.sign(
-                        path = request.url.build().encodedPath,
-                        queryParams = queryParams,
-                        bodyBytes = bodyBytesOf(request.body),
-                    )
-                    headers.forEach { (name, value) -> request.headers.append(name, value) }
-                } catch (e: kotlinx.coroutines.CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    AppLogger.e("HmacPlugin", "Failed to sign request: ${e.message}")
-                    // Do not block the request — proceed unsigned so the server can
-                    // reject it gracefully (403) rather than the client hanging.
-                }
+                // A signing failure propagates: sending the request unsigned would only defer
+                // the error to the server and hide its cause.
+                val queryParams = request.url.parameters
+                    .entries()
+                    .associate { (k, v) -> k to (v.firstOrNull() ?: "") }
+                val headers = plugin.signer.sign(
+                    path = request.url.build().encodedPath,
+                    queryParams = queryParams,
+                    bodyBytes = bodyBytesOf(request.body),
+                )
+                headers.forEach { (name, value) -> request.headers.append(name, value) }
                 execute(request)
             }
 

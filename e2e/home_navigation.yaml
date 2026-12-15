@@ -1,34 +1,15 @@
 appId: com.kmp.base
 ---
-# Home Navigation — Bottom Tab Switching
-# Prerequisite: user is already logged in (run login_flow first or use restoreState)
-
-- launchApp
-
-- assertVisible:
-    text: "Market"
+# Home Navigation — bottom tab switching. Each tab is checked by content only it shows.
+- runFlow: common/sign_in.yaml
+- tapOn: "Portfolio"
+- extendedWaitUntil:
+    notVisible: "Market Terminal"
     timeout: 5000
-
-# Navigate to Portfolio tab
-- tapOn:
-    text: "Portfolio"
-
-- assertVisible:
-    text: "Portfolio"
-    timeout: 3000
-
-# Navigate to Settings tab
-- tapOn:
-    text: "Settings"
-
-- assertVisible:
-    text: "Settings"
-    timeout: 3000
-
-# Navigate back to Market tab
-- tapOn:
-    text: "Market"
-
-- assertVisible:
-    text: "Market"
-    timeout: 3000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Market"
+- extendedWaitUntil:
+    visible: "Market Terminal"
+    timeout: 5000

@@ -27,6 +27,12 @@
 	<key>AppEnv</key>
 	<string>$(APP_ENV)</string>
 
+	<!-- TLS pins for staging/prod; empty in dev and demo. Passed in by the release pipeline. -->
+	<key>SslPin1</key>
+	<string>$(SSL_PIN_1)</string>
+	<key>SslPin2</key>
+	<string>$(SSL_PIN_2)</string>
+
 	<!--
 	  Required for BGTaskScheduler.register(). Without this key the registration call in
 	  BackgroundSyncManager throws at launch, so background sync could never have run.
@@ -43,6 +49,8 @@
 		<string>fetch</string>
 		<string>processing</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID unlocks the app after it has been in the background.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

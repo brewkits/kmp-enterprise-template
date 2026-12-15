@@ -124,14 +124,14 @@ kover {
             // first time it blocks a merge. Override for experiments with
             // `-Pcoverage.min.line=60`; raise the default here when coverage improves.
             //
-            // Current: 54% floor. Measured 55.1% on a clean local build (2026-10); CI has read up
-            // to ~1.3 points lower than local for the same code, so the floor trails by one point.
+            // Current: 62% floor. Measured 64.3% on a clean local build (2026-12); CI has read up
+            // to ~1.3 points lower than local for the same code, so the floor trails by two.
             // Target:  80%. Closing that gap is tracked as its own work item — the largest
             //          contributors are feature/*/presentation ViewModels and the
             //          core/common packages that have no tests at all.
             rule {
                 bound {
-                    minValue = (providers.gradleProperty("coverage.min.line").orNull ?: "54").toInt()
+                    minValue = (providers.gradleProperty("coverage.min.line").orNull ?: "62").toInt()
                 }
             }
         }

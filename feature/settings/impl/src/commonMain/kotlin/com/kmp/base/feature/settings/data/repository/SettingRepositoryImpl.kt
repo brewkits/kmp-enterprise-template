@@ -46,8 +46,10 @@ class SettingRepositoryImpl(
                     AppLanguage.fromCode(getSystemLanguage())
                 }
                 _appLanguage.value = targetLang
-                // Sync platform locale on startup
-                languageManager.setLanguage(targetLang.code)
+                // Only a language the user chose is pushed to the platform. Setting the system's own
+                // language changes nothing on screen, yet made Android recreate the activity on
+                // every first launch.
+                if (savedLang != null) languageManager.setLanguage(savedLang.code)
 
                 val savedTheme = getTheme()
                 _appTheme.value = savedTheme ?: if (isSystemInDarkTheme()) AppTheme.DARK else AppTheme.LIGHT

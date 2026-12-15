@@ -1,5 +1,9 @@
 package com.kmp.base.app
 
+import com.kmp.base.core.common.util.SessionManager
+import kotlin.test.assertFalse
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
 import com.kmp.base.core.common.auth.AppLockManager
 import com.kmp.base.core.common.auth.BiometricAuthManager
 import com.kmp.base.core.common.auth.BiometricResult
@@ -54,6 +58,38 @@ class AppViewModelSecurityTest {
         ) = BiometricResult.Error("test")
     }
 
+    private class ScriptedAuth(
+        var available: Boolean,
+        var result: BiometricResult = BiometricResult.Success
+    ) : BiometricAuthManager {
+        override suspend fun isAvailable() = available
+
+        override suspend fun authenticate(
+            title: String,
+            subtitle: String,
+            cryptoObject: Any?
+        ) = result
+
+        override suspend fun authenticateForEncryption(
+            title: String,
+            subtitle: String,
+            keyName: String
+        ) = result
+    }
+
+    private class FakeSession : SessionManager {
+        override var isLoggedIn = true
+        override val userId: String? = "u"
+
+        override fun onLoginSuccess(userId: String?) {
+            isLoggedIn = true
+        }
+
+        override suspend fun logout() {
+            isLoggedIn = false
+        }
+    }
+
     private class FakeSettingRepository : SettingRepository {
         override val appTheme: StateFlow<AppTheme> = MutableStateFlow(AppTheme.LIGHT)
         override val appLanguage: StateFlow<AppLanguage> = MutableStateFlow(AppLanguage.ENGLISH)
@@ -83,6 +119,23 @@ class AppViewModelSecurityTest {
         private val result: AttestationResult
     ) : DeviceAttestor() {
         override suspend fun requestAttestation(nonce: String) = result
+    }
+
+    private class FakeAttestationGateway(
+        private val nonce: String? = "server-nonce"
+    ) : com.kmp.base.security.AttestationGateway {
+        val verified = mutableListOf<Pair<String, String>>()
+
+        override suspend fun challenge() = nonce
+
+        override suspend fun verify(
+            nonce: String,
+            token: String,
+            keyId: String?
+        ): Boolean {
+            verified += nonce to token
+            return true
+        }
     }
 
     private class FakeRoomDatabaseFactory : RoomDatabaseFactory {
@@ -145,6 +198,67 @@ class AppViewModelSecurityTest {
         Dispatchers.resetMain()
     }
 
+    private fun lockViewModel(
+        auth: BiometricAuthManager,
+        session: SessionManager,
+        lockManager: AppLockManager
+    ) = AppViewModel(
+        fakeDatabaseManager(),
+        auth,
+        FakeSettingRepository(),
+        FakeSecurityChecker(emptyList()),
+        FakeDeviceAttestor(AttestationResult.Unavailable),
+        FakeAttestationGateway(),
+        FakeFeatureToggleService(),
+        lockManager,
+        fakePerformanceMonitor(),
+        FakeBuildConfiguration(),
+        sessionManager = session
+    )
+
+    @Test
+    fun `a restored session starts locked only if the device can authenticate`() =
+        runTest(testDispatcher) {
+            val locked = lockViewModel(ScriptedAuth(available = true), FakeSession(), AppLockManager())
+            val open = lockViewModel(ScriptedAuth(available = false), FakeSession(), AppLockManager())
+            advanceUntilIdle()
+
+            assertTrue(locked.isLocked.value)
+            assertFalse(open.isLocked.value)
+        }
+
+    @Test
+    fun `resuming after the timeout does not lock a device that cannot authenticate`() =
+        runTest(testDispatcher) {
+            val time = TestTimeSource()
+            val viewModel = lockViewModel(
+                ScriptedAuth(available = false),
+                FakeSession(),
+                AppLockManager(timeSource = time)
+            )
+            viewModel.onAppBackground()
+            time += 10.minutes
+            viewModel.onAppForeground()
+            advanceUntilIdle()
+
+            assertFalse(viewModel.isLocked.value)
+        }
+
+    @Test
+    fun `unlock signs out when the device can no longer authenticate`() =
+        runTest(testDispatcher) {
+            val auth = ScriptedAuth(available = true, result = BiometricResult.NotAvailable)
+            val session = FakeSession()
+            val viewModel = lockViewModel(auth, session, AppLockManager())
+            advanceUntilIdle()
+
+            viewModel.unlockApp()
+            advanceUntilIdle()
+
+            assertFalse(session.isLoggedIn)
+            assertFalse(viewModel.isLocked.value)
+        }
+
     @Test
     fun `no threats - securityThreats flow is never emitted`() =
         runTest(testDispatcher) {
@@ -154,6 +268,7 @@ class AppViewModelSecurityTest {
                 FakeSettingRepository(),
                 FakeSecurityChecker(emptyList()),
                 FakeDeviceAttestor(AttestationResult.Unavailable),
+                FakeAttestationGateway(),
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
@@ -178,6 +293,7 @@ class AppViewModelSecurityTest {
                 FakeSettingRepository(),
                 FakeSecurityChecker(threats),
                 FakeDeviceAttestor(AttestationResult.Unavailable),
+                FakeAttestationGateway(),
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
@@ -194,21 +310,45 @@ class AppViewModelSecurityTest {
         }
 
     @Test
-    fun `attestation success is handled without crash`() =
+    fun `an attestation token is sent to the server with its challenge`() =
         runTest(testDispatcher) {
-            val viewModel = AppViewModel(
+            val gateway = FakeAttestationGateway()
+            AppViewModel(
                 fakeDatabaseManager(),
                 FakeBiometricAuthManager(),
                 FakeSettingRepository(),
                 FakeSecurityChecker(emptyList()),
                 FakeDeviceAttestor(AttestationResult.Success("fake-token")),
+                gateway,
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
                 FakeBuildConfiguration()
             )
             advanceUntilIdle()
-            assertTrue(true)
+
+            assertEquals(listOf("server-nonce" to "fake-token"), gateway.verified)
+        }
+
+    @Test
+    fun `without a server challenge nothing is attested`() =
+        runTest(testDispatcher) {
+            val gateway = FakeAttestationGateway(nonce = null)
+            AppViewModel(
+                fakeDatabaseManager(),
+                FakeBiometricAuthManager(),
+                FakeSettingRepository(),
+                FakeSecurityChecker(emptyList()),
+                FakeDeviceAttestor(AttestationResult.Success("fake-token")),
+                gateway,
+                FakeFeatureToggleService(),
+                AppLockManager(),
+                fakePerformanceMonitor(),
+                FakeBuildConfiguration()
+            )
+            advanceUntilIdle()
+
+            assertTrue(gateway.verified.isEmpty())
         }
 
     @Test
@@ -220,6 +360,7 @@ class AppViewModelSecurityTest {
                 FakeSettingRepository(),
                 FakeSecurityChecker(emptyList()),
                 FakeDeviceAttestor(AttestationResult.Failure("service unavailable")),
+                FakeAttestationGateway(),
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
@@ -242,6 +383,7 @@ class AppViewModelSecurityTest {
                 FakeSettingRepository(),
                 FakeSecurityChecker(emptyList()),
                 FakeDeviceAttestor(AttestationResult.Unavailable),
+                FakeAttestationGateway(),
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),

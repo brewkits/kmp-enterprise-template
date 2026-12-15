@@ -19,9 +19,9 @@ import com.kmp.base.core.network.resilience.ClientSideRateLimiter
 
 @Immutable
 data class LoginState(
-    val email: String = "demo@brewkits.dev",
+    val email: String = "",
     val emailError: ApiError? = null,
-    val password: String = "demo123", // Used for UI binding only
+    val password: String = "", // Used for UI binding only
     val passwordError: ApiError? = null,
     val isLoading: Boolean = false,
     val isBiometricAvailable: Boolean = false
@@ -41,6 +41,7 @@ sealed class LoginSideEffect {
     data object LoginSuccess : LoginSideEffect()
 }
 
+@Suppress("LongParameterList")
 class LoginViewModel(
     private val loginUseCase: LoginUseCase,
     private val biometricAuthManager: BiometricAuthManager,
@@ -48,8 +49,10 @@ class LoginViewModel(
     private val sessionManager: SessionManager,
     backgroundDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default,
     private val rateLimiter: ClientSideRateLimiter = ClientSideRateLimiter("login", maxAttempts = 5, windowMs = 300_000L),
+    prefillDemoCredentials: Boolean = false,
 ) : BaseMviViewModel<LoginState, LoginSideEffect>(
-        initialState = LoginState(),
+        initialState =
+            if (prefillDemoCredentials) LoginState(email = DEMO_EMAIL, password = DEMO_PASSWORD) else LoginState(),
         backgroundDispatcher = backgroundDispatcher
     ) {
     init {
@@ -99,30 +102,28 @@ class LoginViewModel(
     fun login() {
         execute {
             // Client-side brute force protection: max 5 attempts per 5-minute window
+            // A second tap while a request is in flight would read the already cleared password.
+            if (state.isLoading) return@execute
+
+            val currentEmail = state.email.trim()
+            // Not trimmed: leading and trailing spaces are legal password characters.
+            val currentPassword = state.password
+
+            // 🛡️ SECURITY HARDENING: Wipe raw password from state IMMEDIATELY
+            if (currentPassword.isBlank()) {
+                reduce { copy(passwordError = ApiError(messageKey = ERROR_REQUIRED_PASSWORD)) }
+                return@execute
+            }
+
             if (!rateLimiter.checkAndRecord()) {
                 val cooldownSec = rateLimiter.remainingCooldownMs() / 1000
                 postSideEffect(LoginSideEffect.ShowMessage(MSG_RATE_LIMIT, listOf(cooldownSec.toString())))
                 return@execute
             }
 
-            val currentEmail = state.email.trim()
-            val currentPassword = state.password.trim()
-
-            // 🛡️ SECURITY HARDENING: Wipe raw password from state IMMEDIATELY
             reduce { copy(email = currentEmail, password = "", isLoading = true) }
 
             val secretPassword = Secret.fromString(currentPassword)
-
-            var passwordErr: ApiError? = null
-            if (currentPassword.isBlank()) {
-                passwordErr = ApiError(messageKey = ERROR_REQUIRED_PASSWORD)
-            }
-
-            if (passwordErr != null) {
-                secretPassword.wipe()
-                reduce { copy(passwordError = passwordErr, isLoading = false) }
-                return@execute
-            }
 
             launchEffect {
                 loginUseCase(currentEmail, secretPassword).collect { result ->
@@ -134,7 +135,8 @@ class LoginViewModel(
                                 // Mark session active BEFORE navigating (GuardedNavigator checks this)
                                 sessionManager.onLoginSuccess(it.id)
                                 // Navigate directly via Bus — no SideEffect, no callback needed
-                                navigator.navigateTo(NavRoute.Home())
+                                // Clear Login from the back stack so Back does not return to it.
+                                navigator.navigateAndClear(NavRoute.Home())
                                 postSideEffect(LoginSideEffect.LoginSuccess)
                                 reduce { copy(isLoading = false) }
                             }.onError {
@@ -152,6 +154,8 @@ class LoginViewModel(
     }
 
     companion object {
+        const val DEMO_EMAIL = "demo@brewkits.dev"
+        const val DEMO_PASSWORD = "demo123"
         const val ERROR_INVALID_EMAIL = "validation.email.invalid"
         const val ERROR_REQUIRED_PASSWORD = "validation.password.required"
         const val MSG_RATE_LIMIT = "login.rate_limit"

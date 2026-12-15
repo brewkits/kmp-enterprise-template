@@ -1,5 +1,10 @@
 package com.kmp.base.feature.synergydemo.presentation.view
 
+import com.kmp.base.core.ui.mvi.collectAsEffect
+import com.kmp.base.core.ui.mvi.CollectUiActions
+import com.kmp.base.core.ui.mvi.LocalUiActionHandler
+import com.kmp.base.core.common.mvi.UiAction
+import com.kmp.base.feature.synergydemo.presentation.SynergyDemoSideEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +21,14 @@ import com.kmp.base.feature.synergydemo.presentation.SynergyDemoViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SynergyDemoPage(viewModel: SynergyDemoViewModel) {
+    val handleUiAction = LocalUiActionHandler.current
+    CollectUiActions(viewModel)
+    viewModel.sideEffect.collectAsEffect { effect ->
+        when (effect) {
+            is SynergyDemoSideEffect.ShowToast -> handleUiAction(UiAction.ShowToast(effect.message))
+            else -> Unit
+        }
+    }
     val state by viewModel.state.collectAsState()
 
     Scaffold(

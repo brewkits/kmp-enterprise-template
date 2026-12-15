@@ -62,6 +62,10 @@ class LoginViewModelCommonTest {
             lastRoute = route
         }
 
+        override fun navigateAndClear(route: Any) {
+            lastRoute = route
+        }
+
         override fun back() {}
 
         override fun popToRoot() {}
@@ -167,10 +171,58 @@ class LoginViewModelCommonTest {
     @Test
     fun `initial state has empty email and no loading`() =
         runTest(testDispatcher) {
-            assertEquals("demo@brewkits.dev", viewModel.state.value.email)
+            assertEquals("", viewModel.state.value.email)
+            assertEquals("", viewModel.state.value.password)
             assertFalse(viewModel.state.value.isLoading)
             assertNull(viewModel.state.value.emailError)
             assertNull(viewModel.state.value.passwordError)
+        }
+
+    private class RecordingRepository : LoginRepository {
+        val passwords = mutableListOf<String>()
+
+        override suspend fun login(request: LoginRequest): kotlinx.coroutines.flow.Flow<DataResult<LoginResponse>> {
+            passwords += request.password.use { it.concatToString() }
+            return kotlinx.coroutines.flow.flow { kotlinx.coroutines.awaitCancellation() }
+        }
+    }
+
+    private fun viewModelWith(repository: LoginRepository) =
+        LoginViewModel(
+            loginUseCase = createUseCase(repository),
+            biometricAuthManager = FakeBiometricAuthManager(),
+            navigator = fakeNavigator,
+            sessionManager = fakeSession,
+            backgroundDispatcher = testDispatcher,
+        )
+
+    @Test
+    fun `password is sent untrimmed and a second tap while loading is ignored`() =
+        runTest(testDispatcher) {
+            val repository = RecordingRepository()
+            val viewModel = viewModelWith(repository)
+            viewModel.onEmailChanged("user@test.com")
+            viewModel.onPasswordChanged(" pass 123 ")
+            viewModel.login()
+            viewModel.login()
+            advanceUntilIdle()
+
+            assertEquals(listOf(" pass 123 "), repository.passwords)
+            assertNull(viewModel.state.value.passwordError)
+        }
+
+    @Test
+    fun `empty submissions do not use up the attempt budget`() =
+        runTest(testDispatcher) {
+            val repository = RecordingRepository()
+            val viewModel = viewModelWith(repository)
+            viewModel.onEmailChanged("user@test.com")
+            repeat(10) { viewModel.login() }
+            viewModel.onPasswordChanged("pass123")
+            viewModel.login()
+            advanceUntilIdle()
+
+            assertEquals(listOf("pass123"), repository.passwords)
         }
 
     @Test

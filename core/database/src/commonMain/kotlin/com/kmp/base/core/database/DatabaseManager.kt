@@ -1,5 +1,9 @@
 package com.kmp.base.core.database
 
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -23,12 +27,21 @@ class DatabaseManager(
     private val _database = MutableStateFlow<AppDatabase?>(null)
     val databaseFlow: StateFlow<AppDatabase?> = _database.asStateFlow()
 
-    private val initDeferred: Deferred<AppDatabase> = appScope.async(
-        kotlinx.coroutines.SupervisorJob(appScope.coroutineContext[kotlinx.coroutines.Job])
-    ) {
+    private val attemptMutex = Mutex()
+
+    // Started eagerly so the database is usually ready before anyone asks for it.
+    private var attempt: Deferred<AppDatabase> = openAsync()
+
+    private fun openAsync(): Deferred<AppDatabase> {
+        // Own supervisor, so a failed open does not cancel the application scope.
+        val supervisor = SupervisorJob(appScope.coroutineContext[Job])
+        return appScope.async(supervisor) { open() }
+    }
+
+    private suspend fun open(): AppDatabase {
         val key = keyProvider.getDatabaseKey()
         var failedDb: AppDatabase? = null
-        try {
+        return try {
             val db = getAppDatabase(factory, key, isProd).also { failedDb = it }
             // Force connection verification immediately to catch decryption failures early
             db.userDao().getUserById("test_probe")
@@ -53,7 +66,14 @@ class DatabaseManager(
     }
 
     /**
-     * Suspends until the database is initialized and returns the instance.
+     * Suspends until the database is initialized and returns the instance. A failed attempt
+     * (for example a Keystore that is temporarily unavailable) is retried on the next call
+     * instead of being cached for the lifetime of the process.
      */
-    suspend fun getDatabase(): AppDatabase = initDeferred.await()
+    suspend fun getDatabase(): AppDatabase =
+        attemptMutex
+            .withLock {
+                if (attempt.isCancelled) attempt = openAsync()
+                attempt
+            }.await()
 }

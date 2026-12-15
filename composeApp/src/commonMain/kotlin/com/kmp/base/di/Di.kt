@@ -48,7 +48,9 @@ fun initKoin(
     // Off the main thread: builds AppDatabase (blocking I/O) via WorkerDependencies.init().
     // See the "worker_dependencies_init" single in AppModule.kt for why this isn't createdAtStart.
     koin.get<CoroutineScope>(named("app_scope")).launch {
-        koin.get<Unit>(named("worker_dependencies_init"))
+        // Builds the database, which can fail (locked Keystore, disk); that must not crash launch.
+        runCatching { koin.get<Unit>(named("worker_dependencies_init")) }
+            .onFailure { AppLogger.e("Di", "Could not initialise background sync dependencies", it) }
     }
 
     /*

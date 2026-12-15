@@ -142,6 +142,10 @@ class AuthFlowIntegrationTest {
             routes += route
         }
 
+        override fun navigateAndClear(route: Any) {
+            routes += route
+        }
+
         override fun back() {
             // No-op for testing
         }

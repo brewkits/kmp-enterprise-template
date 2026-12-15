@@ -13,7 +13,9 @@ import platform.Network.nw_path_status_satisfied
 import platform.darwin.dispatch_get_main_queue
 
 class IosConnectivityObserver : ConnectivityObserver {
-    private val _isConnected = MutableStateFlow(false)
+    // Optimistic until the first path update arrives (asynchronously); starting at false would
+    // reject requests made during launch.
+    private val _isConnected = MutableStateFlow(true)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
     private val monitor = nw_path_monitor_create()

@@ -1,5 +1,9 @@
 package com.kmp.base.core.database
 
+import com.kmp.base.core.common.security.EncryptionKeyProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -38,7 +42,6 @@ class DatabaseRecoveryTest {
     fun `genuine corruption messages are recognised`() {
         listOf(
             "database disk image is malformed (corrupt)",
-            "unable to open database file",
             "file is not a database: SQLITE_NOTADB",
             "Could not decrypt"
         ).forEach { assertTrue(isDatabaseCorruptionError(RuntimeException(it)), it) }
@@ -49,6 +52,8 @@ class DatabaseRecoveryTest {
         listOf(
             RuntimeException("database is locked"),
             RuntimeException("out of memory"),
+            RuntimeException("unable to open database file"),
+            UnsatisfiedLinkError("dlopen failed: library libsqlcipher.so not found"),
             IllegalStateException("Cannot access database on the main thread")
         ).forEach { assertFalse(isDatabaseCorruptionError(it), it.message) }
     }
@@ -78,8 +83,32 @@ class DatabaseRecoveryTest {
     }
 
     /** Fails the first [createBuilder] call with [firstFailure], then builds in memory. */
+    @Test
+    fun `a failed open is retried instead of being cached`() =
+        runBlocking {
+            // Broken until the test says otherwise: the manager starts opening in its constructor, so
+            // "fail the first request only" raced with the first getDatabase() call.
+            var keystoreAvailable = false
+            val keys = object : EncryptionKeyProvider {
+                override suspend fun getDatabaseKey(): ByteArray {
+                    check(keystoreAvailable) { "keystore temporarily unavailable" }
+                    return ByteArray(32)
+                }
+
+                override suspend fun getFieldEncryptionKey() = ByteArray(32) { 1 }
+            }
+            val factory = FakeFactory(firstFailure = null)
+            val manager = DatabaseManager(factory, keys, CoroutineScope(SupervisorJob()), isProd = false)
+
+            assertFailsWith<IllegalStateException> { manager.getDatabase() }
+            keystoreAvailable = true
+            manager.getDatabase()
+
+            assertEquals(0, factory.deletions)
+        }
+
     private class FakeFactory(
-        private val firstFailure: Throwable
+        private val firstFailure: Throwable?
     ) : RoomDatabaseFactory {
         var builds = 0
         var deletions = 0
@@ -89,7 +118,7 @@ class DatabaseRecoveryTest {
             isProd: Boolean
         ): RoomDatabase.Builder<AppDatabase> {
             builds++
-            if (builds == 1) throw firstFailure
+            if (builds == 1) firstFailure?.let { throw it }
             return Room
                 .inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
                 .allowMainThreadQueries()

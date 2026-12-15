@@ -1,0 +1,4 @@
+# Certificates repository used by `fastlane match`. The URL is a CI secret.
+git_url(ENV["MATCH_GIT_URL"])
+storage_mode("git")
+type("appstore")

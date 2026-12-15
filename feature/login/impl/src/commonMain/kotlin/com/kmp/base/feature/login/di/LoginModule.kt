@@ -1,5 +1,7 @@
 package com.kmp.base.feature.login.di
 
+import com.kmp.base.core.network.AppFlavor
+import com.kmp.base.core.network.Environment
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.dsl.bind
@@ -50,7 +52,8 @@ val loginModule = module {
             loginUseCase = get(),
             biometricAuthManager = get(),
             navigator = get(),
-            sessionManager = get()
+            sessionManager = get(),
+            prefillDemoCredentials = get<Environment>().flavor == AppFlavor.DEMO
         )
     }
 

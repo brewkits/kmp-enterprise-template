@@ -36,6 +36,9 @@ updates:
       androidx-lifecycle:
         patterns: [ "org.jetbrains.androidx.lifecycle*" ]
     ignore:
+      # AGP is pinned to 8.x (see CLAUDE.md); settings.gradle.kts fails the build on any other major.
+      - dependency-name: "com.android*"
+        update-types: [ "version-update:semver-major" ]
       # Kotlin 2.x → 3.x and Compose 1.x → 2.x are major breaking changes;
       # handle those upgrades manually after reading the migration guide.
       - dependency-name: "org.jetbrains.kotlin*"

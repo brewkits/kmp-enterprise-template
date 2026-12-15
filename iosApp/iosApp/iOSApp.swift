@@ -16,16 +16,23 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     return true
   }
 
-  func applicationDidEnterBackground(_ application: UIApplication) {
-    // BGAppRefreshTaskRequest can only be submitted from the background; the handler also
-    // re-submits itself so the chain continues after the first run.
-    BackgroundSyncManager.shared.scheduleAppRefresh()
+  // Needs the Push Notifications capability (aps-environment) on the signing profile; without it
+  // iOS calls the failure method instead and the app simply has no push token.
+  func application(_ application: UIApplication,
+                   didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+    MainViewControllerKt.onApnsToken(hexToken: deviceToken.map { String(format: "%02x", $0) }.joined())
+  }
+
+  func application(_ application: UIApplication,
+                   didFailToRegisterForRemoteNotificationsWithError error: Error) {
+    NSLog("Remote notification registration failed: %@", error.localizedDescription)
   }
 }
 
 @main
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         // Initialize Koin at the very beginning of the app lifecycle
@@ -35,6 +42,13 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+        }
+        // The scene lifecycle does not call UIApplicationDelegate.applicationDidEnterBackground,
+        // so the refresh request is submitted from here. The task handler re-submits itself.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background {
+                BackgroundSyncManager.shared.scheduleAppRefresh()
+            }
         }
     }
 }

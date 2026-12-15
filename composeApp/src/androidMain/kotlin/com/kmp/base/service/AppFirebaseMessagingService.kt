@@ -6,15 +6,17 @@ import com.kmp.base.core.common.notification.PushNotificationDispatcher
 import com.kmp.base.core.common.notification.PushPayload
 import com.kmp.base.core.common.notification.PushType
 import com.kmp.base.core.logger.AppLogger
+import com.kmp.base.push.PushRegistrar
 import org.koin.android.ext.android.inject
 
 class AppFirebaseMessagingService : FirebaseMessagingService() {
     private val dispatcher: PushNotificationDispatcher by inject()
+    private val pushRegistrar: PushRegistrar by inject()
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        AppLogger.d("FCM", "New FCM token received: $token")
-        // In a real implementation, send this token to your backend via an API call
+        AppLogger.d("FCM", "FCM token rotated")
+        pushRegistrar.onNewToken(token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {

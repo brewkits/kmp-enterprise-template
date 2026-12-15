@@ -16,6 +16,9 @@ interface CacheMetadataDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(metadata: CacheMetadataEntity)
 
+    @Query("DELETE FROM cache_metadata")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM cache_metadata WHERE cacheKey = :key")
     suspend fun invalidate(key: String)
 

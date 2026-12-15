@@ -1,5 +1,13 @@
 package com.kmp.base.feature.settings.presentation
 
+import com.kmp.base.core.network.AppFlavor
+import com.kmp.base.core.network.Environment
+import org.koin.compose.koinInject
+import com.kmp.base.core.ui.action_logout
+import com.kmp.base.core.ui.mvi.collectAsEffect
+import com.kmp.base.core.ui.mvi.CollectUiActions
+import com.kmp.base.core.ui.mvi.LocalUiActionHandler
+import com.kmp.base.core.common.mvi.UiAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -57,6 +65,18 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
         return
     }
 
+    val handleUiAction = LocalUiActionHandler.current
+    CollectUiActions(viewModel)
+    val flavor = koinInject<Environment>().flavor
+    val showDemoSections = flavor == AppFlavor.DEMO || flavor == AppFlavor.DEV
+    viewModel.sideEffect.collectAsEffect { effect ->
+        when (effect) {
+            is SettingSideEffect.ShowToast -> handleUiAction(UiAction.ShowToast(effect.message))
+            is SettingSideEffect.ShowError -> handleUiAction(UiAction.ShowToast(effect.message))
+            else -> Unit
+        }
+    }
+
     val state by viewModel.state.collectAsState()
     val colors = AppTheme.colors
 
@@ -72,8 +92,6 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
             modifier = Modifier.padding(16.dp),
             color = colors.textPrimary
         )
-
-        var showLicenses by remember { mutableStateOf(false) }
 
         Column(
             modifier = Modifier
@@ -107,48 +125,84 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
 
             HorizontalDivider(color = colors.utilityUiBorder)
 
-            SettingSection(title = "Security") {
-                SettingItem(
-                    icon = Icons.Default.Lock,
-                    title = "Secure Memo",
-                    trailingText = if (state.isMemoVisible) "Hide" else "Show",
-                    onClick = {
-                        if (state.isMemoVisible) {
-                            viewModel.hideMemo()
-                        } else {
-                            viewModel.decryptAndShowMemo()
-                        }
-                    }
-                )
+            // The memo is a demo of the encryption layer with sample text, not a user feature.
+            if (showDemoSections) {
+                SecureMemoSection(state, viewModel)
+            }
 
+            AccountSection(onLogout = { viewModel.logout() })
+
+            AboutSection()
+        }
+    }
+}
+
+@Composable
+private fun SecureMemoSection(
+    state: SettingState,
+    viewModel: SettingViewModel
+) {
+    val colors = AppTheme.colors
+
+    SettingSection(title = "Security") {
+        SettingItem(
+            icon = Icons.Default.Lock,
+            title = "Secure Memo",
+            trailingText = if (state.isMemoVisible) "Hide" else "Show",
+            onClick = {
                 if (state.isMemoVisible) {
-                    Text(
-                        text = state.decryptedMemo.ifBlank { "No memo saved" },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = colors.textPrimary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    viewModel.hideMemo()
+                } else {
+                    viewModel.decryptAndShowMemo()
                 }
             }
+        )
 
-            HorizontalDivider(color = colors.utilityUiBorder)
+        if (state.isMemoVisible) {
+            Text(
+                text = state.decryptedMemo.ifBlank { "No memo saved" },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = colors.textPrimary,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    }
 
-            SettingSection(title = "About") {
-                SettingItem(
-                    icon = Icons.Default.Info,
-                    title = "Open-source licenses",
-                    trailingText = if (showLicenses) "Hide" else "Show",
-                    onClick = { showLicenses = !showLicenses }
-                )
-                if (showLicenses) {
-                    Text(
-                        text = OpenSourceNotices.text,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        color = colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
+    HorizontalDivider(color = colors.utilityUiBorder)
+}
+
+@Composable
+private fun AccountSection(onLogout: () -> Unit) {
+    SettingSection(title = "Account") {
+        SettingItem(
+            icon = Icons.Default.Lock,
+            title = stringResource(Res.string.action_logout),
+            onClick = onLogout
+        )
+    }
+
+    HorizontalDivider(color = AppTheme.colors.utilityUiBorder)
+}
+
+@Composable
+private fun AboutSection() {
+    var showLicenses by remember { mutableStateOf(false) }
+    val colors = AppTheme.colors
+
+    SettingSection(title = "About") {
+        SettingItem(
+            icon = Icons.Default.Info,
+            title = "Open-source licenses",
+            trailingText = if (showLicenses) "Hide" else "Show",
+            onClick = { showLicenses = !showLicenses }
+        )
+        if (showLicenses) {
+            Text(
+                text = OpenSourceNotices.text,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }

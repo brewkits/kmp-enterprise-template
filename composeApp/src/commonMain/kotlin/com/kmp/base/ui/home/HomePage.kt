@@ -1,5 +1,7 @@
 package com.kmp.base.ui.home
 
+import com.kmp.base.core.network.AppFlavor
+import com.kmp.base.core.network.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -175,8 +177,10 @@ private fun HomeFeatureContent(
 private fun HomeTopBar(
     selectedType: AppUiType,
     onTypeSelected: (AppUiType) -> Unit,
-    navigator: com.kmp.base.core.navigation.Navigator = koinInject()
+    navigator: com.kmp.base.core.navigation.Navigator = koinInject(),
+    environment: Environment = koinInject()
 ) {
+    val isShowcaseEnabled = environment.flavor == AppFlavor.DEMO || environment.flavor == AppFlavor.DEV
     val colors = AppTheme.colors
     Surface(
         color = colors.backgroundPrimary.copy(alpha = 0.9f),
@@ -202,19 +206,25 @@ private fun HomeTopBar(
                     selected = selectedType == AppUiType.KMP_COMPOSE,
                     onClick = { onTypeSelected(AppUiType.KMP_COMPOSE) }
                 )
-                UiTypeButton(
-                    label = "Native UI",
-                    selected = selectedType == AppUiType.NATIVE,
-                    onClick = { onTypeSelected(AppUiType.NATIVE) }
-                )
+                // A placeholder for the architecture showcase, not a product feature.
+                if (isShowcaseEnabled) {
+                    UiTypeButton(
+                        label = "Native UI",
+                        selected = selectedType == AppUiType.NATIVE,
+                        onClick = { onTypeSelected(AppUiType.NATIVE) }
+                    )
+                }
             }
 
-            IconButton(onClick = { navigator.navigateTo(com.kmp.base.core.navigation.NavRoute.SynergyDemo) }) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = "Showcase",
-                    tint = colors.primary
-                )
+            // Developer showcase, kept out of staging and production.
+            if (isShowcaseEnabled) {
+                IconButton(onClick = { navigator.navigateTo(com.kmp.base.core.navigation.NavRoute.SynergyDemo) }) {
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = "Showcase",
+                        tint = colors.primary
+                    )
+                }
             }
         }
     }

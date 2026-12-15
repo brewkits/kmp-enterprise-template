@@ -1,5 +1,6 @@
 package com.kmp.base.app
 
+import com.kmp.base.core.common.util.SessionManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kmp.base.core.common.auth.AppLockManager
@@ -36,12 +37,14 @@ class AppViewModel(
     private val settingRepository: SettingRepository,
     private val securityChecker: SecurityChecker,
     private val deviceAttestor: DeviceAttestor,
+    private val attestationGateway: com.kmp.base.security.AttestationGateway,
     private val featureToggleService: FeatureToggleService,
     private val appLockManager: AppLockManager,
     private val performanceMonitor: com.kmp.base.core.telemetry.PerformanceMonitor,
     private val buildConfiguration: com.kmp.base.core.logger.BuildConfiguration,
     private val inAppUpdateManager: InAppUpdateManager? = null,
     private val deepLinkInbox: DeepLinkInbox = DeepLinkInbox(),
+    private val sessionManager: SessionManager? = null,
 ) : ViewModel() {
     /** Debug-only destinations (e.g. the feature-flag screen) must not be reachable by links in release. */
     val allowDebugRoutes: Boolean get() = buildConfiguration.isDebug
@@ -75,7 +78,8 @@ class AppViewModel(
     }
 
     init {
-        performanceMonitor.start()
+        // Debug only: it keeps a frame callback running every vsync and logs each slow frame.
+        if (buildConfiguration.isDebug) performanceMonitor.start()
 
         viewModelScope.launch {
             try {
@@ -115,6 +119,15 @@ class AppViewModel(
             checkAppUpdates()
         }
 
+        // A process restored with a saved session starts locked: the background timer of
+        // AppLockManager does not survive process death. Devices with no way to authenticate are
+        // not locked, otherwise they would be signed out on every launch.
+        viewModelScope.launch {
+            if (sessionManager?.isLoggedIn == true && biometricAuthManager.isAvailable()) {
+                appLockManager.lock()
+            }
+        }
+
         appLockManager.isLocked
             .onEach { _isLocked.value = it }
             .launchIn(viewModelScope)
@@ -133,7 +146,9 @@ class AppViewModel(
     }
 
     private suspend fun checkAppUpdates() {
-        // 1. Check Force Update via Firebase Remote Config
+        // 1. Check Force Update via Firebase Remote Config. Fetch first: reading straight away
+        // applied a raised minimum only on the launch after the one that downloaded it.
+        featureToggleService.refresh()
         val minRequiredVersion = featureToggleService.getLong(com.kmp.base.core.feature.Feature.MIN_APP_VERSION)
         val currentVersion = buildConfiguration.buildNumber.toLongOrNull() ?: 0L
 
@@ -164,21 +179,7 @@ class AppViewModel(
             _securityThreats.emit(threats)
         }
 
-        val nonce = com.kmp.base.core.common.util
-            .generateNonce()
-        when (val result = deviceAttestor.requestAttestation(nonce)) {
-            is AttestationResult.Success -> {
-                AppLogger.d("AppViewModel", "Device attestation succeeded (token length=${result.token.length})")
-            }
-
-            is AttestationResult.Failure -> {
-                AppLogger.w("AppViewModel", "Device attestation failed: ${result.reason}")
-            }
-
-            AttestationResult.Unavailable -> {
-                AppLogger.d("AppViewModel", "Device attestation not available on this build/device")
-            }
-        }
+        attestDevice(deviceAttestor, attestationGateway)
     }
 
     fun onAppBackground() {
@@ -187,9 +188,14 @@ class AppViewModel(
 
     fun onAppForeground() {
         appLockManager.onForeground()
+        // There is nothing to protect while signed out.
+        if (sessionManager?.isLoggedIn == false) appLockManager.unlock()
 
         viewModelScope.launch {
-            _isBiometricAvailable.value = biometricAuthManager.isAvailable()
+            val canAuthenticate = biometricAuthManager.isAvailable()
+            _isBiometricAvailable.value = canAuthenticate
+            // Same rule as at launch: a device that cannot authenticate anyone is not locked.
+            if (!canAuthenticate) appLockManager.unlock()
         }
 
         viewModelScope.launch {
@@ -201,15 +207,35 @@ class AppViewModel(
         }
     }
 
-    fun unlockApp() {
+    fun unlockApp(
+        title: String = "Unlock App",
+        subtitle: String = "Confirm your identity to continue"
+    ) {
         viewModelScope.launch {
-            val result = biometricAuthManager.authenticate(
-                title = "Unlock App",
-                subtitle = "Confirm your identity to continue"
-            )
-            if (result is BiometricResult.Success) {
-                appLockManager.unlock()
+            when (biometricAuthManager.authenticate(title = title, subtitle = subtitle)) {
+                BiometricResult.Success -> {
+                    appLockManager.unlock()
+                }
+
+                // The device can no longer verify anyone (screen lock removed). Staying locked
+                // would strand the user and unlocking would bypass the lock, so sign out.
+                BiometricResult.NotAvailable -> {
+                    sessionManager?.logout()
+                    appLockManager.unlock()
+                }
+
+                else -> {
+                    Unit
+                }
             }
+        }
+    }
+
+    /** Ends the session and wipes local data. Safe to call repeatedly. */
+    fun endSession() {
+        viewModelScope.launch {
+            sessionManager?.logout()
+            appLockManager.unlock()
         }
     }
 
@@ -232,5 +258,28 @@ class AppViewModel(
     override fun onCleared() {
         super.onCleared()
         performanceMonitor.stop()
+    }
+}
+
+private suspend fun attestDevice(
+    attestor: DeviceAttestor,
+    gateway: com.kmp.base.security.AttestationGateway
+) {
+    // Without a server challenge there is nothing to prove and nobody to check the answer.
+    val nonce = gateway.challenge() ?: return
+    when (val result = attestor.requestAttestation(nonce)) {
+        is AttestationResult.Success -> {
+            if (!gateway.verify(nonce, result.token, result.keyId)) {
+                AppLogger.w("AppViewModel", "The server did not accept the device attestation")
+            }
+        }
+
+        is AttestationResult.Failure -> {
+            AppLogger.w("AppViewModel", "Device attestation failed: ${result.reason}")
+        }
+
+        AttestationResult.Unavailable -> {
+            AppLogger.d("AppViewModel", "Device attestation not available on this build/device")
+        }
     }
 }

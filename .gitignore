@@ -43,6 +43,7 @@ kotlin-daemon.log
 .android/
 captures/
 local.properties
+iosApp/Configuration/Local.xcconfig
 .externalNativeBuild
 .cxx/
 *.apk

@@ -1,5 +1,9 @@
 TEAM_ID=
 
+// Apple signing team. Put yours in Local.xcconfig (gitignored): DEVELOPMENT_TEAM=XXXXXXXXXX
+DEVELOPMENT_TEAM=
+#include? "Local.xcconfig"
+
 PRODUCT_NAME=KmpBase
 PRODUCT_BUNDLE_IDENTIFIER=com.kmp.base.KmpBase$(TEAM_ID)
 

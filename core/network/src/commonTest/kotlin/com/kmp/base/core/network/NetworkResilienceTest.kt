@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.kmp.base.core.network
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
@@ -53,9 +58,9 @@ class NetworkResilienceTest {
     @Test
     fun `POST request is not retried on 500`() =
         runTest {
-            var callCount = 0
+            val callCount = AtomicInt(0)
             val engine = MockEngine {
-                callCount++
+                callCount.incrementAndFetch()
                 respond("", HttpStatusCode.InternalServerError)
             }
             val client = NetworkClient(environment, FakeTokenProvider(), AuthConfig.EMPTY, json, engine)
@@ -65,7 +70,7 @@ class NetworkResilienceTest {
             } catch (_: Exception) {
             }
 
-            assertEquals(1, callCount, "POST must never be retried — risk of duplicate transactions")
+            assertEquals(1, callCount.load(), "POST must never be retried — risk of duplicate transactions")
         }
 
     // ── 2. GET retries up to maxRetries then succeeds ────────────────────────
@@ -73,10 +78,10 @@ class NetworkResilienceTest {
     @Test
     fun `GET retries on 503 and succeeds on last attempt`() =
         runTest {
-            var callCount = 0
+            val callCount = AtomicInt(0)
             val engine = MockEngine {
-                callCount++
-                if (callCount < 4) {
+                callCount.incrementAndFetch()
+                if (callCount.load() < 4) {
                     respond("", HttpStatusCode.ServiceUnavailable)
                 } else {
                     respond("ok", HttpStatusCode.OK)
@@ -87,7 +92,7 @@ class NetworkResilienceTest {
             val response = client.client.get("/data")
 
             assertEquals(HttpStatusCode.OK, response.status)
-            assertEquals(4, callCount, "Should have made 3 retries + 1 successful attempt")
+            assertEquals(4, callCount.load(), "Should have made 3 retries + 1 successful attempt")
         }
 
     // ── 3. Connectivity check rejects request when offline ───────────────────
@@ -142,12 +147,12 @@ class NetworkResilienceTest {
     fun `concurrent 401s trigger only one refresh`() =
         runTest {
             val tokenProvider = FakeTokenProvider()
-            var refreshCount = 0
+            val refreshCount = AtomicInt(0)
 
             val engine = MockEngine { request ->
                 val path = request.url.pathSegments.last()
                 if (path == "refresh") {
-                    refreshCount++
+                    refreshCount.incrementAndFetch()
                     respond(
                         json.encodeToString(
                             com.kmp.base.core.network.model.RefreshTokenResponse
@@ -179,7 +184,8 @@ class NetworkResilienceTest {
             }
             jobs.forEach { it.join() }
 
-            assertTrue(refreshCount <= 1, "Expected at most 1 refresh call, got $refreshCount (Mutex should serialize refreshes)")
+            val refreshes = refreshCount.load()
+            assertTrue(refreshes <= 1, "Expected at most 1 refresh call, got $refreshes (Mutex should serialize them)")
         }
 
     // ── 6. 429 with Retry-After is handled without logout ────────────────────

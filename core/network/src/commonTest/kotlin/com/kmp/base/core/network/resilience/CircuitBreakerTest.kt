@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.kmp.base.core.network.resilience
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -190,13 +195,13 @@ class CircuitBreakerTest {
             // A gate that pauses the first probe mid-execution so other coroutines
             // can see probeInFlight = true and be rejected before the probe completes.
             val probeGate = CompletableDeferred<Unit>()
-            var networkCallCount = 0
+            val networkCallCount = AtomicInt(0)
 
             // Probe 1: starts with UnconfinedTestDispatcher, suspends at probeGate.await().
             val probe1 = async {
                 runCatching {
                     cb.execute {
-                        networkCallCount++
+                        networkCallCount.incrementAndFetch()
                         probeGate.await() // suspend here — other coroutines run now
                         "probe ok"
                     }
@@ -209,7 +214,7 @@ class CircuitBreakerTest {
                     async {
                         runCatching {
                             cb.execute {
-                                networkCallCount++
+                                networkCallCount.incrementAndFetch()
                                 "other"
                             }
                         }
@@ -220,7 +225,7 @@ class CircuitBreakerTest {
             probeGate.complete(Unit)
             probe1.await()
 
-            assertEquals(1, networkCallCount, "Only the first probe must reach the network")
+            assertEquals(1, networkCallCount.load(), "Only the first probe must reach the network")
             val openExceptions = others.filter { it.exceptionOrNull() is CircuitOpenException }
             assertEquals(4, openExceptions.size, "Other 4 callers must get CircuitOpenException")
             assertEquals(CircuitBreaker.State.CLOSED, cb.currentState())

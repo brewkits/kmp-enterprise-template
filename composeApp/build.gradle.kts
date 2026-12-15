@@ -199,6 +199,20 @@ android {
         }
         buildConfigField("String", "APP_ENV", "\"$appEnv\"")
 
+        // google-services.json is each developer's own file (gitignored). Without one, the
+        // placeholder lets a fresh clone build and run on the demo backend. A release against a
+        // real backend must never carry the placeholder.
+        val firebaseConfig = file("google-services.json")
+        val placeholder = rootProject.file(".github/ci/google-services.placeholder.json")
+        val shipsToUsers = isReleaseBuild && appEnv in setOf("staging", "prod")
+        if (!firebaseConfig.exists() && !shipsToUsers) {
+            placeholder.copyTo(firebaseConfig)
+            logger.warn("google-services.json was missing: copied the placeholder. Firebase services will not work.")
+        }
+        require(!shipsToUsers || !firebaseConfig.exists() || firebaseConfig.readText() != placeholder.readText()) {
+            "A $appEnv release needs your real composeApp/google-services.json, not the placeholder."
+        }
+
         // Google Cloud project number for Play Integrity; 0 leaves attestation switched off.
         val integrityProject = System.getenv("PLAY_INTEGRITY_PROJECT_NUMBER")?.takeIf { it.isNotBlank() }
             ?: (project.findProperty("play.integrity.project") as? String)

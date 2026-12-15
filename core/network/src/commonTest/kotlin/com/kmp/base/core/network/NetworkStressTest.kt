@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.kmp.base.core.network
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
@@ -85,10 +90,10 @@ class NetworkStressTest {
     @Test
     fun `50 percent packet loss eventually succeeds via retry`() =
         runTest {
-            var requestCount = 0
+            val requestCount = AtomicInt(0)
             val engine = MockEngine {
-                requestCount++
-                if (requestCount % 2 == 1) {
+                requestCount.incrementAndFetch()
+                if (requestCount.load() % 2 == 1) {
                     // Odd attempts simulate 503 (GET is retried by HttpRequestRetry plugin).
                     respond(
                         ByteReadChannel(""),
@@ -104,7 +109,8 @@ class NetworkStressTest {
             val response = networkClient.client.get("https://api.test/v1/resource")
 
             assertEquals(HttpStatusCode.OK, response.status)
-            assertTrue(requestCount >= 2, "Expected at least 2 attempts due to packet loss, got $requestCount")
+            val attempts = requestCount.load()
+            assertTrue(attempts >= 2, "Expected at least 2 attempts due to packet loss, got $attempts")
             networkClient.client.close()
         }
 
@@ -113,9 +119,9 @@ class NetworkStressTest {
     @Test
     fun `50 concurrent GET requests all complete without errors`() =
         runTest {
-            var servedCount = 0
+            val servedCount = AtomicInt(0)
             val engine = MockEngine {
-                servedCount++
+                servedCount.incrementAndFetch()
                 respond(successBody(), HttpStatusCode.OK, successHeaders())
             }
             val networkClient = buildClient(engine)
@@ -129,7 +135,7 @@ class NetworkStressTest {
             responses.forEach { response ->
                 assertEquals(HttpStatusCode.OK, response.status, "Each request must return 200 OK")
             }
-            assertEquals(50, servedCount)
+            assertEquals(50, servedCount.load())
             networkClient.client.close()
         }
 
@@ -138,9 +144,9 @@ class NetworkStressTest {
     @Test
     fun `sustained 500 errors are handled gracefully without crashing`() =
         runTest {
-            var callCount = 0
+            val callCount = AtomicInt(0)
             val engine = MockEngine {
-                callCount++
+                callCount.incrementAndFetch()
                 respond(
                     ByteReadChannel("""{"error": {"code": "500", "message": "Server Error"}}"""),
                     HttpStatusCode.InternalServerError,

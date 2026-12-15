@@ -1,49 +1,91 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Renames this template: package, source directories, Gradle project name and Android app name.
+# Works on macOS and Linux. Run once, on a clean checkout:
+#   ./scripts/init_project.sh "My App" com.example.myapp
+set -euo pipefail
 
-# KMP Project Initializer
-# Usage: ./scripts/init_project.sh <new_project_name> <new_package_name>
-# Example: ./scripts/init_project.sh MyAwesomeApp com.example.awesome
+OLD_PKG="com.kmp.base"
+OLD_PATH="com/kmp/base"
 
+usage() {
+    echo "Usage: $0 \"<App Name>\" <new.package.name>" >&2
+    exit 1
+}
+
+[ $# -eq 2 ] || usage
 NEW_NAME=$1
 NEW_PKG=$2
+[[ $NEW_NAME =~ ^[A-Za-z][A-Za-z0-9\ _-]*$ ]] || { echo "App name: letters, digits, spaces, _ and - only." >&2; usage; }
+[[ $NEW_PKG =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || { echo "Package: lower-case, dot-separated, e.g. com.example.app" >&2; usage; }
+[[ $NEW_PKG != "$OLD_PKG"* ]] || { echo "Choose a package that does not start with $OLD_PKG." >&2; exit 1; }
 
-if [ -z "$NEW_NAME" ] || [ -z "$NEW_PKG" ]; then
-    echo "Usage: ./scripts/init_project.sh <new_project_name> <new_package_name>"
+cd "$(dirname "$0")/.."
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [ -n "$(git status --porcelain)" ]; then
+    echo "The working tree has uncommitted changes. Commit or stash them first." >&2
     exit 1
 fi
 
-OLD_PKG="com.kmp.base"
-OLD_NAME="KMP Base"
+NEW_PATH=${NEW_PKG//./\/}
+PROJECT_NAME=$(printf '%s' "$NEW_NAME" | tr '[:upper:] -' '[:lower:]__')
+PRUNE=(-name .git -o -name build -o -name .gradle -o -name .kotlin)
 
-echo "🔄 Renaming project to $NEW_NAME with package $NEW_PKG"
-
-# 1. Update project name in settings.gradle.kts
-sed -i '' "s/rootProject.name = \"kmp_base\"/rootProject.name = \"$(echo $NEW_NAME | tr '[:upper:]' '[:lower:]')\"/g" settings.gradle.kts
-
-# 2. Update package name in all files
-# We use a simple find and replace for the package string
-grep -rl "$OLD_PKG" . | xargs sed -i '' "s/$OLD_PKG/$NEW_PKG/g"
-
-# 3. Rename directory structure for package names
-# This is a bit more complex, we need to move directories
-function rename_dirs() {
-    local base_dir=$1
-    local old_path=$(echo $OLD_PKG | tr '.' '/')
-    local new_path=$(echo $NEW_PKG | tr '.' '/')
-    
-    find "$base_dir" -path "*/$old_path" -type d | while read dir; do
-        local parent=$(dirname "$dir")
-        local new_full_path="$parent/$new_path"
-        mkdir -p "$new_full_path"
-        mv "$dir"/* "$new_full_path/"
-        rm -rf "$dir"
-    done
+# Text files that mention the old package, in either dotted or path form.
+matching_files() {
+    grep -rIlF -e "$OLD_PKG" -e "$OLD_PATH" . \
+        --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.kotlin \
+        --exclude=init_project.sh --exclude=local.properties || true
 }
 
-echo "📂 Moving directories to match new package structure..."
-rename_dirs "composeApp/src"
-rename_dirs "core"
-rename_dirs "feature"
+echo "Renaming to '$NEW_NAME' ($NEW_PKG)"
 
-echo "✅ Project initialized successfully!"
-echo "Note: You may need to manually update some strings in build.gradle.kts or AppBuildConfig.kt if they don't match the standard package pattern."
+matching_files | while IFS= read -r file; do
+    OLD_PKG="$OLD_PKG" NEW_PKG="$NEW_PKG" OLD_PATH="$OLD_PATH" NEW_PATH="$NEW_PATH" \
+        perl -pi -e 's/\Q$ENV{OLD_PKG}\E/$ENV{NEW_PKG}/g; s/\Q$ENV{OLD_PATH}\E/$ENV{NEW_PATH}/g' "$file"
+done
+
+# Source directories, wherever they are (app, core, features, mini-apps, tools, benchmark).
+find . \( "${PRUNE[@]}" \) -prune -o -type d -path "*/$OLD_PATH" -print | while IFS= read -r dir; do
+    root=${dir%/"$OLD_PATH"}
+    mkdir -p "$root/$NEW_PATH"
+    find "$dir" -mindepth 1 -maxdepth 1 -exec mv {} "$root/$NEW_PATH/" \;
+    rmdir "$dir"
+    # Drop com/kmp and com only if the new package did not reuse them.
+    rmdir "$root/com/kmp" "$root/com" 2>/dev/null || true
+done
+
+# Files and directories named after a class, such as Room's exported schemas.
+find . -depth \( "${PRUNE[@]}" \) -prune -o -name "*$OLD_PKG*" -print | while IFS= read -r path; do
+    name=$(basename "$path")
+    mv "$path" "$(dirname "$path")/${name//"$OLD_PKG"/$NEW_PKG}"
+done
+
+PROJECT_NAME="$PROJECT_NAME" perl -pi -e 's/^rootProject\.name = ".*"/rootProject.name = "$ENV{PROJECT_NAME}"/' settings.gradle.kts
+find composeApp/src -path '*/res/values*/strings.xml' -print | while IFS= read -r file; do
+    NEW_NAME="$NEW_NAME" perl -pi -e 's|(<string name="app_name">)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' "$file"
+done
+
+# A google-services.json for the old package would fail the build. A copy of the placeholder is
+# recreated by Gradle; a real one has to be downloaded again for the new package.
+config=composeApp/google-services.json
+if [ -f "$config" ] && ! grep -qF "\"$NEW_PKG\"" "$config"; then
+    mv "$config" "$config.old"
+    echo "Moved $config to $config.old: it belongs to another package."
+fi
+
+left=$(matching_files)
+if [ -n "$left" ] || [ -n "$(find . \( "${PRUNE[@]}" \) -prune -o -type d -path "*/$OLD_PATH" -print)" ]; then
+    echo "Rename incomplete. Still referring to $OLD_PKG:" >&2
+    echo "$left" >&2
+    exit 1
+fi
+
+cat <<DONE
+Renamed. Next:
+  ./gradlew spotlessApply apiDump  # import order and .api entry order change with the package
+  ./gradlew testDebugUnitTest
+Still yours to change by hand:
+  - backend URLs in core/network/.../Environment.kt (brewkits.dev)
+  - the deep-link scheme "kmpbase" (DeepLinkRouter, AndroidManifest)
+  - iOS product name and bundle id in iosApp/Configuration/Config.xcconfig
+  - launcher icons, LICENSE/NOTICE, README
+DONE

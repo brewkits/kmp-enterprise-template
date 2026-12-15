@@ -253,6 +253,9 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          # The default of two cores is slow enough for System UI to stop responding.
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
           script: ./scripts/e2e.sh

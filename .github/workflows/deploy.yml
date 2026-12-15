@@ -135,6 +135,7 @@ jobs:
         run: bundle exec fastlane ios beta
         env:
           APPLE_APP_ID: ${{ secrets.APPLE_APP_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           BUILD_NUMBER: ${{ github.run_number }}
           APP_ENV: prod
           SSL_PIN_1: ${{ secrets.SSL_PIN_1 }}

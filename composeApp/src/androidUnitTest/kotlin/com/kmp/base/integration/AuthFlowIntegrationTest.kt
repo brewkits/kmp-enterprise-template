@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.kmp.base.integration
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.util.SessionManager
 import com.kmp.base.core.navigation.NavRoute
@@ -253,11 +258,11 @@ class AuthFlowIntegrationTest {
             val sessionManager = FakeSessionManager()
             val navigator = FakeNavigator()
             val localStorage = FakeLocalStorage()
-            var loginCallCount = 0
+            val loginCallCount = AtomicInt(0)
 
             val repo = object : LoginRepository {
                 override suspend fun login(request: LoginRequest): Flow<DataResult<LoginResponse>> {
-                    loginCallCount++
+                    loginCallCount.incrementAndFetch()
                     return flowOf(
                         DataResult.Error(
                             com.kmp.base.core.error.model.ApiError(
@@ -295,7 +300,7 @@ class AuthFlowIntegrationTest {
             viewModel.login()
             advanceUntilIdle()
 
-            assertEquals(5, loginCallCount, "6th attempt must be blocked by rate limiter")
+            assertEquals(5, loginCallCount.load(), "6th attempt must be blocked by rate limiter")
         }
 
     // ── 4. Token refresh allows authenticated call after 401 ─────────────────

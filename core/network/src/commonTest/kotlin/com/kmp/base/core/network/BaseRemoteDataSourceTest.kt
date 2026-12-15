@@ -1,5 +1,10 @@
+@file:OptIn(ExperimentalAtomicApi::class)
+
 package com.kmp.base.core.network
 
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
@@ -133,9 +138,9 @@ class BaseRemoteDataSourceTest {
     @Test
     fun `open circuit breaker returns error without hitting the network`() =
         runTest {
-            var networkCallCount = 0
+            val networkCallCount = AtomicInt(0)
             val mockEngine = MockEngine {
-                networkCallCount++
+                networkCallCount.incrementAndFetch()
                 respond(
                     """{"id": 1, "name": "ok"}""",
                     HttpStatusCode.OK,
@@ -157,15 +162,15 @@ class BaseRemoteDataSourceTest {
             val result = dataSource.getRaw<TestResponse>("/test")
 
             assertTrue(result is NetworkResult.Error, "Open circuit should return error")
-            assertEquals(0, networkCallCount, "No network call should be made when circuit is OPEN")
+            assertEquals(0, networkCallCount.load(), "No network call should be made when circuit is OPEN")
         }
 
     @Test
     fun `closed circuit breaker passes requests through normally`() =
         runTest {
-            var networkCallCount = 0
+            val networkCallCount = AtomicInt(0)
             val mockEngine = MockEngine {
-                networkCallCount++
+                networkCallCount.incrementAndFetch()
                 respond(
                     """{"id": 42, "name": "pass"}""",
                     HttpStatusCode.OK,
@@ -185,7 +190,7 @@ class BaseRemoteDataSourceTest {
             val result = dataSource.getRaw<TestResponse>("/test")
 
             assertTrue(result is NetworkResult.Success, "Closed circuit should pass requests through")
-            assertEquals(1, networkCallCount)
+            assertEquals(1, networkCallCount.load())
         }
 
     // ── Request deduplication — race condition regression ─────────────────────
@@ -193,10 +198,10 @@ class BaseRemoteDataSourceTest {
     @Test
     fun `deduplicatedGet - 10 concurrent callers produce exactly 1 HTTP call`() =
         runTest {
-            var callCount = 0
+            val callCount = AtomicInt(0)
             val gate = Mutex(locked = true) // holds all mock responses until unlocked
             val mockEngine = MockEngine { _ ->
-                callCount++
+                callCount.incrementAndFetch()
                 gate.withLock { } // suspend until gate is opened
                 respond(
                     content = """{"id": 99, "name": "deduped"}""",
@@ -221,7 +226,7 @@ class BaseRemoteDataSourceTest {
 
             val results = jobs.awaitAll()
 
-            assertEquals(1, callCount, "Exactly 1 HTTP request must be made for 10 concurrent callers")
+            assertEquals(1, callCount.load(), "Exactly 1 HTTP request must be made for 10 concurrent callers")
             results.forEach { result ->
                 assertTrue(result is NetworkResult.Success, "Every caller must receive a Success result")
                 assertEquals(99, (result as NetworkResult.Success).data?.id)
@@ -231,11 +236,11 @@ class BaseRemoteDataSourceTest {
     @Test
     fun `deduplicatedGet - sequential calls after completion make separate HTTP calls`() =
         runTest {
-            var callCount = 0
+            val callCount = AtomicInt(0)
             val mockEngine = MockEngine { _ ->
-                callCount++
+                callCount.incrementAndFetch()
                 respond(
-                    """{"id": $callCount, "name": "call-$callCount"}""",
+                    """{"id": ${callCount.load()}, "name": "call-${callCount.load()}"}""",
                     HttpStatusCode.OK,
                     headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                 )
@@ -252,7 +257,7 @@ class BaseRemoteDataSourceTest {
             val first = dataSource.fetchDeduped("GET /test")
             val second = dataSource.fetchDeduped("GET /test") // first already done — starts fresh
 
-            assertEquals(2, callCount, "Sequential calls after completion must each hit the network")
+            assertEquals(2, callCount.load(), "Sequential calls after completion must each hit the network")
             assertTrue(first is NetworkResult.Success)
             assertTrue(second is NetworkResult.Success)
         }

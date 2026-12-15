@@ -12,6 +12,7 @@ platform :ios do
     # ENV.fetch fails the lane instead of shipping the demo backend or unpinned TLS.
     build_settings = {
       "APP_ENV" => ENV.fetch("APP_ENV"),
+      "DEVELOPMENT_TEAM" => ENV.fetch("APPLE_TEAM_ID"),
       "SSL_PIN_1" => ENV.fetch("SSL_PIN_1"),
       "SSL_PIN_2" => ENV.fetch("SSL_PIN_2"),
       "CURRENT_PROJECT_VERSION" => ENV.fetch("BUILD_NUMBER")

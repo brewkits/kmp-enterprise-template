@@ -28,7 +28,7 @@ val pinnedAgpVersion =
         ?.get(1)
 require(pinnedAgpVersion?.startsWith("8.") == true) {
     "AGP must stay on 8.x, but gradle/libs.versions.toml says '$pinnedAgpVersion'. " +
-        "Revert gradle.properties, gradle/libs.versions.toml and gradle-wrapper.properties (see CLAUDE.md)."
+        "Revert gradle.properties, gradle/libs.versions.toml and gradle-wrapper.properties."
 }
 
 dependencyResolutionManagement {

@@ -1,24 +1,9 @@
-# Playbook 3: Performance & UX Engineering
+# 3 Performance Engineering
 
-## Goals
-1. **Cold-Start Efficiency**: Reduce time-to-first-frame.
-2. **Smooth Interaction**: Maintain consistent 60/120fps.
+> **Archived reference:** This file records a historical planning or review artifact. Its implementation claims, ratings, dates, estimates and recommendations are not current evidence and have not been revalidated. Do not use it to assess release readiness.
 
-## Technical Strategy
-- **Baseline Profiles**: Pre-compiles critical UI code (Compose entry points) for Android.
-- **Skeleton UI (Shimmering)**: Replaces standard loading spinners to improve perceived performance.
-- **Paging 3 KMP**: Lazily loads data to prevent UI thread blockage and memory pressure.
+## Scope
 
-## Why this is Alpha-Grade
-1. **User Retention**: Fast cold starts and smooth interactions directly impact business metrics (DAU/MAU).
-2. **Battery Efficiency**: Avoiding unnecessary UI rebuilds through `StrongSkipping` feature in Compose compiler.
-3. **Professional Polish**: Shimmering effects are standard in market-leading apps.
+The original document concerned `3_Performance_Engineering`. Its detailed narrative has been retired because it contained unverified or obsolete statements and was not maintained against the current source tree.
 
-## Concurrency Performance
-Optimized state management ensures the UI thread remains responsive even during heavy background operations.
-
-- **Non-Blocking MVI**: Removed global `Mutex` in `BaseMviViewModel` in favor of `MutableStateFlow.update`. This allows concurrent intents (UI actions) to fire without waiting for a queue, while maintaining state atomicity at the data layer.
-- **Atomic Loading Guards**: Using state-based guards in ViewModels to prevent redundant operations from rapid clicks, which reduces unnecessary network and processing load.
-
----
-*Key implementation: `baseline-prof.txt` in `composeApp`, `Shimmer.kt` in `:core:ui`, `BaseMviViewModel.kt` in `:core:common`.*
+For current behavior, inspect the implementation and CI workflow on the commit under review. Start with the [project overview](../../README.md), [architecture overview](../architecture/ARCHITECTURE.md), and [release checklist](../checklists/PUBLISH_CHECKLIST.md). Record reproducible findings with commit references, commands and results.

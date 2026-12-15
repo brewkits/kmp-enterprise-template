@@ -1,17 +1,9 @@
-# Playbook 2: Native-Bridge Security (AES-256)
+# 2 Security Engineering
 
-## Overview
-Generic KMP security libraries often have overhead or weak implementations. Our approach uses **Platform-Native hardware-backed security**.
+> **Archived reference:** This file records a historical planning or review artifact. Its implementation claims, ratings, dates, estimates and recommendations are not current evidence and have not been revalidated. Do not use it to assess release readiness.
 
-## Technical Strategy
-- **Android**: Leverages **Jetpack Security (EncryptedSharedPreferences / KeyStore)**. 
-- **iOS**: Integrates directly with **Apple CommonCrypto (AES-256-CBC)**.
-- **The Bridge**: Using `expect/actual` pattern to abstract native implementations while providing a single `AesCrypto` interface.
+## Scope
 
-## Why this is Alpha-Grade
-1. **Compliance Ready**: Meets strict requirements for Data-at-Rest encryption.
-2. **Performance**: Native implementation is significantly faster than any pure-Kotlin/JS crypto implementation.
-3. **Hardened**: Keys are never exposed to plain-text logcat or shared between platform-specific implementations.
+The original document concerned `2_Security_Engineering`. Its detailed narrative has been retired because it contained unverified or obsolete statements and was not maintained against the current source tree.
 
----
-*Key implementation: `IosAesCrypto` & `AndroidAesCrypto` in `:core:storage`.*
+For current behavior, inspect the implementation and CI workflow on the commit under review. Start with the [project overview](../../README.md), [architecture overview](../architecture/ARCHITECTURE.md), and [release checklist](../checklists/PUBLISH_CHECKLIST.md). Record reproducible findings with commit references, commands and results.

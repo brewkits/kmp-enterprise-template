@@ -1,95 +1,98 @@
-# KMP Industrial Base (Gold)
+# KMP Base
 
-[![Kotlin](https://img.shields.io/badge/kotlin-2.1.10-blue.svg?logo=kotlin)](https://kotlinlang.org)
-[![Compose Multiplatform](https://img.shields.io/badge/Compose%20Multiplatform-1.7.3-blue.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
-[![Status](https://img.shields.io/badge/Status-Production%20Ready-green.svg)]()
+A Kotlin Multiplatform application template for Android and iOS, with a shared Compose UI.
 
-## 📝 Overview
-This is an **Industrial-Grade Kotlin Multiplatform (KMP)** base. It provides a gold-standard foundation for modern mobile architecture, focusing on performance, modularization, proactive observability, and production-ready security patterns across Android and iOS.
+It is a **starting point, not a finished product**: the architecture, build gates and security
+building blocks are here and tested; several product features are demos, and there is no backend.
+Read [What is real and what is not](#what-is-real-and-what-is-not) before building on it.
 
-> 🚀 **Note:** This project is production-ready (v1.0.0-GOLD).
+| | |
+|---|---|
+| Kotlin | 2.3.20 |
+| Compose Multiplatform | 1.11.1 |
+| Ktor / Koin / Room | 3.6.0 / 4.2.2 / 2.8.5 |
+| AGP / Gradle | 8.13.2 / 9.5.1 (AGP is pinned to 8.x) |
+| Android | minSdk 26, compileSdk 36 |
 
----
+## Quick start
 
-## 🏗 1. Core Architecture
+Requirements: JDK 21, the Android SDK, and Xcode for iOS.
 
-The project follows a **Feature-First Modularization** approach combined with a custom **Sequential MVI** pattern.
+```bash
+git clone <this repository> && cd <folder>
+./gradlew :composeApp:installDebug        # Android, on the offline demo backend
+open iosApp/iosApp.xcodeproj              # iOS
+```
 
-- **Strict API/Impl Separation**: Enforced clean boundaries for optimized build performance.
-- **Industrial MVI**: State consistency via buffered intents with built-in watchdog and leak detection.
-- **Mini-App Sandbox**: Support for modular, isolated mini-applications with secure resource management.
+No Firebase project is needed to try it: without `composeApp/google-services.json` the build
+uses a placeholder. The demo backend accepts any password except `WrongPass`.
 
----
+For a signed iOS build on a device, put your team in `iosApp/Configuration/Local.xcconfig`
+(gitignored): `DEVELOPMENT_TEAM=XXXXXXXXXX`.
 
-## 🛠 2. Technical Stack
+## Make it yours
 
-- **UI**: Compose Multiplatform (1.7.3)
-- **DI**: Koin (4.0.1)
-- **Networking**: Ktor (3.0.3) with WebSocket support
-- **Database**: Room KMP (2.7.0)
-- **Security**: Google Play Integrity & Apple App Attest integrated
+```bash
+./scripts/init_project.sh "My App" com.example.myapp   # package, folders, app name
+./gradlew spotlessApply apiDump
+./scripts/make_feature.sh wallet                       # new feature: api + impl modules
+```
 
----
+## What is in it
 
-## 📡 3. Proactive Observability & Telemetry (Industrial-Grade)
+- **Feature modules split into `api` and `impl`**; the build fails if an `impl` depends on another.
+- **A small MVI** (`BaseMviViewModel`) with custom detekt rules.
+- **Networking**: Ktor with token refresh, retries for idempotent calls, redacted logging,
+  certificate pinning on `staging`/`prod`.
+- **Storage**: Keystore/Keychain, AES-GCM field encryption, SQLCipher database on both platforms.
+- **Offline outbox** with backoff, used for push-token registration.
+- **CI**: formatting, static analysis, API and dependency checks, vulnerability scan, unit and
+  screenshot tests, coverage floor, release build, Maestro flows and iOS tests.
 
-The base is built with "Prevention over Cure" in mind, featuring self-monitoring capabilities:
+## Choosing a backend
 
-- **Jank Detection (Slow Intent Monitor)**: Automatically flags heavy state transitions exceeding the 16ms frame budget, guiding developers to use Isolates/compute().
-- **Memory Bloat Prevention (State Size Reporter)**: Triggers warnings when UI states exceed safe serialization limits (e.g., 10KB), enforcing pagination for massive data.
-- **Memory Leak Watchdog (LeakTracker)**: Uses modern Garbage Collection hooks (Finalizer & WeakReference) to definitively catch unused objects (like ViewModels/Cubits) that refuse to die.
-- **Security-First Logging**: All logs are automatically sanitized, masking sensitive PII (JWTs, API Keys, Passwords) before they ever reach the console or crash reporters.
-- **Absolute Traceability**: The `AppBlocObserver` turns every state and event into a trace timeline, cutting debugging time significantly.
+`-Papp.env=demo|dev|staging|prod` on Android, `APP_ENV` in `Config.xcconfig` on iOS.
+Only `demo` works out of the box. `staging` and `prod` need your own URLs
+(`core/network/.../Environment.kt`) and SSL pins (`SSL_PIN_1`, `SSL_PIN_2`).
 
----
+## What is real and what is not
 
-## 📂 4. Module Structure
+**Needs your backend.** Only the offline mock implements these:
 
-- `:composeApp`: Main entry point (Android/iOS application logic).
-- `:core`: Infrastructure modules (Network, Storage, UI, Database, Telemetry).
-- `:feature`: Domain-specific business logic.
+| Endpoint | Used for |
+|---|---|
+| `POST /v1/auth/login` | sign-in (`{"data": {"id", "accessToken", "refreshToken"}}`) |
+| `POST /v1/auth/token/refresh` | token refresh |
+| `POST /v1/devices` | push token |
+| `GET /v1/device/attestation/challenge`, `POST /v1/device/attestation` | device attestation |
 
----
+**Demo data.** Market prices are simulated on `demo`/`dev`; the portfolio is a fixed sample.
 
-## 🚀 5. Development & Scaffolding
+**Included but not wired into any screen**: OTP/TOTP, onboarding, the user profile screen,
+biometric sign-in (biometric *unlock* does work), image resizing, the circuit breaker.
 
-This project includes advanced scaffolding tools:
-- **Feature Factory**: Generate API/Impl modules with full MVI, Repository, and DI boilerplate.
+**Android only**: Firebase (crash reports, analytics, remote config, forced update).
 
-👉 See [README_SCAFFOLD.md](./doc/process/README_SCAFFOLD.md) for full documentation.
+**Known limits**
 
----
+- The HMAC request signature uses a key shipped inside the app and does not cover the HTTP
+  method. Treat it as abuse friction, not authentication.
+- The login attempt limit is client-side and resets when the screen is recreated.
+- Root/jailbreak detection is heuristic and only warns.
+- Attestation is off on Android until `PLAY_INTEGRITY_PROJECT_NUMBER` is set; iOS has no App
+  Attest assertion flow.
+- Mini-apps need your publisher key (Koin property `miniapp.publicKey`, base64 DER, RSA-PSS
+  SHA-256). Without it only debug builds run the sample mini-app.
+- One-time-password codes are not redacted from `dev`/`staging` network logs.
+- A database is treated as corrupt, and recreated, based on the text of the error.
+- iOS push needs the Push Notifications capability on your Apple account.
 
-## 📱 iOS Integration
+## Contributing and security
 
-Optimized Swift interop and platform excellence:
-- **SKIE Integration**: Kotlin `suspend` functions conversion to Swift `Async/Await`.
-- **Memory Safety**: Automated `NativeCancellable` tracking to prevent scope leaks.
-- **Performance**: Native Skia warmup and Background Sync integration.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). The architecture and build gates are documented in
+the project guides under `doc/` and in the Gradle build configuration.
 
----
+## License
 
-## 🎓 6. New Developer Onboarding Guide
-
-To maintain our **Zero-copy** and **Industrial-grade** standards, all new engineers **MUST** complete the following before writing code:
-
-1. **Read Core Memory Rules**: Review the [PROJECT_AUDIT_REPORT_2026_07.md](./doc/reviews/PROJECT_AUDIT_REPORT_2026_07.md) to understand strict rules regarding `CancellationException`, `@Volatile` vs `atomicfu`, and Mini-App scoping.
-2. **Use the CLI Generator**: **NEVER** manually create modules. Always use the scaffolding script to generate standard API/Impl modules:
-   ```bash
-   ./scripts/make_feature.sh <feature_name>
-   ```
-   This automatically wires Gradle, Koin DI, and MVI templates.
-
----
-
-## 📚 7. Documentation Index
-
-- [Architecture Research](./doc/architecture/ARCHITECTURE.md)
-- [MVI Implementation Details](./doc/playbook/1_MVI_Architecture.md)
-- [Advanced Hardening & Profiling](./doc/architecture/ADVANCED_HARDENING_AND_PROFILING.md)
-- [Quick Reference](./doc/QUICK_REFERENCE.md)
-- [Project Audit Report](./doc/reviews/PROJECT_AUDIT_REPORT_2026_07.md)
-
----
-
-**Status:** ✅ Production Ready (Gold) | **Updated:** May 2026
+[Apache-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE).

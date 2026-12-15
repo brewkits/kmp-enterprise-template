@@ -106,10 +106,7 @@ yarn-error.log*
 java_pid*
 *.hprof
 
-# Tool settings & AI
-.claude/
-.gemini/
-.gemini_security/
+# Local editor settings
 .idea/
 .fleet/
 .vscode/
@@ -132,6 +129,3 @@ gha-creds-*.json
 /*.png
 /deps_report.txt
 
-# NOTE: CLAUDE.md is deliberately NOT ignored. It is the shared contract every contributor
-# (human and agent) is expected to follow, so it must be versioned with the code. Keeping it
-# untracked is what let it drift out of sync with the build — see doc/reviews/.

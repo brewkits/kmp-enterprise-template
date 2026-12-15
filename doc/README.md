@@ -1,51 +1,39 @@
-# KMP Industrial Base Documentation
+# Documentation
 
-Comprehensive documentation for the `kmp_base` industrial-grade framework.
+This directory contains implementation guides, design references and dated review notes for
+the KMP Base application template. Treat implementation guides as current only when their
+commands and claims match the source and build configuration. Review reports describe the
+project at the date stated in each report; they are not current certifications.
 
-## 🏛️ Architecture & Strategy
-Documents for architecture evaluation and decision making.
+## Start here
 
-- **[ARCHITECTURE.md](./architecture/ARCHITECTURE.md)** - Module structure research and dependency rules.
-- **[KMP-RESEARCH-ARCHITECTURE.md](./architecture/KMP-RESEARCH-ARCHITECTURE.md)** - Research into future KMP patterns.
-- **[KMP-RESEARCH-VISUAL-GUIDE.md](./architecture/KMP-RESEARCH-VISUAL-GUIDE.md)** - Visual diagrams of research patterns.
-- **[TECHNICAL_BLUEPRINT.md](./blueprints/TECHNICAL_BLUEPRINT.md)** - Research into custom MVI and sequential processing.
-- **[UI_INTEGRATION_STRATEGY.md](./guides/UI_INTEGRATION_STRATEGY.md)** - Evaluating Compose Multiplatform vs. Native UI.
-- **[MICRO_FRONTENDS_KMP.md](./guides/MICRO_FRONTENDS_KMP.md)** - Research into Micro-Frontend scalability.
-- **[SENIOR_REVIEW_REPORT.md](./reviews/SENIOR_REVIEW_REPORT.md)** - Architectural audit and research assessment.
+- [Project overview and limitations](../README.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Security policy](../SECURITY.md)
+- [Public release readiness checklist](checklists/PUBLISH_CHECKLIST.md)
+- [Application security release review](checklists/SECURITY_RELEASE_CHECKLIST.md)
 
-## 📡 Proactive Observability & Telemetry
-Documentation for the built-in self-monitoring capabilities that ensure industrial-grade performance.
-- **Jank Detection**: 16ms Slow Intent Monitor.
-- **State Size Reporting**: 10KB Memory Bloat Prevention limit.
-- **Leak Tracking**: Automated GC tracking with Finalizer and WeakReference.
-- **Security-First Logging**: Auto-sanitization of PII (JWTs, API Keys, Passwords).
+## Architecture and implementation
 
-## 🛠️ Core Systems
-Technical research for implementing and extending the core infrastructure.
+- [Architecture overview](architecture/ARCHITECTURE.md)
+- [Core modules](guides/CORE_MODULES_GUIDE.md)
+- [Network system](guides/NETWORK_SYSTEM_GUIDE.md)
+- [Error handling](guides/ERROR_SYSTEM_GUIDE.md)
+- [UI components](guides/COMPONENT_UI_GUIDE.md)
+- [Navigation migration](guides/NAVIGATION_MIGRATION_GUIDE.md)
+- [Offline sync and resilience](architecture/DEEP_DIVE_OFFLINE_SYNC.md)
+- [Modularization and scaffolding](architecture/DEEP_DIVE_MODULARIZATION_SCAFFOLDING.md)
+- [MVI lint rules and watchdog](architecture/MVI_LINT_RULES_AND_WATCHDOG.md)
 
-- **[CORE_MODULES_GUIDE.md](./guides/CORE_MODULES_GUIDE.md)** - Overview of current `:core` research modules.
-- **[NETWORK_SYSTEM_GUIDE.md](./guides/NETWORK_SYSTEM_GUIDE.md)** - Ktor configuration research and SSL experiments.
-- **[ERROR_SYSTEM_GUIDE.md](./guides/ERROR_SYSTEM_GUIDE.md)** - Research into centralized error normalization.
-- **[GRAPHQL_INTEGRATION_GUIDE.md](./guides/GRAPHQL_INTEGRATION_GUIDE.md)** - Experimental support for Apollo GraphQL.
-- **[NAVIGATION_MIGRATION_GUIDE.md](./guides/NAVIGATION_MIGRATION_GUIDE.md)** - Research into new navigation patterns.
-- **[CIRCUIT_BREAKER_GUIDE.md](./guides/CIRCUIT_BREAKER_GUIDE.md)** - Resilience pattern: state machine, injectable Clock, time-travel testing.
-- **[FEATURE_TOGGLE_AB_TESTING_GUIDE.md](./guides/FEATURE_TOGGLE_AB_TESTING_GUIDE.md)** - Feature flags, A/B testing, OverridableFeatureToggleService, Debug Dashboard.
-- **[CICD_DEPLOYMENT_GUIDE.md](./guides/CICD_DEPLOYMENT_GUIDE.md)** - CI Quality Gate, Firebase App Distribution, Production deploy via Fastlane.
+## CI and quality
 
-## 🚀 Development Productivity
-Experimental guides for daily research tasks.
+- [CI and deployment guide](guides/CICD_DEPLOYMENT_GUIDE.md)
+- [Code coverage guide](guides/CODE_COVERAGE_GUIDE.md)
+- [Best-practices checklist](checklists/BEST-PRACTICES-CHECKLIST.md)
 
-- **[QUICK_REFERENCE.md](./QUICK_REFERENCE.md)** - Cheat Sheet for MVI, DI, and current patterns.
-- **[CHANGELOG.md](../CHANGELOG.md)** - Development history and versioning research.
-- **[SECURITY_RELEASE_CHECKLIST.md](./checklists/SECURITY_RELEASE_CHECKLIST.md)** - Security considerations for alpha phase.
-- **[BEST-PRACTICES-CHECKLIST.md](./checklists/BEST-PRACTICES-CHECKLIST.md)** - Research-based coding standards.
+## Research and historical reviews
 
-## 📚 Playbooks (Research)
-- **[1_MVI_Architecture.md](./playbook/1_MVI_Architecture.md)**
-- **[2_Security_Engineering.md](./playbook/2_Security_Engineering.md)**
-- **[3_Performance_Engineering.md](./playbook/3_Performance_Engineering.md)**
-- **[4_Modularization_Strategy.md](./playbook/4_Modularization_Strategy.md)**
-- **[5_Networking_Strategy.md](./playbook/5_Networking_Strategy.md)**
-
-## 🔎 Reviews
-- **[Phase Reviews](./reviews/)** - Experimental phase-by-phase review reports.
+- [Architecture research](architecture/README.md)
+- [Playbooks](playbook/)
+- [Dated project reviews](reviews/)
+- [Changelog](../CHANGELOG.md)

@@ -32,7 +32,7 @@ data class DeviceAck(
     val accepted: Boolean
 )
 
-/** Endpoints describing this device. The backend has to implement them; see CLAUDE.md. */
+/** Endpoints describing this device. The backend has to implement them; see README.md. */
 class DeviceRemoteDataSource(
     networkClient: NetworkClient,
     errorNormalizer: ErrorNormalizer,

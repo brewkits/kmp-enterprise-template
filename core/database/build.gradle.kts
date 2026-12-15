@@ -93,7 +93,7 @@ kotlin {
             implementation(libs.androidx.sqlite)
             // BundledSQLiteDriver not needed on Android — SQLCipher provides its own driver
         }
-        // androidUnitTest uses Robolectric — see CLAUDE.md "Testing Conventions"
+        // androidUnitTest uses Robolectric; see the testing documentation.
         val androidUnitTest by getting {
             dependencies {
                 implementation(libs.androidx.room.testing)

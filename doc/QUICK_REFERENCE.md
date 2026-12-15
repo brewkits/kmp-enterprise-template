@@ -1,86 +1,58 @@
-# Quick Reference (Beta v0.5.0)
+# Developer quick reference
 
-Quick reference guide for KMP Beta Stabilization project (v0.5.0-beta).
+This page lists commands and rules present in the current repository. Environment-specific
+release and signing steps are described separately; successful local checks do not certify a
+production application.
 
-- **Current Status:** ✅ Beta / Feature Complete
-- **Build Status:** Passing (CI Quality Gate)
-- **Local Check:** `./scripts/check.sh --full`
+## Common commands
 
----
-
-## 1. Core Achievements (Alpha → Beta)
-The project has transitioned from research to a stable, industrial foundation.
-
-- **Mini-App Sandbox:** Scoped Koin resources & secure `PermissionProxy`.
-- **Industrial MVI:** 100ms Watchdog, State Persistence, and **Leak Canary**.
-- **Real-time Monitoring:** Real-time FPS profiling and automated Jank reporting.
-- **Hardware Security:** Integrated Google Play Integrity & Apple App Attest.
-- **Platform Excellence:** Native Skia warmup (iOS) and WebSocket exponential backoff.
-
----
-
-## 2. Module Structure
-
-### Core Modules
-```
-core/
-├── common/      # MVI, Relay, Security Attestation, Global Error Bus
-├── telemetry/   # AppTracer, LeakTracker, FrameProfiler (Industrial Monitoring)
-├── logger/      # AppLogger (Tree pattern), SanitizedLogger
-├── network/     # Ktor 3.0.3, WebSockets, SSL Pinning, Interceptors
-├── storage/     # SecureStorage (AES-GCM), SQLCipher
-├── database/    # Encrypted Room DB, Cache TTL Metadata
-├── navigation/  # Type-safe Compose Navigation wrapper
-├── ui/          # Shared Resources, Design System, FPS Profiling UI
-└── feature-toggles/ # AB Testing & Overridable Flags
-```
-
----
-
-## 3. Quality Gates (Industrial Standards)
-- **Coverage:** 80% Line / 70% Branch (enforced via `Kover`).
-- **Static Analysis:** `Detekt` (MVI rules) & `Spotless` (ktlint).
-- **Security:** Hardware Attestation mandatory for Release.
-
----
-
-## 4. Common Commands
-
-### Build & Quality Check
 ```bash
-# Full Quality Gate (Lint + Test + Coverage)
-./scripts/check.sh --full
+# Run the repository's local quality checks
+./scripts/check.sh
 
-# Build specific module
-./gradlew :core:network:build
+# Apply formatting
+./gradlew spotlessApply
 
-# Run Kover report
-./gradlew koverHtmlReport
+# Run static analysis
+./gradlew detekt
+
+# Verify API compatibility and dependency constraints
+./gradlew apiCheck :composeApp:dependencyGuard
+
+# Verify the configured aggregate line-coverage floor
+./gradlew koverVerify
+
+# Build the Android demo release variant
+./gradlew :composeApp:assembleRelease -Papp.env=demo
+
+# Run Maestro end-to-end flows on a connected Android emulator/device
+ANDROID_SERIAL=<adb-serial> ./scripts/e2e.sh
 ```
 
----
+See [CI](../.github/workflows/ci.yml) for the checks run by automation. Some checks require the
+Android SDK, a connected device, or macOS/Xcode and cannot run on every developer machine.
 
-## 5. Security & Stability Checklist
+## Module rules
 
-### Performance
-- [ ] No jank detected in Debug Dashboard (FPS > 55).
-- [ ] No `POTENTIAL MEMORY LEAK` warnings in logs.
-- [ ] Large State objects slimmed down via `PartialSavableState`.
+- Feature modules expose contracts through `api` and implementations through `impl`.
+- Core modules must not depend on features or mini-app modules.
+- API modules must not depend on implementation modules.
+- Feature implementations must not depend on other implementations; use the API contract.
+- `:composeApp` wires features through `:feature:di-aggregator`.
 
-### Security
-- [ ] Play Integrity / App Attest token verified on Backend.
-- [ ] SSL Pins rotated for next release.
-- [ ] `isDebug` checks confirmed for production logs.
+Gradle enforces these dependency rules during configuration; see the root `build.gradle.kts`.
 
----
+## Environment and secrets
 
-## Reference Links
+- Android selects the environment with `-Papp.env=demo|dev|staging|prod`.
+- iOS selects it through `APP_ENV` in the local Xcode configuration.
+- Only demo configuration is intended to work without project-specific backend settings.
+- Keep signing material, service credentials and local configuration out of Git. See
+  [the project README](../README.md) and [security policy](../SECURITY.md).
 
-- [Advanced Hardening & Profiling](./architecture/ADVANCED_HARDENING_AND_PROFILING.md)
-- [Architecture Design](./architecture/ARCHITECTURE.md)
-- [MVI Implementation Details](./doc/playbook/1_MVI_Architecture.md)
+## Coverage scope
 
----
-
-**Status:** ✅ Beta Stabilization Phase
-**Maintained by:** Senior Reviewer Team
+The aggregate Kover line-coverage floor is configured in the root `build.gradle.kts` and can be
+overridden for local experiments with `-Pcoverage.min.line=<percent>`. This is not a branch
+coverage target and does not measure all Kotlin/Native or Swift code. Check the current CI
+workflow and generated reports for the exact targets included in a run.

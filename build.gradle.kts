@@ -62,7 +62,7 @@ dependencies {
     kover(project(":feature:settings:impl"))
 
     // Previously absent from the aggregation, so the "80% coverage" gate measured a
-    // hand-picked subset that excluded — among others — :feature:user, the module CLAUDE.md
+    // hand-picked subset that excluded — among others — :feature:user, the module guide
     // holds up as the reference api/impl implementation.
     kover(project(":feature:user:api"))
     kover(project(":feature:user:impl"))
@@ -151,7 +151,7 @@ kover {
 // modules the old glob list omitted entirely — mini_apps/, feature/di-aggregator, tools/.
 // ArchitectureGuard — enforces the module dependency rules at configuration time.
 //
-// CLAUDE.md has always stated these rules were "enforced at Gradle sync by ArchitectureGuard
+// The project guide stated these rules were "enforced at Gradle sync by ArchitectureGuard
 // in build.gradle.kts". No such thing existed anywhere in the repo. The rules happen to be
 // respected today (verified: zero violations), but nothing would have caught the first one.
 //

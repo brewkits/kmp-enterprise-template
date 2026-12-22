@@ -1,46 +1,54 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
----
+## [Unreleased]
 
-## [1.0.0-GOLD] - Industrial Stable Release (May 2026)
+## [1.0.0] - 2026-12-23
 
-### 🏆 Milestone: Gold Standard Stability
-- **MVI Concurrency Hardening**: Introduced `@UnsafeMviApi` compile-time safety to prevent race conditions on state updates.
-- **Enterprise Error Handling**: Integrated `GlobalErrorManager` with `AppCoroutineExceptionHandler` for seamless root-level error propagation.
-- **Mini-App Sandbox 2.0**: Hardened sandboxing with Manifest-based permission whitelisting and dynamic `PublicPreferencesProvider`.
-- **UI & Rendering Excellence**: 
-    - **Draw-phase Shimmer**: Optimized animation to skip Layout/Composition phases, significantly reducing CPU usage.
-    - **LazyColumn Keys**: Applied identity tracking to all dynamic lists for jank-free 60/120 FPS scrolling.
-- **Security Hardening**: Elevated iOS storage protection to `NSFileProtectionComplete`.
-- **Telemetry**: Fine-tuned `PerformanceMonitor` for high-precision FPS tracking and sliding window average calculation.
+First public release of the Kotlin Multiplatform template for Android and iOS.
 
----
+### Architecture
+- Feature modules split into `api` and `impl`; the build fails if an `impl` depends on another.
+- `BaseMviViewModel`: serial intent queue, one-shot side effects, effects with failure
+  handling, optional state persistence, custom detekt rules.
+- Koin DI, type-safe navigation with an authentication guard, deep-link router.
+- Sandboxed mini-app runtime with signed manifests (RSA-PSS).
 
-## [0.5.0-beta] - Beta Stabilization Phase (May 2026)
+### Networking
+- Ktor client with bearer-token refresh (rotation-aware), retries for idempotent calls,
+  per-request idempotency keys, offline fail-fast, circuit breaker and redacted logging.
+- Certificate pinning on staging and production (same policy on Android and iOS) and
+  Certificate Transparency on Android.
+- HMAC request signing, version 2 (contract in `doc/backend/REQUEST_SIGNING.md`).
 
-### 🚀 Feature Completion & Hardening
-- **Mini-App Ecosystem**: Implemented scoped resource management and `PermissionProxy` for sandboxed mini-applications.
-- **Industrial MVI**: Added `MVI Watchdog` to prevent main-thread jank and `Memory Leak Canary` to auto-detect ViewModel leaks.
-- **Real-time Telemetry**: Integrated real-time FPS monitoring and automated performance reporting.
-- **Platform Excellence**:
-    - **iOS**: Hardened memory management, added Skia warmup for jank-free first-frame, and integrated native `BackgroundSyncManager`.
-    - **Android**: Integrated Firebase FCM, Remote Config, and Play Integrity.
-- **Persistence**: Enhanced `Room KMP` integration with `CacheMetadata` TTL management.
-- **Security**: Implemented device attestation (Play Integrity / App Attest) and hardened `AES-GCM` storage.
-- **Quality**: Achieved **80% Line / 70% Branch coverage** requirements and enforced via `Kover`.
-- **i18n**: Completed full Vietnamese localization (399+ strings).
+### Storage and security
+- Android: secure storage on Android Keystore (AES-256-GCM, HMAC'd entry names), migrating
+  data from the previous EncryptedSharedPreferences store. iOS: Keychain.
+- SQLCipher-encrypted Room database on both platforms, with validated migrations.
+- App lock bound to a hardware key (Android Keystore / Secure Enclave), invalidated when the
+  device's biometrics change.
+- Screen protection: `FLAG_SECURE` on Android; app-switcher cover, capture cover and
+  screenshot-proof hosting on iOS.
+- Server-sent links limited to https; in-app deep links routed internally.
+- Root/jailbreak heuristics and device attestation hooks (Play Integrity / App Attest).
 
----
+### Platform and product
+- Offline outbox with exponential backoff, used for push-token registration; background sync
+  through kmpworkmanager (Android) and BGTaskScheduler (iOS).
+- Firebase Cloud Messaging, Crashlytics and Remote Config on Android; forced update driven by
+  Remote Config.
+- English, Vietnamese and Japanese resources, including iOS permission prompts.
+- Accessibility: touch-target sizes, roles and screen-reader announcements in shared
+  components.
 
-## [0.1.0-alpha] - Research Phase (April 2026)
+### Tooling
+- CI: formatting, detekt, Android lint, API and dependency guards, OSV vulnerability scan,
+  unit and screenshot tests, a 60% line-coverage floor, release build, Maestro flows on an
+  emulator and iOS tests. Actions pinned to commit SHAs.
+- Release lanes for Google Play and TestFlight (fastlane).
 
-### ✅ Initial Research & Architecture Setup
-- **Core Infrastructure**: Established core modules for `network`, `database`, `storage`, and `logger`.
-- **MVI Framework**: Implemented an experimental `BaseMviViewModel` with sequential intent processing and automated state watchdog.
-- **Security Research**: Integrated `AES-GCM` encryption research and `SanitizedLogger` for PII protection.
-- **Project Structure**: Set up a strict `API/Impl` modularization pattern.
-- **Documentation**: Initial draft of architectural guidelines and technical blueprints.
-- **Cleanup**: Removed redundant external library source files and optimized `.gitignore`.
-- **Formatting**: Integrated `Spotless` with `ktlint` for project-wide code style enforcement.
+[Unreleased]: https://github.com/brewkits/kmp-enterprise-template/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.0

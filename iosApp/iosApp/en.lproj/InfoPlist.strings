@@ -1,0 +1,2 @@
+/* Localised Info.plist values. Keys must match Info.plist. */
+"NSFaceIDUsageDescription" = "Face ID unlocks the app after it has been in the background.";

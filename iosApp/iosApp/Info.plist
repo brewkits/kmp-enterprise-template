@@ -27,6 +27,10 @@
 	<key>AppEnv</key>
 	<string>$(APP_ENV)</string>
 
+	<!-- Numeric App Store id; the forced-update dialog opens its page. Required for prod. -->
+	<key>AppStoreId</key>
+	<string>$(APP_STORE_ID)</string>
+
 	<!-- TLS pins for staging/prod; empty in dev and demo. Passed in by the release pipeline. -->
 	<key>SslPin1</key>
 	<string>$(SSL_PIN_1)</string>
@@ -49,6 +53,27 @@
 		<string>fetch</string>
 		<string>processing</string>
 	</array>
+	<!--
+	  Export compliance. The app uses only standard cryptography (TLS, AES-GCM, SQLCipher, HMAC)
+	  to protect the user's own data, which is exempt from export documentation, so App Store
+	  Connect does not ask at every upload. A product that adds proprietary or non-standard
+	  cryptography, or ships where local rules differ (e.g. France), must re-check this before
+	  release: see doc/checklists/SECURITY_RELEASE_CHECKLIST.md.
+	-->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
+	<!-- The languages the app ships (Compose resources: en, vi, ja). Lets iOS show the per-app
+	     language setting and localise the permission prompts in *.lproj/InfoPlist.strings. -->
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>vi</string>
+		<string>ja</string>
+	</array>
+
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID unlocks the app after it has been in the background.</string>
 	<key>LSApplicationQueriesSchemes</key>

@@ -15,7 +15,8 @@ platform :ios do
       "DEVELOPMENT_TEAM" => ENV.fetch("APPLE_TEAM_ID"),
       "SSL_PIN_1" => ENV.fetch("SSL_PIN_1"),
       "SSL_PIN_2" => ENV.fetch("SSL_PIN_2"),
-      "CURRENT_PROJECT_VERSION" => ENV.fetch("BUILD_NUMBER")
+      "CURRENT_PROJECT_VERSION" => ENV.fetch("BUILD_NUMBER"),
+      "APP_STORE_ID" => ENV.fetch("APPLE_APP_ID")
     }
 
     build_app(

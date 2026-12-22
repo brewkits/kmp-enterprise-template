@@ -3,7 +3,10 @@ import ComposeApp
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        ScreenShield.makeContainer(
+            for: MainViewControllerKt.MainViewController(),
+            enabled: MainViewControllerKt.isScreenProtectionEnabled()
+        )
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
@@ -15,7 +18,23 @@ struct ComposeView: UIViewControllerRepresentable {
 }
 
 struct ContentView: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var capture = ScreenCaptureObserver()
+    private let isProtected = MainViewControllerKt.isScreenProtectionEnabled()
+
+    /// Hide everything while iOS may snapshot or capture the screen (see ScreenShield).
+    private var showsCover: Bool { isProtected && (scenePhase != .active || capture.isCaptured) }
+
     var body: some View {
+        ZStack {
+            content
+            if showsCover {
+                PrivacyCoverView().transition(.opacity)
+            }
+        }
+    }
+
+    private var content: some View {
         ComposeView()
             .ignoresSafeArea(.keyboard) // Ignore only keyboard, or let Compose handle safe areas correctly
             // kmpbase:// links (registered in Info.plist CFBundleURLTypes). Nothing called

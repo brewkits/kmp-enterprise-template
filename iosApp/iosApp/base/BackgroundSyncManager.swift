@@ -19,19 +19,18 @@ class BackgroundSyncManager {
         do {
             try BGTaskScheduler.shared.submit(request)
         } catch {
-            print("Could not schedule app refresh: \(error)")
+            NSLog("Could not schedule app refresh: %@", error.localizedDescription)
         }
     }
 
     private func handleAppRefresh(task: BGAppRefreshTask) {
         scheduleAppRefresh() // Schedule next fetch
         
-        let worker = WorkerDependencies.shared.syncWorker
-        let dataSource = WorkerDependencies.shared.outboxDataSource
-        
-        let job = worker.startBackgroundSync(dataSource: dataSource) { result in
-            let success = result.isFullSuccess
-            task.setTaskCompleted(success: success)
+        // Waits for the shared code to finish initialising: when iOS launches the app straight
+        // into this task, reading WorkerDependencies' properties directly could run before
+        // initialisation and terminate the app with an uncaught Kotlin exception.
+        let job = WorkerDependencies.shared.startBackgroundSync { success in
+            task.setTaskCompleted(success: success.boolValue)
         }
 
         task.expirationHandler = {

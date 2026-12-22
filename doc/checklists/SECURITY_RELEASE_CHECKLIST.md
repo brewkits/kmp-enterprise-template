@@ -47,6 +47,19 @@ infer safety from obfuscation or a passing unit test alone.
   OS versions and representative physical devices.
 - [ ] Confirm crash reporting, alert ownership, incident response and rollback are operational.
 
+## Store compliance
+
+- [ ] Export compliance: `iosApp/iosApp/Info.plist` declares
+  `ITSAppUsesNonExemptEncryption = false` because the template uses only standard cryptography
+  (TLS, AES-GCM, SQLCipher, HMAC) to protect the user's own data. Re-confirm with whoever owns
+  legal compliance if the product adds proprietary or non-standard cryptography, offers
+  encryption as a feature, or is distributed where additional declarations apply (e.g.
+  France); change the key and file the required documentation if so.
+- [ ] Privacy: `PrivacyInfo.xcprivacy` and the Play Data safety form list the data the product
+  actually collects (the template declares none).
+- [ ] Permission prompts (`*.lproj/InfoPlist.strings`, Android runtime rationale) exist in every
+  shipped language.
+
 ## Findings and approval
 
 | Field | Value |

@@ -58,7 +58,7 @@ This system enforces the **Strict API/Impl Pattern**:
 ## 🧪 Verification Plan
 After scaffolding:
 1. Run `./gradlew projects` to verify module inclusion.
-2. Run `./gradlew clean build` to ensure all package renames are consistent.
+2. Run `./gradlew clean build -Papp.env=demo` to ensure all package renames are consistent (a variant-less build includes the release variant, which needs an explicit environment).
 3. Check `settings.gradle.kts` to see your new feature modules.
 
 > **Principal Architect's Note**: 

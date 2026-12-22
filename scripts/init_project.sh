@@ -84,8 +84,12 @@ Renamed. Next:
   ./gradlew spotlessApply apiDump  # import order and .api entry order change with the package
   ./gradlew testDebugUnitTest
 Still yours to change by hand:
-  - backend URLs in core/network/.../Environment.kt (brewkits.dev)
-  - the deep-link scheme "kmpbase" (DeepLinkRouter, AndroidManifest)
+  - backend URLs in core/network/.../Environment.kt (brewkits.dev), and the pinned hosts
+    in composeApp/.../di/AppModule.kt (pinnedFor)
+  - APP_STORE_ID in iosApp/Configuration/Config.xcconfig (the release lane reads the
+    APPLE_APP_ID secret): production iOS builds refuse to start without it
+  - the deep-link scheme "kmpbase" and the universal-link hosts kmpbase.com
+    (DeepLinkRouter, AndroidManifest, iosApp/iosApp/Info.plist)
   - iOS product name and bundle id in iosApp/Configuration/Config.xcconfig
   - launcher icons, LICENSE/NOTICE, README
 DONE

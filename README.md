@@ -44,7 +44,12 @@ For a signed iOS build on a device, put your team in `iosApp/Configuration/Local
 - **A small MVI** (`BaseMviViewModel`) with custom detekt rules.
 - **Networking**: Ktor with token refresh, retries for idempotent calls, redacted logging,
   certificate pinning on `staging`/`prod`.
-- **Storage**: Keystore/Keychain, AES-GCM field encryption, SQLCipher database on both platforms.
+- **Storage**: Android Keystore (AES-256-GCM entries, HMAC'd entry names) and the iOS Keychain,
+  AES-GCM field encryption, SQLCipher database on both platforms.
+- **App lock**: unlocking needs a hardware-bound key (Android Keystore / Secure Enclave), which
+  is invalidated, and the session ended, when the device's biometrics change.
+- **Screen protection**: `FLAG_SECURE` on Android; on iOS an app-switcher cover, a cover while
+  the screen is recorded or mirrored, and screenshot-proof hosting (staging/prod).
 - **Offline outbox** with backoff, used for push-token registration.
 - **CI**: formatting, static analysis, API and dependency checks, vulnerability scan, unit and
   screenshot tests, coverage floor, release build, Maestro flows and iOS tests.
@@ -75,10 +80,12 @@ biometric sign-in (biometric *unlock* does work), image resizing, the circuit br
 
 **Known limits**
 
-- The HMAC request signature uses a key shipped inside the app and does not cover the HTTP
-  method. Treat it as abuse friction, not authentication.
+- The HMAC request signature uses a key shipped inside the app. Treat it as abuse friction,
+  not authentication. Backend contract: [doc/backend/REQUEST_SIGNING.md](doc/backend/REQUEST_SIGNING.md)
+  (mini-app manifests: [doc/backend/MINIAPP_SIGNING.md](doc/backend/MINIAPP_SIGNING.md)).
 - The login attempt limit is client-side and resets when the screen is recreated.
 - Root/jailbreak detection is heuristic and only warns.
+- Known compromises and placeholders are listed in [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md).
 - Attestation is off on Android until `PLAY_INTEGRITY_PROJECT_NUMBER` is set; iOS has no App
   Attest assertion flow.
 - Mini-apps need your publisher key (Koin property `miniapp.publicKey`, base64 DER, RSA-PSS

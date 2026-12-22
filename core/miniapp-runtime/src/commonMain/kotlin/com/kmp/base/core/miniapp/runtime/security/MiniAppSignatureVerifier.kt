@@ -36,14 +36,42 @@ public class MiniAppSignatureVerifierImpl(
     private val allowDemoBypass: Boolean = false
 ) : MiniAppSignatureVerifier {
     public companion object {
+        /** First line of the signed payload; bumped whenever its layout changes. */
+        public const val PAYLOAD_VERSION_LINE: String = "KMP-MINIAPP-MANIFEST-V2"
+
         /**
-         * The bytes a publisher signs (RSA-PSS, SHA-256). The permissions are part of it, so a
-         * tampered manifest cannot grant itself more than was signed.
+         * The bytes a publisher signs (RSA-PSS, SHA-256). Layout, UTF-8, every line ending in `\n`:
+         * ```
+         * KMP-MINIAPP-MANIFEST-V2
+         * <len>:<id>
+         * <len>:<name>
+         * <len>:<version>
+         * <len>:<iconUrl, "" when absent>
+         * <len>:<entryDeepLink>
+         * <number of permissions>
+         * <len>:<permission>        (one line each, sorted)
+         * ```
+         * `<len>` is the UTF-8 byte length of the value, so no value can be confused with the
+         * next one whatever characters it contains. Version 1 joined the fields with ":" and the
+         * permissions with ",", so a name containing ":" or a permission containing "," could
+         * shift the boundaries, and it did not cover the icon.
+         *
+         * The permissions are part of it, so a tampered manifest cannot grant itself more than
+         * was signed. Contract: doc/backend/MINIAPP_SIGNING.md.
          */
         public fun signedPayload(manifest: MiniAppManifest): ByteArray {
-            val permissions = manifest.requiredPermissions.sorted().joinToString(",")
-            val fields = listOf(manifest.id, manifest.name, manifest.version, manifest.entryDeepLink, permissions)
-            return fields.joinToString(":").encodeToByteArray()
+            fun field(value: String) = "${value.encodeToByteArray().size}:$value\n"
+            val permissions = manifest.requiredPermissions.sorted()
+            return buildString {
+                append(PAYLOAD_VERSION_LINE).append('\n')
+                append(field(manifest.id))
+                append(field(manifest.name))
+                append(field(manifest.version))
+                append(field(manifest.iconUrl.orEmpty()))
+                append(field(manifest.entryDeepLink))
+                append(permissions.size).append('\n')
+                permissions.forEach { append(field(it)) }
+            }.encodeToByteArray()
         }
     }
 

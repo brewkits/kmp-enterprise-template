@@ -119,11 +119,11 @@ class SettingRepositoryTest {
         }
 
     @Test
-    fun `appLanguage flow emits JAPANESE by default`() =
+    fun `appLanguage flow emits ENGLISH by default`() =
         runTest(testDispatcher) {
             val repo = SettingRepositoryImpl(FakeLocalStorage(), FakeLanguageManager(), testScope)
-            // Default is JAPANESE based on SettingRepositoryImpl's flow initialization
-            assertEquals(AppLanguage.JAPANESE, repo.appLanguage.first())
+            // English is the app's default language (the default resource set is English).
+            assertEquals(AppLanguage.ENGLISH, repo.appLanguage.first())
         }
 
     @Test

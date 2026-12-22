@@ -25,7 +25,9 @@ fun GlobalErrorHandler(
     error: ApiError?,
     onDismiss: () -> Unit,
     onRetry: (() -> Unit)? = null,
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    /** In-app links from DEEP_LINK actions; routed and validated by DeepLinkRouter. */
+    onDeepLink: (String) -> Unit = {}
 ) {
     // 🚩 BUG FIX: Use LaunchedEffect to handle side effects of error state changes
     // But for AlertDialog, we can keep it simple as long as onDismiss resets the state.
@@ -65,10 +67,7 @@ fun GlobalErrorHandler(
                 ErrorAction.DEEP_LINK, ErrorAction.OPEN_WEB -> {
                     TextButton(onClick = {
                         onDismiss()
-                        error.actionData?.let { uri ->
-                            runCatching { uriHandler.openUri(uri) }
-                                .onFailure { AppLogger.e("GlobalErrorHandler", "Nothing can open $uri", it) }
-                        }
+                        openActionLink(error, onDeepLink) { uriHandler.openUri(it) }
                     }) {
                         val label = if (error.action == ErrorAction.OPEN_WEB) {
                             Res.string.action_open_web
@@ -100,4 +99,32 @@ fun GlobalErrorHandler(
 private fun errorTitle(error: ApiError): (@Composable () -> Unit)? {
     if (error.severity == ErrorSeverity.LOW) return null
     return { Text(stringResource(Res.string.dialog_error_title)) }
+}
+
+/**
+ * Follows an error action's link. actionData comes from the server: a deep link stays inside
+ * the app, and only an https URL is handed to the system. Opening it unchecked let a response
+ * launch any scheme on the device (intent:, file:, tel:, ...).
+ */
+private fun openActionLink(
+    error: ApiError,
+    onDeepLink: (String) -> Unit,
+    openExternally: (String) -> Unit
+) {
+    val uri = error.actionData ?: return
+    when {
+        error.action == ErrorAction.DEEP_LINK -> {
+            onDeepLink(uri)
+        }
+
+        com.kmp.base.core.navigation.DeepLinkRouter
+            .isSafeWebUrl(uri) -> {
+            runCatching { openExternally(uri) }
+                .onFailure { AppLogger.e("GlobalErrorHandler", "No browser could open the link", it) }
+        }
+
+        else -> {
+            AppLogger.w("GlobalErrorHandler", "Blocked a non-https link from an error action")
+        }
+    }
 }

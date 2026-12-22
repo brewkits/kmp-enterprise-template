@@ -46,6 +46,7 @@
     <string name="action_open_web">Open web</string>
     <string name="action_open_app">Open</string>
     <string name="lock_unlock">Unlock</string>
+    <string name="lock_sign_out">Sign out</string>
     <string name="lock_prompt_title">Unlock app</string>
     <string name="lock_prompt_subtitle">Confirm your identity to continue</string>
     <string name="msg_access_denied">You do not have access to this.</string>
@@ -88,4 +89,7 @@
     <string name="onboarding_markets_desc">Prices update as they move.</string>
     <string name="onboarding_ready_title">You are ready</string>
     <string name="onboarding_ready_desc">Start exploring.</string>
+    <string name="feature_error_title">Something went wrong in %1$s</string>
+    <string name="feature_error_body">This part of the app is temporarily unavailable.</string>
+    <string name="a11y_loading">Loading</string>
 </resources>

@@ -37,8 +37,14 @@ actual fun createHttpClient(
             configureSession {
                 setAllowsCellularAccess(true)
                 setHTTPMaximumConnectionsPerHost(10L)
-                setHTTPShouldUsePipelining(true)
-                setWaitsForConnectivity(true)
+                // No HTTP/1.1 pipelining: deprecated, ignored for HTTP/2, and broken by many
+                // proxies and middleboxes.
+                setHTTPShouldUsePipelining(false)
+                // Fail fast when offline, like OkHttp on Android. Waiting for connectivity
+                // held a request until the 15s timeout, defeating the ConnectivityPlugin's
+                // immediate NoConnectivityException and giving each platform a different
+                // offline behaviour.
+                setWaitsForConnectivity(false)
             }
 
             // The two challenge handlers live in top-level functions below; inlining both
@@ -187,13 +193,22 @@ private fun handlePinnedChallenge(
     }
 
     val serverHost = challenge.protectionSpace.host
-    val expectedPins = environment.sslPins[serverHost] ?: emptyList()
+    val expectedPins = environment.sslPins[serverHost].orEmpty()
     if (expectedPins.isEmpty()) {
-        platform.Foundation.NSLog(
-            "SSL Pinning: no pins configured for host $serverHost in ${environment.flavor} — " +
-                "rejecting connection. Add the host to Environment.sslPins."
-        )
-        completionHandler(CANCEL_CHALLENGE, null)
+        // Same policy as OkHttp's CertificatePinner on Android: only configured hosts are
+        // pinned. The app's own API host must be among them — a missing entry for it is a
+        // configuration error (a typo in the pin map), so it fails closed. Any other host (CDN,
+        // storage, third-party API) gets normal system trust evaluation, which already passed
+        // above; rejecting them broke every non-API request on iOS staging and production.
+        if (serverHost.equals(apiHostOf(environment), ignoreCase = true)) {
+            platform.Foundation.NSLog(
+                "SSL Pinning: no pins configured for the API host $serverHost in ${environment.flavor} — " +
+                    "rejecting connection. Add the host to Environment.sslPins."
+            )
+            completionHandler(CANCEL_CHALLENGE, null)
+        } else {
+            completionHandler(PERFORM_DEFAULT_HANDLING, null)
+        }
         return
     }
 
@@ -228,3 +243,9 @@ private fun handlePinnedChallenge(
         }
     }
 }
+
+private fun apiHostOf(environment: Environment): String =
+    environment.baseUrl
+        .substringAfter("://")
+        .substringBefore('/')
+        .substringBefore(':')

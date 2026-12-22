@@ -41,6 +41,7 @@
     <string name="action_open_web">Webを開く</string>
     <string name="action_open_app">開く</string>
     <string name="lock_unlock">ロック解除</string>
+    <string name="lock_sign_out">ログアウト</string>
     <string name="lock_prompt_title">アプリのロック解除</string>
     <string name="lock_prompt_subtitle">続行するには本人確認をしてください</string>
     <string name="msg_access_denied">アクセス権限がありません。</string>
@@ -83,4 +84,7 @@
     <string name="onboarding_markets_desc">価格は変動に合わせて更新されます。</string>
     <string name="onboarding_ready_title">準備完了</string>
     <string name="onboarding_ready_desc">さっそく始めましょう。</string>
+    <string name="feature_error_title">%1$sでエラーが発生しました</string>
+    <string name="feature_error_body">この機能は一時的に利用できません。</string>
+    <string name="a11y_loading">読み込み中</string>
 </resources>

@@ -6,9 +6,6 @@
 
     <string name="bottom_item_application">Ứng viên</string>
     <string name="bottom_item_setting">Cài đặt</string>
-    <string name="chat_uploading">Đang tải lên...</string>
-    <string name="chat_no_messages">Chưa có tin nhắn nào</string>
-    <string name="chat_type_message">Nhập tin nhắn...</string>
     <string name="please_input_valid_email">Vui lòng nhập đúng email</string>
     <string name="required_password">Bắt buộc nhập mật khẩu</string>
 
@@ -49,6 +46,7 @@
     <string name="action_open_web">Mở trang web</string>
     <string name="action_open_app">Mở</string>
     <string name="lock_unlock">Mở khoá</string>
+    <string name="lock_sign_out">Đăng xuất</string>
     <string name="lock_prompt_title">Mở khoá ứng dụng</string>
     <string name="lock_prompt_subtitle">Xác nhận danh tính để tiếp tục</string>
     <string name="msg_access_denied">Bạn không có quyền truy cập.</string>
@@ -91,4 +89,7 @@
     <string name="onboarding_markets_desc">Giá cập nhật theo biến động.</string>
     <string name="onboarding_ready_title">Sẵn sàng</string>
     <string name="onboarding_ready_desc">Bắt đầu khám phá.</string>
+    <string name="feature_error_title">Đã có lỗi trong %1$s</string>
+    <string name="feature_error_body">Phần này của ứng dụng tạm thời không khả dụng.</string>
+    <string name="a11y_loading">Đang tải</string>
 </resources>

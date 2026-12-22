@@ -186,7 +186,12 @@ android {
         // Only Android release packaging consumes APP_ENV; iOS tasks such as
         // linkReleaseFrameworkIosArm64 also contain "Release" and must not be blocked.
         val androidReleaseTask = Regex("(assemble|bundle|install|package)Release", RegexOption.IGNORE_CASE)
-        val isReleaseBuild = gradle.startParameter.taskNames.any { androidReleaseTask.containsMatchIn(it) }
+        // `assemble`, `bundle` and `build` with no variant build the release variant too, and used
+        // to slip past the check above with a silent "demo" release.
+        val allVariantsTask = Regex("^(:?composeApp:)?(assemble|bundle|build)$")
+        val isReleaseBuild = gradle.startParameter.taskNames.any {
+            androidReleaseTask.containsMatchIn(it) || allVariantsTask.matches(it)
+        }
         val appEnv = System.getenv("APP_ENV")
             ?: (project.findProperty("app.env") as? String)
             ?: if (isReleaseBuild) {

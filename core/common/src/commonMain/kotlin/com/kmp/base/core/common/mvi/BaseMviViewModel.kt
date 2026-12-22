@@ -7,10 +7,9 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -129,12 +128,11 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      * Whether the MVI watchdog runs at all.
      *
      * When `true` (the default) a companion coroutine is launched for every intent and logs an
-     * error, with a stacktrace, if the intent holds the queue longer than `WATCHDOG_TIMEOUT_MS`
+     * error if the intent holds the queue longer than `WATCHDOG_TIMEOUT_MS`
      * (500ms). It never cancels the intent — a thermally-throttled device can legitimately
      * exceed the threshold, and cancelling mid-reduce would leave state half-updated.
      *
-     * Turn it off in release builds to avoid an extra coroutine plus stacktrace capture per
-     * intent:
+     * Turn it off in release builds to avoid an extra coroutine per intent:
      * ```kotlin
      * override val isWatchdogCancelEnabled = BuildConfig.DEBUG
      * ```
@@ -163,8 +161,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         GlobalMviObserver.onViewModelCreated(this::class.simpleName ?: "UnknownViewModel")
         // 🛡️ Automatic State Persistence:
         // Triggered on every state change. [saveState] handles debouncing and background serialization.
-        viewModelScope.launch(backgroundDispatcher) {
-            _state.collect { saveState() }
+        // Only for a ViewModel that persists state: for every other one this launched (and
+        // cancelled) a debounce job on each state change — every 300ms price tick included —
+        // just for saveState() to return at its first line.
+        if (savedStateHandle != null) {
+            viewModelScope.launch(backgroundDispatcher) {
+                _state.collect { saveState() }
+            }
         }
     }
 
@@ -181,12 +184,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      */
     fun <T> distinctState(selector: STATE.() -> T): Flow<T> = _state.map { selector(it) }.distinctUntilChanged()
 
-    private val _sideEffect = MutableSharedFlow<SIDE_EFFECT>(
-        replay = 0,
-        extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
-    override val sideEffect: Flow<SIDE_EFFECT> = _sideEffect.asSharedFlow()
+    // A Channel, not a SharedFlow with replay = 0: a SharedFlow drops every emission made while
+    // nobody collects, so a LoginSuccess or ShowError raised during a configuration change or
+    // while the screen was stopped (collectAsEffect pauses below STARTED) was silently lost.
+    // A Channel keeps them until the screen collects again. Side effects are one-shot and each
+    // screen has exactly one collector, which is the case a Channel is made for.
+    private val _sideEffect = Channel<SIDE_EFFECT>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val sideEffect: Flow<SIDE_EFFECT> = _sideEffect.receiveAsFlow()
 
     private val _uiRelay = Relay<UiAction>()
     val uiRelay: Flow<UiAction> = _uiRelay.events
@@ -241,8 +245,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                             "MVI_WATCHDOG",
                             "⛔ MVI WATCHDOG: Intent in $vmName blocked the queue for " +
                                 ">${WATCHDOG_TIMEOUT_MS}ms. MUST move blocking calls " +
-                                "(network, db, flow.collect) to launchEffect { }.\n" +
-                                "Stacktrace: ${Exception("Watchdog Timeout Stacktrace").stackTraceToString()}"
+                                "(network, db, flow.collect) to launchEffect { }."
+                            // No stacktrace: it was captured in this watchdog coroutine, so it
+                            // showed delay() and the launcher, never the intent that blocked.
                         )
                         trace.setAttribute("watchdog_timeout", "true")
                     }
@@ -301,7 +306,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
                     effect = effect
                 )
-                _sideEffect.emit(effect)
+                // Never suspends (DROP_OLDEST); after onCleared() the closed channel just ignores it.
+                _sideEffect.trySend(effect)
             }
 
             override fun dispatch(action: UiAction) {
@@ -310,6 +316,13 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
             override fun launchEffect(block: suspend () -> Unit) {
                 viewModelScope.launch(AppCoroutineExceptionHandler.handler + backgroundDispatcher) { block() }
+            }
+
+            override fun launchEffect(
+                onFailure: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.(Exception) -> Unit,
+                block: suspend () -> Unit
+            ) {
+                this@BaseMviViewModel.launchEffect(onFailure, block)
             }
         }
 
@@ -346,6 +359,31 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      */
     protected fun launchEffect(block: suspend () -> Unit) {
         viewModelScope.launch(AppCoroutineExceptionHandler.handler + backgroundDispatcher) { block() }
+    }
+
+    /**
+     * Like [launchEffect], but an exception thrown by [block] is handed to [onFailure], run as
+     * an intent (so it can `reduce` and `postSideEffect`), instead of escaping to the global
+     * handler. Use it whenever the effect was started after setting a loading flag: without
+     * it, an unexpected exception (storage, parsing) left that flag set and the screen
+     * spinning for good.
+     */
+    protected fun launchEffect(
+        onFailure: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.(Exception) -> Unit,
+        block: suspend () -> Unit
+    ) {
+        viewModelScope.launch(AppCoroutineExceptionHandler.handler + backgroundDispatcher) {
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (
+                @Suppress("TooGenericExceptionCaught") e: Exception
+            ) {
+                AppLogger.e("MVI_EFFECT", "Effect in ${this@BaseMviViewModel::class.simpleName} failed", e)
+                execute { onFailure(e) }
+            }
+        }
     }
 
     override fun execute(
@@ -405,6 +443,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         super.onCleared()
         GlobalMviObserver.onViewModelCleared(this::class.simpleName ?: "UnknownViewModel")
         _intentChannel.close()
+        _sideEffect.close()
         saveStateJob?.cancel()
         // Cancel all tracked subscriptions from iOS (NativeCancellable handles)
         // Note: no lock needed here — onCleared() and trackSubscription() both run on the
@@ -577,4 +616,10 @@ interface ExtendedMviScope<STATE : Any, SIDE_EFFECT : Any> : MviScope<STATE, SID
     fun dispatch(action: UiAction)
 
     fun launchEffect(block: suspend () -> Unit)
+
+    /** [launchEffect] whose failure is handled by [onFailure], run as an intent. */
+    fun launchEffect(
+        onFailure: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.(Exception) -> Unit,
+        block: suspend () -> Unit
+    )
 }

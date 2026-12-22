@@ -94,7 +94,13 @@ val androidModule = module {
         }
     }
 
-    single<PushNotificationHandler> { SystemTrayPushHandler(androidContext()) }
+    single<PushNotificationHandler> {
+        val koin = getKoin()
+        SystemTrayPushHandler(
+            context = androidContext(),
+            isSignedIn = { koin.get<com.kmp.base.core.common.util.SessionManager>().isLoggedIn }
+        )
+    }
 
     // Device security checks and attestation
     single { SecurityChecker() }

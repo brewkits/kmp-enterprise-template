@@ -67,7 +67,7 @@ class HmacRequestSignerTest {
     fun `query params are sorted for canonical signing`() {
         val signer = createSigner()
         val canonical = signer.buildCanonicalQuery(
-            mapOf("z" to "3", "a" to "1", "m" to "2")
+            listOf("z" to "3", "a" to "1", "m" to "2")
         )
         assertEquals("a=1&m=2&z=3", canonical)
     }
@@ -75,7 +75,7 @@ class HmacRequestSignerTest {
     @Test
     fun `empty query params produce empty string`() {
         val signer = createSigner()
-        assertEquals("", signer.buildCanonicalQuery(emptyMap()))
+        assertEquals("", signer.buildCanonicalQuery(emptyList()))
     }
 
     @Test
@@ -161,4 +161,84 @@ class HmacRequestSignerTest {
             result,
         )
     }
+
+    // ── v2 canonical request (the backend contract) ─────────────────────────
+
+    /**
+     * Same vector as doc/backend/REQUEST_SIGNING.md, computed independently with Python's
+     * hmac/hashlib/urllib. A backend implementation must reproduce both values.
+     */
+    @Test
+    fun `canonical request and signature match the documented test vector`() {
+        val canonical = HmacRequestSigner.canonicalRequest(
+            method = "post",
+            encodedPath = "/v1/orders/a%20b",
+            query = listOf("id" to "2", "id" to "1", "q" to "Hà Nội", "a b" to "x&y"),
+            timestamp = "1700000000000",
+            nonce = "00112233445566778899aabbccddeeff",
+            deviceId = "device-123",
+            bodyBytes = """{"amount":100}""".encodeToByteArray(),
+        )
+
+        assertEquals(
+            "KMP-HMAC-SHA256-V2\nPOST\n/v1/orders/a%20b\na%20b=x%26y&id=1&id=2&q=H%C3%A0%20N%E1%BB%99i\n" +
+                "1700000000000\n00112233445566778899aabbccddeeff\ndevice-123\n" +
+                "4d4bbe59c6aad22442cde199a6a8a5f034405fcd78fb5a81c24ef249de1c45f1",
+            canonical
+        )
+        assertEquals(
+            "2b2dc90a57c103bcd46db50b8c151c45dac088b25ff86be6189fe377a3bc2533",
+            HmacRequestSigner.hmacSha256Hex("test-api-key".encodeToByteArray(), canonical.encodeToByteArray())
+        )
+    }
+
+    @Test
+    fun `the method is covered by the signature`() {
+        fun canonical(method: String): String = minimalCanonical(method = method, path = "/v1/items/1")
+
+        assertNotEquals(canonical("GET"), canonical("DELETE"))
+    }
+
+    @Test
+    fun `every value of a repeated query parameter is covered`() {
+        fun canonical(query: List<Pair<String, String>>): String = minimalCanonical(path = "/v1/items", query = query)
+
+        assertNotEquals(canonical(listOf("id" to "1")), canonical(listOf("id" to "1", "id" to "2")))
+    }
+
+    @Test
+    fun `field boundaries cannot shift between path and query`() {
+        fun canonical(
+            path: String,
+            query: List<Pair<String, String>>
+        ) = HmacRequestSigner.canonicalRequest("GET", path, query, "1", "n", "d", ByteArray(0))
+
+        val a = canonical("/v1/a", listOf("b" to "c"))
+        val b = canonical("/v1/ab", listOf("" to "c"))
+
+        assertNotEquals(a, b)
+    }
+
+    @Test
+    fun `a body that cannot be read is marked unsigned`() {
+        val canonical =
+            HmacRequestSigner.canonicalRequest("POST", "/v1/upload", emptyList(), "1", "n", "d", bodyBytes = null)
+
+        assertTrue(canonical.endsWith("\n${HmacRequestSigner.UNSIGNED_PAYLOAD}"))
+    }
 }
+
+private fun minimalCanonical(
+    method: String = "GET",
+    path: String,
+    query: List<Pair<String, String>> = emptyList(),
+): String =
+    HmacRequestSigner.canonicalRequest(
+        method = method,
+        encodedPath = path,
+        query = query,
+        timestamp = "1",
+        nonce = "n",
+        deviceId = "d",
+        bodyBytes = ByteArray(0),
+    )

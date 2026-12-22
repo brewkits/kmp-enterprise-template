@@ -20,6 +20,7 @@ val featureToggleModule = module {
         OverridableFeatureToggleService(
             delegate = get<RemoteFeatureToggleService>(),
             storage = get(),
+            overridesEnabled = getOrNull<com.kmp.base.core.logger.BuildConfiguration>()?.isDebug == true,
         )
     }
 

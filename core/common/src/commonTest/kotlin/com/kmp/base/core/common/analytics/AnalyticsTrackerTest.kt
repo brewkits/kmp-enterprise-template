@@ -45,7 +45,7 @@ class AnalyticsTrackerTest {
             AnalyticsEvent.MarketItemViewed("AAPL", EntryPoint.SEARCH) to
                 ("market_item_viewed" to mapOf("symbol" to "AAPL", "source" to "SEARCH")),
             AnalyticsEvent.MarketSearched("q", 2) to
-                ("market_searched" to mapOf("query" to "q", "result_count" to 2)),
+                ("market_searched" to mapOf("query_length" to 1, "result_count" to 2)),
             AnalyticsEvent.PortfolioViewed(3) to ("portfolio_viewed" to mapOf("asset_count" to 3)),
             AnalyticsEvent.FeatureToggleOverridden("k", "v") to
                 ("feature_toggle_overridden" to mapOf("feature_key" to "k", "new_value" to "v")),

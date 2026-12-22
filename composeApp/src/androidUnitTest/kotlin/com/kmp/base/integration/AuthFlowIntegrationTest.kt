@@ -168,12 +168,6 @@ class AuthFlowIntegrationTest {
             subtitle: String,
             cryptoObject: Any?
         ) = BiometricResult.Error("test")
-
-        override suspend fun authenticateForEncryption(
-            title: String,
-            subtitle: String,
-            keyName: String
-        ) = BiometricResult.Error("test")
     }
 
     @Before fun setup() {

@@ -11,7 +11,12 @@ private const val KEYCHAIN_ACCESS_GROUP = ""
 
 private const val INSTALLED_FLAG = "kmp.secure_store.installed"
 
-internal actual fun createPlatformKVault(context: Any?): KVault {
+internal actual fun createPlatformSecureStorage(context: Any?): SecureStorage {
+    val vault = createKeychainVault()
+    return KVaultSecureStorage(vault)
+}
+
+private fun createKeychainVault(): KVault {
     val vault = KVault(
         serviceName = KEYCHAIN_SERVICE,
         accessGroup = KEYCHAIN_ACCESS_GROUP.ifEmpty { null }

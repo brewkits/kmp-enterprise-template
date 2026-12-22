@@ -6,6 +6,7 @@ import com.kmp.base.app.DeepLinkInbox
 import com.kmp.base.push.PushRegistrar
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
+import kotlin.native.Platform
 
 fun MainViewController() = ComposeUIViewController { App() }
 
@@ -61,5 +62,26 @@ fun setupWorkManager() {
 fun onMemoryWarning() {
     // In a real app, clear image caches (e.g. Coil, Kamel),
     // or tell repositories to release in-memory data.
-    println("onMemoryWarning: Clearing Kotlin memory caches...")
+    com.kmp.base.core.logger.AppLogger
+        .w("MainViewController", "Memory warning received")
+}
+
+/**
+ * Whether the iOS screen shield (app-switcher cover, capture cover, screenshot-proof layer) is
+ * on. Same rule as Android's FLAG_SECURE in MainActivity: every flavor except dev and demo.
+ */
+@OptIn(kotlin.experimental.ExperimentalNativeApi::class)
+fun isScreenProtectionEnabled(): Boolean {
+    // QA hook, debug builds only: launch with `-ScreenShieldForceOn YES` to try the shield on
+    // the demo backend.
+    if (Platform.isDebugBinary &&
+        platform.Foundation.NSUserDefaults.standardUserDefaults
+            .boolForKey("ScreenShieldForceOn")
+    ) {
+        return true
+    }
+    val flavor = object : KoinComponent {
+        fun resolve(): com.kmp.base.core.network.Environment = get()
+    }.resolve().flavor
+    return flavor != com.kmp.base.core.network.AppFlavor.DEV && flavor != com.kmp.base.core.network.AppFlavor.DEMO
 }

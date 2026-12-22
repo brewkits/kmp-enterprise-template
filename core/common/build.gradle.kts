@@ -19,6 +19,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.atomicfu)
             implementation(project(":core:telemetry"))
+            // DeepLinkRouter.isSafeWebUrl, for links that arrive in server responses.
+            implementation(project(":core:navigation"))
             api(libs.koin.core)
             api(libs.kotlinx.serialization.json)
             api(libs.androidx.room.runtime)

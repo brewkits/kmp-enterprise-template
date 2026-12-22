@@ -111,8 +111,10 @@ public sealed class AnalyticsEvent {
         public override fun toEventName(): String = "market_searched"
 
         public override fun toParams(): Map<String, Any> =
+            // Not the query itself: free text typed by the user can carry personal data (names,
+            // account numbers) and must not leave the device in analytics.
             mapOf(
-                "query" to query,
+                "query_length" to query.length,
                 "result_count" to resultCount,
             )
     }

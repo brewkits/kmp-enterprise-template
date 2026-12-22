@@ -115,4 +115,26 @@ class SessionManagerTest {
             assertFalse(manager.isLoggedIn)
             assertNull(manager.userId)
         }
+
+    @Test
+    fun `userId is read back from storage after process death`() {
+        val manager = SessionManagerImpl(
+            readIsLoggedIn = { true },
+            onClearData = {},
+            readUserId = { "user-42" }
+        )
+
+        assertEquals("user-42", manager.userId)
+    }
+
+    @Test
+    fun `userId is null when signed out even if storage holds a stale id`() {
+        val manager = SessionManagerImpl(
+            readIsLoggedIn = { false },
+            onClearData = {},
+            readUserId = { "stale" }
+        )
+
+        assertNull(manager.userId)
+    }
 }

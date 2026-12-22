@@ -85,7 +85,16 @@ object NotificationChannelManager {
                     else -> NotificationCompat.PRIORITY_LOW
                 }
             ).setAutoCancel(true)
-            .setContentIntent(contentIntent)
+            // The content can be account data (orders, balances): on a secure lock screen show
+            // only that a notification arrived, with this public version in its place.
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(
+                NotificationCompat
+                    .Builder(context, channelId)
+                    .setSmallIcon(smallIconRes)
+                    .setContentTitle(context.applicationInfo.loadLabel(context.packageManager))
+                    .build()
+            ).setContentIntent(contentIntent)
 
         bigText?.let {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(it))

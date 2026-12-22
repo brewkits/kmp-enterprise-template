@@ -14,11 +14,19 @@ import com.kmp.base.core.notifications.NotificationChannelManager
  * data-only messages. Feature handlers registered before this one can consume a payload first.
  */
 class SystemTrayPushHandler(
-    private val context: Context
+    private val context: Context,
+    /** A push that arrives after sign-out (unregistering the token can fail) is not shown. */
+    private val isSignedIn: () -> Boolean = { true },
 ) : PushNotificationHandler {
     override fun handle(payload: PushPayload): Boolean {
-        val title = payload.title ?: return false
-        val id = payload.id.hashCode()
+        val title = payload.title?.takeIf { isSignedIn() } ?: return false
+        // FCM omits messageId for some sends; the "unknown" fallback gave every such push the
+        // same id, so each one replaced the previous notification.
+        val id = if (payload.id == UNKNOWN_MESSAGE_ID) {
+            (title + payload.body.orEmpty() + payload.deepLink.orEmpty()).hashCode() xor System.nanoTime().toInt()
+        } else {
+            payload.id.hashCode()
+        }
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra("deepLink", payload.deepLink)
@@ -42,3 +50,5 @@ class SystemTrayPushHandler(
         return true
     }
 }
+
+private const val UNKNOWN_MESSAGE_ID = "unknown"

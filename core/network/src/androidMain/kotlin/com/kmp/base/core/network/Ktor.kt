@@ -108,19 +108,17 @@ actual fun createHttpClient(
                 // Enterprise Security: Dynamic SSL Pinning based on Environment
                 if (environment.sslPins.isNotEmpty()) {
                     val pinnerBuilder = CertificatePinner.Builder()
-                    var hasValidPins = false
                     environment.sslPins.forEach { (pattern, pins) ->
                         pins.forEach { pin ->
-                            // Only add pins that don't look like build-time placeholders
-                            if (!pin.contains("PLACEHOLDER", ignoreCase = true)) {
-                                pinnerBuilder.add(pattern, pin)
-                                hasValidPins = true
+                            // Fail closed, as iOS does. Silently skipping a placeholder pin
+                            // turned pinning OFF for a build that was configured to have it.
+                            require(!pin.contains("PLACEHOLDER", ignoreCase = true) && pin.isNotBlank()) {
+                                "SSL pin for '$pattern' is a placeholder or empty; set SSL_PIN_1/SSL_PIN_2."
                             }
+                            pinnerBuilder.add(pattern, pin)
                         }
                     }
-                    if (hasValidPins) {
-                        certificatePinner(pinnerBuilder.build())
-                    }
+                    certificatePinner(pinnerBuilder.build())
                 }
             }
         }

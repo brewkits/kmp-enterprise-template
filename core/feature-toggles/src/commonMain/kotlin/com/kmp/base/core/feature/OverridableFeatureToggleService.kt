@@ -23,6 +23,12 @@ import com.kmp.base.core.storage.SecureStorage
 class OverridableFeatureToggleService(
     private val delegate: FeatureToggleService,
     private val storage: SecureStorage,
+    /**
+     * Whether stored overrides are honoured. Debug builds only: in a release build an override
+     * (MIN_APP_VERSION = 0, a kill switch turned back on) would let local state defeat remote
+     * config, and nothing legitimate writes overrides there.
+     */
+    private val overridesEnabled: Boolean = true,
 ) : FeatureToggleService {
     private var boolOverrides: Map<String, Boolean> = emptyMap()
 
@@ -46,6 +52,7 @@ class OverridableFeatureToggleService(
 
     /** Load all persisted debug overrides into memory. Call once at app startup. */
     override suspend fun loadOverrides() {
+        if (!overridesEnabled) return
         val newBool = mutableMapOf<String, Boolean>()
         val newString = mutableMapOf<String, String>()
         val newLong = mutableMapOf<String, Long>()
@@ -84,6 +91,7 @@ class OverridableFeatureToggleService(
         feature: Feature,
         value: Boolean
     ) {
+        if (!overridesEnabled) return
         storage.saveBoolean(boolKey(feature), value)
         boolOverrides = boolOverrides + (feature.key to value)
     }
@@ -92,6 +100,7 @@ class OverridableFeatureToggleService(
         feature: Feature,
         value: String
     ) {
+        if (!overridesEnabled) return
         storage.saveString(stringKey(feature), value)
         stringOverrides = stringOverrides + (feature.key to value)
     }
@@ -100,6 +109,7 @@ class OverridableFeatureToggleService(
         feature: Feature,
         value: Long
     ) {
+        if (!overridesEnabled) return
         storage.saveLong(longKey(feature), value)
         longOverrides = longOverrides + (feature.key to value)
     }

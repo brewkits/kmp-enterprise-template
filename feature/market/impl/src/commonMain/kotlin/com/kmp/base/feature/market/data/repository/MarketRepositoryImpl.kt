@@ -44,6 +44,18 @@ private const val SERIES_MAX_FACTOR = 1.2
 
 private val BACKOFF_DELAYS_MS = longArrayOf(1_000L, 2_000L, 4_000L, 8_000L, 16_000L, 32_000L)
 
+/** A session shorter than this counts as a failed attempt for backoff purposes. */
+private val STABLE_SESSION = kotlin.time.Duration.parse("10s")
+
+/**
+ * ±20% random spread, so every client dropped by one server restart does not reconnect in
+ * the same millisecond.
+ */
+private const val JITTER_MIN = 0.8
+private const val JITTER_MAX = 1.2
+
+private fun withJitter(delayMs: Long): Long = (delayMs * Random.nextDouble(JITTER_MIN, JITTER_MAX)).toLong()
+
 class MarketRepositoryImpl(
     private val httpClient: HttpClient,
     private val environment: Environment,
@@ -72,6 +84,7 @@ class MarketRepositoryImpl(
     private fun webSocketFlow(): Flow<List<MarketItem>> =
         flow {
             var attempt = 0
+            var connectedAt: kotlin.time.TimeMark? = null
             while (currentCoroutineContext().isActive) {
                 _connectionState.value = WebSocketConnectionState.Connecting
                 try {
@@ -86,7 +99,8 @@ class MarketRepositoryImpl(
                             }
                         }
                     ) {
-                        attempt = 0
+                        connectedAt = kotlin.time.TimeSource.Monotonic
+                            .markNow()
                         _connectionState.value = WebSocketConnectionState.Connected
                         AppLogger.d(TAG, "WebSocket connected: $wsUrl")
 
@@ -99,14 +113,24 @@ class MarketRepositoryImpl(
                     // Session closed gracefully — server-side disconnect. Wait before reconnecting,
                     // or a server that accepts and immediately closes is hammered in a tight loop.
                     _connectionState.value = WebSocketConnectionState.Disconnected
-                    delay(BACKOFF_DELAYS_MS.first())
+                    // Reset the backoff only after a session that actually held. A server that
+                    // accepts and closes at once used to be retried every second forever,
+                    // because connecting alone reset the attempt counter.
+                    val held = connectedAt?.elapsedNow()?.let { it >= STABLE_SESSION } ?: false
+                    attempt = if (held) 0 else attempt + 1
+                    connectedAt = null
+                    delay(withJitter(BACKOFF_DELAYS_MS.getOrElse(attempt) { BACKOFF_DELAYS_MS.last() }))
                 } catch (e: CancellationException) {
                     _connectionState.value = WebSocketConnectionState.Disconnected
                     throw e
                 } catch (
                     @Suppress("TooGenericExceptionCaught") e: Exception
                 ) {
-                    val delayMs = BACKOFF_DELAYS_MS.getOrElse(attempt) { BACKOFF_DELAYS_MS.last() }
+                    // A session that held for a while and then dropped (the usual failure) starts
+                    // the backoff over, exactly as a graceful close does.
+                    if (connectedAt?.elapsedNow()?.let { it >= STABLE_SESSION } == true) attempt = 0
+                    connectedAt = null
+                    val delayMs = withJitter(BACKOFF_DELAYS_MS.getOrElse(attempt) { BACKOFF_DELAYS_MS.last() })
                     AppLogger.w(TAG, "WebSocket error (attempt $attempt), retrying in ${delayMs}ms: ${e.message}")
                     _connectionState.value = WebSocketConnectionState.Reconnecting(
                         attemptNumber = attempt + 1,

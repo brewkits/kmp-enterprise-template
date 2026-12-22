@@ -189,4 +189,11 @@ internal class AuthConfigTest {
         assertFalse(config.isPublicPath("/api/v1/users"))
         assertFalse(config.isPublicPath("/api/v1/profile"))
     }
+
+    @Test
+    internal fun `a blank or root public path does not make every path public`() {
+        val config = AuthConfig(publicPaths = setOf("", "/"))
+
+        assertFalse(config.isPublicPath("/v1/accounts"))
+    }
 }

@@ -68,7 +68,7 @@ class OtpViewModel(
             reduce { copy(code = clean, codeError = null) }
             if (clean.length == 6) {
                 reduce { copy(isLoading = true) }
-                launchEffect { verifyInternal(clean) }
+                launchEffect(onFailure = { onEffectFailed() }) { verifyInternal(clean) }
             }
         }
     }
@@ -82,7 +82,7 @@ class OtpViewModel(
                 return@execute
             }
             reduce { copy(isLoading = true, codeError = null) }
-            launchEffect { verifyInternal(currentCode) }
+            launchEffect(onFailure = { onEffectFailed() }) { verifyInternal(currentCode) }
         }
     }
 
@@ -112,7 +112,7 @@ class OtpViewModel(
         execute {
             if (!state.isResendEnabled) return@execute
             reduce { copy(isLoading = true, isResendEnabled = false) }
-            launchEffect {
+            launchEffect(onFailure = { onEffectFailed(resendEnabled = true) }) {
                 otpRepository.resendOtp(session.sessionToken).collect { result ->
                     when (result) {
                         is DataResult.Success -> {
@@ -137,7 +137,16 @@ class OtpViewModel(
         }
     }
 
+    /** An unexpected exception in verify/resend: stop the spinner and show a generic error. */
+    private suspend fun com.kmp.base.core.common.mvi.ExtendedMviScope<OtpState, OtpSideEffect>.onEffectFailed(
+        resendEnabled: Boolean = state.isResendEnabled
+    ) {
+        postSideEffect(OtpSideEffect.ShowError(ApiError(messageKey = ERROR_GENERIC)))
+        reduce { copy(isLoading = false, isResendEnabled = resendEnabled) }
+    }
+
     companion object {
+        const val ERROR_GENERIC = "error_generic"
         const val ERROR_INVALID_CODE = "otp.code.invalid"
     }
 }

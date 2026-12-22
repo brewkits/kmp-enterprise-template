@@ -15,7 +15,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.a11y_loading
 import com.kmp.base.core.ui.theme.AppTheme
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Full-screen loading overlay. Blocks all touch events while visible.
@@ -40,6 +47,7 @@ fun LoadingOverlay(
         modifier = modifier,
     ) {
         val colors = AppTheme.colors
+        val loadingLabel = stringResource(Res.string.a11y_loading)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -48,7 +56,13 @@ fun LoadingOverlay(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = {},
-                ),
+                )
+                // One "Loading" node for screen readers. Without it TalkBack/VoiceOver said
+                // nothing and still let the user move through the blocked content underneath.
+                .clearAndSetSemantics {
+                    contentDescription = loadingLabel
+                    liveRegion = LiveRegionMode.Polite
+                },
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(

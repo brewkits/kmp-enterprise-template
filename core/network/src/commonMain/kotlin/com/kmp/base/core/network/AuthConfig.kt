@@ -141,7 +141,9 @@ data class AuthConfig(
         // FIX: replaced contains() with endsWith() to prevent substring auth-bypass.
         // e.g. publicPath "/refresh" must NOT match "/api/refresh/token".
         return publicPaths.any { publicPath ->
-            normalizedPath.endsWith(publicPath.trimEnd('/'), ignoreCase = true)
+            val suffix = publicPath.trimEnd('/')
+            // "" or "/" would be a suffix of every path and make the whole API public.
+            suffix.isNotEmpty() && normalizedPath.endsWith(suffix, ignoreCase = true)
         }
     }
 }

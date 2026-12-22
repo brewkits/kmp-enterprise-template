@@ -85,8 +85,12 @@ object SduiComponentRegistry {
         if (composable != null) {
             composable(props, children)
         } else {
-            // Fallback for unknown types
-            Text("Unknown component: $type", color = androidx.compose.ui.graphics.Color.Red)
+            // Unknown type (e.g. a server payload newer than this app): render nothing. This used
+            // to show red "Unknown component: <type>" text to users in every build.
+            androidx.compose.runtime.LaunchedEffect(type) {
+                com.kmp.base.core.logger.AppLogger
+                    .w("SDUI", "No renderer registered for component type '$type'; skipped")
+            }
         }
     }
 }

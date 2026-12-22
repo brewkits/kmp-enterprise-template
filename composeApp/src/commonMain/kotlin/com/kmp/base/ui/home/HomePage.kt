@@ -3,7 +3,9 @@ package com.kmp.base.ui.home
 import com.kmp.base.core.network.AppFlavor
 import com.kmp.base.core.network.Environment
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -242,9 +244,12 @@ private fun UiTypeButton(
 
     Box(
         modifier = Modifier
+            // At least 48dp to touch, and announced as a selectable tab: it was a bare clickable
+            // about 32dp tall with no role or selected state for screen readers.
+            .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .background(backgroundColor)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

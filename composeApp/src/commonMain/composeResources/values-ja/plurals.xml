@@ -1,0 +1,7 @@
+<resources>
+    <!-- Japanese has a single plural category ("other"); "zero" still applies to 0. -->
+    <plurals name="unread_messages_count">
+        <item quantity="zero">未読メッセージはありません</item>
+        <item quantity="other">%d件の未読メッセージ</item>
+    </plurals>
+</resources>

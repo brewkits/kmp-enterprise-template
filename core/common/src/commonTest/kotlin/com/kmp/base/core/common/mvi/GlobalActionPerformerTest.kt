@@ -37,6 +37,7 @@ class GlobalActionPerformerTest {
             performer.performAction(error(ErrorAction.RETRY))
             performer.performAction(error(ErrorAction.NONE))
 
-            assertEquals(listOf("logout", "web:https://a.test", "web:http://b.test", "link:kmpbase://home"), calls)
+            // http is blocked: a server-sent link must be https (DeepLinkRouter.isSafeWebUrl).
+            assertEquals(listOf("logout", "web:https://a.test", "link:kmpbase://home"), calls)
         }
 }

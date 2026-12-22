@@ -79,12 +79,13 @@ class LoginViewModel(
         }
     }
 
-    fun authenticateWithBiometrics() {
+    /** [title] and [subtitle] come from the screen, already localised (login_biometric_*). */
+    fun authenticateWithBiometrics(
+        title: String,
+        subtitle: String
+    ) {
         execute {
-            val result = biometricAuthManager.authenticate(
-                title = "Biometric Login",
-                subtitle = "Log in using your biometric credential"
-            )
+            val result = biometricAuthManager.authenticate(title = title, subtitle = subtitle)
 
             when (result) {
                 is BiometricResult.Success -> {
@@ -92,7 +93,11 @@ class LoginViewModel(
                 }
 
                 is BiometricResult.Error -> {
-                    postSideEffect(LoginSideEffect.ShowMessage(result.message))
+                    // result.message is platform text (often English, sometimes empty), not a
+                    // message key: show the app's own localised message instead.
+                    com.kmp.base.core.logger.AppLogger
+                        .w("LoginViewModel", "Biometric authentication failed: ${result.message}")
+                    postSideEffect(LoginSideEffect.ShowMessage(MSG_BIOMETRIC_FAILED))
                 }
 
                 else -> {}
@@ -132,30 +137,46 @@ class LoginViewModel(
 
             val secretPassword = Secret.fromString(currentPassword)
 
-            launchEffect {
-                loginUseCase(currentEmail, secretPassword).collect { result ->
+            launchEffect(
+                // A failure outside the DataResult contract (secure storage refusing the token,
+                // a parse error) used to escape to the global handler and leave the button
+                // spinning forever.
+                onFailure = {
                     secretPassword.wipe()
-
-                    execute {
-                        result
-                            .onSuccess {
-                                // Mark session active BEFORE navigating (GuardedNavigator checks this)
-                                sessionManager.onLoginSuccess(it.id)
-                                // Navigate directly via Bus — no SideEffect, no callback needed
-                                // Clear Login from the back stack so Back does not return to it.
-                                navigator.navigateAndClear(NavRoute.Home())
-                                postSideEffect(LoginSideEffect.LoginSuccess)
-                                reduce { copy(isLoading = false) }
-                            }.onError {
-                                if (it.messageKey == ERROR_INVALID_EMAIL) {
-                                    reduce { copy(emailError = it, isLoading = false) }
-                                } else {
-                                    dispatch(UiAction.ShowError(it))
-                                    reduce { copy(isLoading = false) }
-                                }
-                            }
-                    }
+                    dispatch(UiAction.ShowError(ApiError(messageKey = ERROR_GENERIC)))
+                    reduce { copy(isLoading = false) }
                 }
+            ) {
+                collectLogin(currentEmail, secretPassword)
+            }
+        }
+    }
+
+    private suspend fun collectLogin(
+        currentEmail: String,
+        secretPassword: Secret
+    ) {
+        loginUseCase(currentEmail, secretPassword).collect { result ->
+            secretPassword.wipe()
+
+            execute {
+                result
+                    .onSuccess {
+                        // Mark session active BEFORE navigating (GuardedNavigator checks this)
+                        sessionManager.onLoginSuccess(it.id)
+                        // Navigate directly via Bus — no SideEffect, no callback needed
+                        // Clear Login from the back stack so Back does not return to it.
+                        navigator.navigateAndClear(NavRoute.Home())
+                        postSideEffect(LoginSideEffect.LoginSuccess)
+                        reduce { copy(isLoading = false) }
+                    }.onError {
+                        if (it.messageKey == ERROR_INVALID_EMAIL) {
+                            reduce { copy(emailError = it, isLoading = false) }
+                        } else {
+                            dispatch(UiAction.ShowError(it))
+                            reduce { copy(isLoading = false) }
+                        }
+                    }
             }
         }
     }
@@ -167,5 +188,7 @@ class LoginViewModel(
         const val ERROR_REQUIRED_PASSWORD = "validation.password.required"
         const val MSG_RATE_LIMIT = "login.rate_limit"
         const val MSG_BIOMETRIC_SUCCESS = "login.biometric_success"
+        const val ERROR_GENERIC = "error_generic"
+        const val MSG_BIOMETRIC_FAILED = "login.biometric_failed"
     }
 }

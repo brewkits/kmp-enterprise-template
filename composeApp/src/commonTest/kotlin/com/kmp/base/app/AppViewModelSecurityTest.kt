@@ -50,12 +50,6 @@ class AppViewModelSecurityTest {
             subtitle: String,
             cryptoObject: Any?
         ) = BiometricResult.Error("test")
-
-        override suspend fun authenticateForEncryption(
-            title: String,
-            subtitle: String,
-            keyName: String
-        ) = BiometricResult.Error("test")
     }
 
     private class ScriptedAuth(
@@ -68,12 +62,6 @@ class AppViewModelSecurityTest {
             title: String,
             subtitle: String,
             cryptoObject: Any?
-        ) = result
-
-        override suspend fun authenticateForEncryption(
-            title: String,
-            subtitle: String,
-            keyName: String
         ) = result
     }
 
@@ -213,7 +201,8 @@ class AppViewModelSecurityTest {
         lockManager,
         fakePerformanceMonitor(),
         FakeBuildConfiguration(),
-        sessionManager = session
+        sessionManager = session,
+        ioDispatcher = testDispatcher,
     )
 
     @Test
@@ -252,7 +241,7 @@ class AppViewModelSecurityTest {
             val viewModel = lockViewModel(auth, session, AppLockManager())
             advanceUntilIdle()
 
-            viewModel.unlockApp()
+            viewModel.unlockApp(title = "Unlock", subtitle = "Confirm")
             advanceUntilIdle()
 
             assertFalse(session.isLoggedIn)
@@ -272,7 +261,8 @@ class AppViewModelSecurityTest {
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
-                FakeBuildConfiguration()
+                FakeBuildConfiguration(),
+                ioDispatcher = testDispatcher,
             )
 
             val received = mutableListOf<List<SecurityThreat>>()
@@ -297,7 +287,8 @@ class AppViewModelSecurityTest {
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
-                FakeBuildConfiguration()
+                FakeBuildConfiguration(),
+                ioDispatcher = testDispatcher,
             )
 
             val received = mutableListOf<List<SecurityThreat>>()
@@ -323,7 +314,8 @@ class AppViewModelSecurityTest {
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
-                FakeBuildConfiguration()
+                FakeBuildConfiguration(),
+                ioDispatcher = testDispatcher,
             )
             advanceUntilIdle()
 
@@ -344,7 +336,8 @@ class AppViewModelSecurityTest {
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
-                FakeBuildConfiguration()
+                FakeBuildConfiguration(),
+                ioDispatcher = testDispatcher,
             )
             advanceUntilIdle()
 
@@ -364,7 +357,8 @@ class AppViewModelSecurityTest {
                 FakeFeatureToggleService(),
                 AppLockManager(),
                 fakePerformanceMonitor(),
-                FakeBuildConfiguration()
+                FakeBuildConfiguration(),
+                ioDispatcher = testDispatcher,
             )
             advanceUntilIdle()
             assertTrue(true)
@@ -388,7 +382,8 @@ class AppViewModelSecurityTest {
                 AppLockManager(),
                 fakePerformanceMonitor(),
                 FakeBuildConfiguration(),
-                deepLinkInbox = inbox
+                deepLinkInbox = inbox,
+                ioDispatcher = testDispatcher,
             )
             advanceUntilIdle()
 

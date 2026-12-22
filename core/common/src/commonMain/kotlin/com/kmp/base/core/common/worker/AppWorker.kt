@@ -22,8 +22,11 @@ public class AppSyncWorker : Worker {
     public override suspend fun doWork(
         input: String?,
         env: WorkerEnvironment
-    ): WorkerResult =
-        try {
+    ): WorkerResult {
+        // A worker started with the process (no UI) can run before the asynchronous
+        // initialisation of WorkerDependencies has finished; reading it then threw.
+        if (!WorkerDependencies.awaitReady()) return WorkerResult.Failure("Dependencies not ready; will retry")
+        return try {
             AppLogger.d(TAG, "🚀 Starting background data sync...")
 
             // 1. Resolve dependencies from the registry
@@ -46,6 +49,7 @@ public class AppSyncWorker : Worker {
             AppLogger.e(TAG, "❌ Background sync failed with fatal error", e)
             WorkerResult.Failure("Sync failed: ${e.message}")
         }
+    }
 
     public companion object {
         private const val TAG = "AppSyncWorker"

@@ -12,11 +12,17 @@ object DeepLinkRouter {
     /** Prefix used to encode a Mini-App target inside [NavRoute.Home.tab]. See [toNavRoute]. */
     const val MINI_APP_TAB_PREFIX = "miniapp:"
 
+    private val MINI_APP_ID = Regex("[a-z0-9][a-z0-9_.-]{0,63}")
+
     fun parse(uri: String): DeepLinkRoute? {
         // Support both kmpbase:// custom scheme and https:// Universal/App Links
         val normalizedUri = when {
-            uri.startsWith("https://") || uri.startsWith("http://") -> convertUniversalLink(uri) ?: return null
+            // https only: a cleartext http:// link can be rewritten in transit, and neither
+            // Android App Links nor iOS Universal Links are ever delivered over http.
+            uri.startsWith("https://") -> convertUniversalLink(uri) ?: return null
+
             uri.startsWith("$SCHEME://") -> uri
+
             else -> return null
         }
 
@@ -25,7 +31,10 @@ object DeepLinkRouter {
         if (cleanedUri.length > 512) return null // Excessive length check
 
         val lowerUri = cleanedUri.lowercase()
-        if (lowerUri.contains("<script>") || lowerUri.contains("javascript:") || lowerUri.contains("data:")) {
+        // "data:" only as a scheme-like token after a separator: a bare contains("data:")
+        // rejected legitimate links such as kmpbase://settings?section=metadata:v2.
+        val dataScheme = Regex("(^|[=/?&#])data:")
+        if (lowerUri.contains("<script>") || lowerUri.contains("javascript:") || dataScheme.containsMatchIn(lowerUri)) {
             com.kmp.base.core.logger.AppLogger
                 // Not the URI itself: query strings can carry tokens and would end up in logs.
                 .w("DEEP_LINK", "Blocked potentially malicious deep link (${uri.length} chars)")
@@ -71,7 +80,8 @@ object DeepLinkRouter {
 
             hostAndPath.startsWith("miniapp/") -> {
                 val appId = hostAndPath.removePrefix("miniapp/").substringBefore("/")
-                DeepLinkRoute.MiniApp(appId, queryParams)
+                // Any app on the device can send this link: accept only a plain identifier.
+                if (MINI_APP_ID.matches(appId)) DeepLinkRoute.MiniApp(appId, queryParams) else DeepLinkRoute.Unknown
             }
 
             else -> {
@@ -79,6 +89,27 @@ object DeepLinkRouter {
             }
         }
     }
+
+    /**
+     * Whether [uri] may be handed to the system browser: an absolute `https` URL with a host and
+     * no credentials. URLs that come from a server response (error actions, SDUI) go through
+     * this, so a response can never make the app open `intent:`, `file:`, `tel:` or another
+     * app's scheme.
+     */
+    fun isSafeWebUrl(uri: String): Boolean {
+        val trimmed = uri.trim()
+        val prefix = "https://"
+        val shapeOk = trimmed.startsWith(prefix, ignoreCase = true) && trimmed.length <= MAX_WEB_URL_LENGTH
+        val authority = trimmed
+            .drop(prefix.length)
+            .substringBefore('/')
+            .substringBefore('?')
+            .substringBefore('#')
+        val noControlChars = trimmed.none { it.isWhitespace() || it < ' ' }
+        return shapeOk && authority.isNotEmpty() && '@' !in authority && noControlChars
+    }
+
+    private const val MAX_WEB_URL_LENGTH = 2048
 
     /**
      * Maps a parsed deep link to a shell [NavRoute] for the app host to execute.
@@ -142,14 +173,18 @@ object DeepLinkRouter {
                         bytes.add(byte.toByte())
                         i += 3
                     } else {
-                        bytes.add(c.code.toByte())
+                        bytes.add('%'.code.toByte())
                         i++
                     }
                 }
 
                 else -> {
-                    bytes.add(c.code.toByte())
-                    i++
+                    // A literal (un-encoded) character can be anything in the BMP or a surrogate
+                    // pair. `c.code.toByte()` kept only its low byte, so "café" or "Hà Nội"
+                    // in a link came out as garbage. Encode it as UTF-8 instead.
+                    val end = if (c.isHighSurrogate() && i + 1 < value.length) i + 2 else i + 1
+                    value.substring(i, end).encodeToByteArray().forEach(bytes::add)
+                    i = end
                 }
             }
         }

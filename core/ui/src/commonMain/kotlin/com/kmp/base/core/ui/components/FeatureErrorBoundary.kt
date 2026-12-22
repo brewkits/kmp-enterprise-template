@@ -9,6 +9,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.action_retry
+import com.kmp.base.core.ui.feature_error_body
+import com.kmp.base.core.ui.feature_error_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * CompositionLocal to report UI-level errors from anywhere in the tree.
@@ -34,13 +39,14 @@ fun FeatureErrorBoundary(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Oops! Something went wrong in $featureName",
+                text = stringResource(Res.string.feature_error_title, featureName),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "This service is temporarily unavailable. Our team has been notified.",
+                // No "our team has been notified": nothing here reports the error.
+                text = stringResource(Res.string.feature_error_body),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -50,7 +56,7 @@ fun FeatureErrorBoundary(
                 errorState = null
                 onReset()
             }) {
-                Text("Try Again")
+                Text(stringResource(Res.string.action_retry))
             }
         }
     } else {

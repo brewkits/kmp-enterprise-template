@@ -25,12 +25,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withTimeoutOrNull
 
 import com.kmp.base.core.common.update.InAppUpdateManager
 import com.kmp.base.core.common.update.UpdateAvailability
 
-@Suppress("LongParameterList")
+// TooManyFunctions: the app-wide coordinator (lock, session, links, updates); each function is
+// a separate lifecycle entry point the UI calls, so splitting the class would only move them.
+@Suppress("LongParameterList", "TooManyFunctions")
 class AppViewModel(
     private val databaseManager: com.kmp.base.core.database.DatabaseManager,
     private val biometricAuthManager: BiometricAuthManager,
@@ -45,12 +49,17 @@ class AppViewModel(
     private val inAppUpdateManager: InAppUpdateManager? = null,
     private val deepLinkInbox: DeepLinkInbox = DeepLinkInbox(),
     private val sessionManager: SessionManager? = null,
+    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     /** Debug-only destinations (e.g. the feature-flag screen) must not be reachable by links in release. */
     val allowDebugRoutes: Boolean get() = buildConfiguration.isDebug
 
     private val _isInitializing = MutableStateFlow(true)
     val isInitializing: StateFlow<Boolean> = _isInitializing.asStateFlow()
+
+    /** Whether a session existed at launch; read off the main thread before [isInitializing] ends. */
+    private val _startsSignedIn = MutableStateFlow(false)
+    val startsSignedIn: StateFlow<Boolean> = _startsSignedIn.asStateFlow()
 
     private val _isLocked = MutableStateFlow(appLockManager.isLocked.value)
     val isLocked: StateFlow<Boolean> = _isLocked.asStateFlow()
@@ -83,6 +92,17 @@ class AppViewModel(
 
         viewModelScope.launch {
             try {
+                // SessionManager.isLoggedIn reads the Keystore/Keychain synchronously the first
+                // time and caches the answer. Read it here, off the main thread and before the
+                // splash ends, so the start destination and every later main-thread read hit
+                // the cache instead of blocking the UI on secure storage.
+                _startsSignedIn.value =
+                    kotlinx.coroutines.withContext(ioDispatcher) {
+                        // userId too: after process death it is read back from secure storage,
+                        // and HomeViewModel reads it on the main thread.
+                        sessionManager?.userId
+                        sessionManager?.isLoggedIn == true
+                    }
                 val db = withTimeoutOrNull(DB_INIT_TIMEOUT_MS) { databaseManager.getDatabase() }
                 if (db == null) {
                     AppLogger.e("AppViewModel", "Database init timed out after 10s")
@@ -115,15 +135,15 @@ class AppViewModel(
             }
         }
 
-        viewModelScope.launch {
-            checkAppUpdates()
-        }
+        launchUpdateCheck()
 
         // A process restored with a saved session starts locked: the background timer of
         // AppLockManager does not survive process death. Devices with no way to authenticate are
         // not locked, otherwise they would be signed out on every launch.
         viewModelScope.launch {
-            if (sessionManager?.isLoggedIn == true && biometricAuthManager.isAvailable()) {
+            // Off the main thread: this coroutine may be the first to touch secure storage.
+            val signedIn = kotlinx.coroutines.withContext(ioDispatcher) { sessionManager?.isLoggedIn == true }
+            if (signedIn && biometricAuthManager.isAvailable()) {
                 appLockManager.lock()
             }
         }
@@ -154,8 +174,10 @@ class AppViewModel(
 
         if (minRequiredVersion > 0 && currentVersion < minRequiredVersion) {
             val availability = UpdateAvailability.ImmediateUpdateRequired(
-                versionCode = minRequiredVersion.toInt(),
-                versionName = "Critical Security Patch"
+                versionCode = minRequiredVersion.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                // Not user-facing copy: the dialog shows its own localised text. The required
+                // build number is the only fact known here.
+                versionName = minRequiredVersion.toString()
             )
             _updateAvailability.value = availability
             inAppUpdateManager?.startUpdate()
@@ -173,7 +195,8 @@ class AppViewModel(
     }
 
     private suspend fun runSecurityChecks() {
-        val threats = securityChecker.detectThreats()
+        // File-system and PackageManager probes: blocking I/O, so not on the main thread.
+        val threats = kotlinx.coroutines.withContext(ioDispatcher) { securityChecker.detectThreats() }
         if (threats.isNotEmpty()) {
             AppLogger.w("AppViewModel", "Security threats detected: $threats")
             _securityThreats.emit(threats)
@@ -198,21 +221,32 @@ class AppViewModel(
             if (!canAuthenticate) appLockManager.unlock()
         }
 
-        viewModelScope.launch {
-            featureToggleService.refresh()
-        }
-
-        viewModelScope.launch {
-            checkAppUpdates()
-        }
+        // checkAppUpdates() refreshes the feature toggles itself; a separate refresh here (and
+        // one in App's LaunchedEffect) fetched Remote Config three times per foreground.
+        launchUpdateCheck()
     }
 
+    private var updateCheckJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Init and the first ON_START both ask for a check at launch. Running both raced two
+     * fetches and could call startUpdate() twice; a check already in flight now absorbs the
+     * second request.
+     */
+    private fun launchUpdateCheck() {
+        if (updateCheckJob?.isActive == true) return
+        updateCheckJob = viewModelScope.launch { checkAppUpdates() }
+    }
+
+    /** [title] and [subtitle] are supplied by the lock screen, already localised. */
     fun unlockApp(
-        title: String = "Unlock App",
-        subtitle: String = "Confirm your identity to continue"
+        title: String,
+        subtitle: String
     ) {
         viewModelScope.launch {
-            when (biometricAuthManager.authenticate(title = title, subtitle = subtitle)) {
+            // Hardware-bound: success means secure hardware released the enrolled secret, not just
+            // that a prompt reported success (see BiometricAuthManager.unlockWithDeviceKey).
+            when (biometricAuthManager.unlockWithDeviceKey(title = title, subtitle = subtitle)) {
                 BiometricResult.Success -> {
                     appLockManager.unlock()
                 }
@@ -220,6 +254,14 @@ class AppViewModel(
                 // The device can no longer verify anyone (screen lock removed). Staying locked
                 // would strand the user and unlocking would bypass the lock, so sign out.
                 BiometricResult.NotAvailable -> {
+                    sessionManager?.logout()
+                    appLockManager.unlock()
+                }
+
+                // A biometric was added or removed since the key was created: whoever is holding
+                // the phone may have enrolled their own. Require a full sign-in.
+                BiometricResult.KeyInvalidated -> {
+                    AppLogger.w("AppViewModel", "Biometrics changed since the app-lock key was made; signing out")
                     sessionManager?.logout()
                     appLockManager.unlock()
                 }

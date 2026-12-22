@@ -123,4 +123,50 @@ internal class DatabaseMigrationTest {
         assertTrue("Table 'users' missing", "users" in tables)
         assertTrue("Table 'outbox' missing", "outbox" in tables)
     }
+
+    // ─── Current version ──────────────────────────────────────────────────────
+    // There is no exported 3.json, so 2→3 and 3→4 are validated as a chain against 4.json, the
+    // schema the app ships. Every install upgrading from v1 or v2 runs exactly this chain.
+
+    @Test
+    internal fun `migration 2 to 4 validates against the shipped schema and keeps outbox rows`() {
+        val db = helper.createDatabase(TEST_DB_NAME, 2)
+        db.execSQL("INSERT INTO outbox (type, payload, createdAt, retryCount) VALUES ('SYNC', '{}', 1000, 2)")
+        db.close()
+
+        val migrated = helper.runMigrationsAndValidate(
+            TEST_DB_NAME,
+            4,
+            true,
+            AppMigrations.MIGRATION_2_3,
+            AppMigrations.MIGRATION_3_4
+        )
+        val cursor = migrated.query("SELECT retryCount, nextRetryAt, conflictStrategy FROM outbox")
+        assertTrue("Row lost in migration 2→4", cursor.moveToFirst())
+        val retryCount = cursor.getInt(0)
+        val nextRetryAt = cursor.getLong(1)
+        val strategy = cursor.getString(2)
+        cursor.close()
+        migrated.close()
+
+        assertTrue("retryCount changed", retryCount == 2)
+        assertTrue("new column default for nextRetryAt", nextRetryAt == 0L)
+        assertTrue("new column default for conflictStrategy", strategy == "LAST_WRITE_WINS")
+    }
+
+    @Test
+    internal fun `every migration from version 1 reaches the shipped schema`() {
+        helper.createDatabase(TEST_DB_NAME, 1).close()
+
+        helper
+            .runMigrationsAndValidate(TEST_DB_NAME, 4, true, *AppMigrations.ALL)
+            .close()
+    }
+
+    @Test
+    internal fun `migrations cover every step up to the current version`() {
+        val steps = AppMigrations.ALL.map { it.startVersion to it.endVersion }
+        val expected = (1 until com.kmp.base.core.database.DatabaseConstants.DATABASE_VERSION).map { it to it + 1 }
+        assertTrue("Missing or extra migration steps: $steps", steps == expected)
+    }
 }

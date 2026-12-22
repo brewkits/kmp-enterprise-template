@@ -152,20 +152,32 @@ class PiiRedactingTree(
     }
 
     /**
-     * Exception messages carry the same data as log messages. The original is kept when clean,
-     * so crash grouping is unaffected; otherwise it is replaced by a redacted trace.
+     * Exception messages carry the same data as log messages, so they are redacted too.
+     *
+     * Redacts the messages (this one and every cause) but keeps the original stack frames.
+     *
+     * This used to wrap the whole redacted `stackTraceToString()` in a new RuntimeException
+     * created here, so every redacted non-fatal carried this function's stack: Crashlytics,
+     * which groups by stack frames, folded every such error into one issue. Frames are class
+     * and method names, not user data, so they are copied as they are.
      */
-    private fun Throwable.redacted(): Throwable {
-        val trace = stackTraceToString()
-        val clean = redactPii(trace)
-        return if (clean == trace) this else RedactedException(clean)
+    private fun Throwable.redacted(depth: Int = 0): Throwable {
+        val original = message
+        val clean = original?.let(::redactPii)
+        val redactedCause = cause?.takeIf { depth < MAX_CAUSE_DEPTH }?.redacted(depth + 1)
+        if (clean == original && redactedCause === cause) return this
+        return RedactedException("${this::class.simpleName}: $clean", redactedCause)
+            .also { copyStackTrace(from = this, to = it) }
     }
 
     private class RedactedException(
-        redactedTrace: String
-    ) : RuntimeException(redactedTrace)
+        redactedMessage: String,
+        cause: Throwable?
+    ) : RuntimeException(redactedMessage, cause)
 
     companion object {
+        private const val MAX_CAUSE_DEPTH = 8
+
         // ── Regex patterns (compiled once, shared across all calls) ───────────
 
         // JWT: starts with eyJ (base64-encoded `{"`)
@@ -240,3 +252,9 @@ class TagFilterTree(
         return delegate.log(level, tag, message, throwable)
     }
 }
+
+/** Copies the stack frames of [from] onto [to] where the platform allows it (JVM); no-op elsewhere. */
+internal expect fun copyStackTrace(
+    from: Throwable,
+    to: Throwable
+)

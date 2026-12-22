@@ -286,4 +286,23 @@ class OverridableFeatureToggleServiceTest {
             // loadOverrides NOT called — override should not be visible yet
             assertFalse(service.isEnabled(Feature.DARK_MODE))
         }
+
+    @Test
+    fun `release builds ignore stored overrides`() =
+        runTest {
+            val storage = FakeSecureStorage()
+            // An override left in storage (e.g. MIN_APP_VERSION = 0 to dodge a forced update).
+            buildService(storage = storage).setLongOverride(Feature.MIN_APP_VERSION, 0L)
+            val remote = StaticRemoteConfigProvider(mutableMapOf<String, Any>(Feature.MIN_APP_VERSION.key to 42L))
+            val delegate = RemoteFeatureToggleService(remote = remote, local = LocalFeatureToggleService())
+            val release = OverridableFeatureToggleService(delegate, storage, overridesEnabled = false)
+
+            release.refresh()
+            release.loadOverrides()
+            release.setBoolOverride(Feature.DARK_MODE, true)
+
+            assertFalse(release.hasOverride(Feature.MIN_APP_VERSION))
+            assertFalse(release.hasOverride(Feature.DARK_MODE))
+            kotlin.test.assertEquals(42L, release.getLong(Feature.MIN_APP_VERSION))
+        }
 }

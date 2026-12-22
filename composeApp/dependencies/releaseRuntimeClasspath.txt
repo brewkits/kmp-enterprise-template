@@ -206,8 +206,6 @@ com.google.guava:failureaccess:1.0.3
 com.google.guava:guava:33.7.2-android
 com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
 com.google.j2objc:j2objc-annotations:3.1
-com.liftric:kvault-android:1.12.0
-com.liftric:kvault:1.12.0
 com.squareup.okhttp3:okhttp-android:5.4.0
 com.squareup.okhttp3:okhttp:5.4.0
 com.squareup.okio:okio-jvm:3.18.2
@@ -326,8 +324,8 @@ org.jetbrains.compose.ui:ui-util:1.11.1
 org.jetbrains.compose.ui:ui:1.11.1
 org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22
 org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.22
-org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
-org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
+org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22
+org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22
 org.jetbrains.kotlin:kotlin-stdlib:2.3.21
 org.jetbrains.kotlinx:atomicfu-jvm:0.33.0
 org.jetbrains.kotlinx:atomicfu:0.33.0

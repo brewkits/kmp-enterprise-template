@@ -34,4 +34,10 @@ expect object AppBuildConfig {
 
     /** Selects the store link: the Play Store on Android, the App Store on iOS. */
     val isAndroid: Boolean
+
+    /**
+     * This app's store page, opened by the forced-update dialog. Empty when it is not known
+     * (iOS before an App Store id is configured).
+     */
+    val storeUrl: String
 }

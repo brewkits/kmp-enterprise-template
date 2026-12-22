@@ -50,13 +50,20 @@ class HmacPlugin private constructor(
     }
 
     companion object Plugin : HttpClientPlugin<Config, HmacPlugin> {
-        private val SIGNED_HEADERS = listOf("X-Timestamp", "X-Signature", "X-Device-ID", "X-Nonce")
+        private val SIGNED_HEADERS = listOf(
+            HmacRequestSigner.SIGNATURE_VERSION_HEADER,
+            "X-Timestamp",
+            "X-Signature",
+            "X-Device-ID",
+            "X-Nonce",
+        )
 
         /**
-         * The bytes that will be sent. A streamed body cannot be read here without consuming
-         * it; it is signed as empty (as before) and the server must not rely on its hash.
+         * The bytes that will be sent, or `null` for a body that cannot be read here without
+         * consuming it (multipart, channels). Such a request is signed with UNSIGNED-PAYLOAD,
+         * so the server knows the body is not covered instead of checking a wrong hash.
          */
-        private fun bodyBytesOf(body: Any): ByteArray =
+        private fun bodyBytesOf(body: Any): ByteArray? =
             when (body) {
                 is OutgoingContent.ByteArrayContent -> {
                     body.bytes()
@@ -68,7 +75,7 @@ class HmacPlugin private constructor(
 
                 else -> {
                     AppLogger.w("HmacPlugin", "Body of type ${body::class.simpleName} is not covered by the signature")
-                    ByteArray(0)
+                    null
                 }
             }
 
@@ -100,12 +107,15 @@ class HmacPlugin private constructor(
                 SIGNED_HEADERS.forEach { request.headers.remove(it) }
                 // A signing failure propagates: sending the request unsigned would only defer
                 // the error to the server and hide its cause.
-                val queryParams = request.url.parameters
+                // Every value of a repeated parameter: signing only the first let ?id=1&id=2
+                // carry a valid signature for ?id=1.
+                val query = request.url.parameters
                     .entries()
-                    .associate { (k, v) -> k to (v.firstOrNull() ?: "") }
+                    .flatMap { (k, values) -> values.map { k to it } }
                 val headers = plugin.signer.sign(
-                    path = request.url.build().encodedPath,
-                    queryParams = queryParams,
+                    method = request.method.value,
+                    encodedPath = request.url.build().encodedPath,
+                    query = query,
                     bodyBytes = bodyBytesOf(request.body),
                 )
                 headers.forEach { (name, value) -> request.headers.append(name, value) }

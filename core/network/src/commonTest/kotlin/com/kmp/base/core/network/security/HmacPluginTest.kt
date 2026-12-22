@@ -54,15 +54,24 @@ class HmacPluginTest {
         runTest {
             var verified: Boolean? = null
             val mockEngine = MockEngine { request ->
-                val body = (request.body as io.ktor.http.content.OutgoingContent).toByteArray().decodeToString()
+                val body = (request.body as io.ktor.http.content.OutgoingContent).toByteArray()
                 val h = request.headers
-                val message = request.url.encodedPath + h["X-Timestamp"] + h["X-Nonce"] +
-                    (if (body.isNotEmpty()) HmacRequestSigner.sha256Hex(body.encodeToByteArray()) else "")
-                val expected = HmacRequestSigner.hmacSha256Hex(
-                    "test-key${h["X-Device-ID"]}".encodeToByteArray(),
-                    message.encodeToByteArray()
+                val canonical = HmacRequestSigner.canonicalRequest(
+                    method = request.method.value,
+                    encodedPath = request.url.encodedPath,
+                    query = request.url.parameters
+                        .entries()
+                        .flatMap { (k, vs) -> vs.map { k to it } },
+                    timestamp = h["X-Timestamp"]!!,
+                    nonce = h["X-Nonce"]!!,
+                    deviceId = h["X-Device-ID"]!!,
+                    bodyBytes = body,
                 )
-                verified = expected == h["X-Signature"]
+                val expected = HmacRequestSigner.hmacSha256Hex(
+                    "test-key".encodeToByteArray(),
+                    canonical.encodeToByteArray()
+                )
+                verified = expected == h["X-Signature"] && h[HmacRequestSigner.SIGNATURE_VERSION_HEADER] == "2"
                 respond("{}", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
             }
             val client = HttpClient(mockEngine) {

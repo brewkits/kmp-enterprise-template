@@ -74,7 +74,7 @@ val iosModule = module {
     // In-App Update & Review
     single<com.kmp.base.core.common.update.InAppUpdateManager> {
         com.kmp.base.core.common.update
-            .IosInAppUpdateManager()
+            .IosInAppUpdateManager(storeUrl = AppBuildConfig.storeUrl)
     }
 
     single<com.kmp.base.core.common.review.InAppReviewManager> {

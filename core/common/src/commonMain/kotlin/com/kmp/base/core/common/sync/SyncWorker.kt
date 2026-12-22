@@ -3,7 +3,6 @@ package com.kmp.base.core.common.sync
 import com.kmp.base.core.logger.AppLogger
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -129,35 +128,6 @@ class SyncWorker(
     }
 
     /**
-     * Non-suspend bridge for iOS [BackgroundSyncManager].
-     * Starts the sync process in a background thread and returns the [Job].
-     */
-    fun startBackgroundSync(
-        dataSource: OutboxDataSource,
-        onCompletion: (SyncResult) -> Unit
-    ): kotlinx.coroutines.Job {
-        // Using GlobalScope is acceptable here as it's a short-lived background task
-        // triggered by the OS, and we return the Job for lifecycle management.
-        @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
-        return kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            // iOS must always be told the task finished, including after a failure or when the
-            // OS expires the task, or it penalises the app's future background time.
-            var result = SyncResult(succeededIds = emptyList(), failedIds = listOf(UNKNOWN_TASK_ID))
-            try {
-                result = performFullSync(dataSource)
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                throw e
-            } catch (
-                @Suppress("TooGenericExceptionCaught") e: Exception
-            ) {
-                AppLogger.e(TAG, "Background sync failed", e)
-            } finally {
-                onCompletion(result)
-            }
-        }
-    }
-
-    /**
      * Process all pending outbox tasks.
 ...
      *
@@ -238,7 +208,6 @@ class SyncWorker(
     }
 
     companion object {
-        private const val UNKNOWN_TASK_ID = -1L
         const val TAG = "SyncWorker"
 
         /** Attempts after which a task is parked (kept, no longer retried) instead of re-sent. */

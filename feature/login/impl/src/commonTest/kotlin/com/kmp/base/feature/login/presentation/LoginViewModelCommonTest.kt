@@ -47,12 +47,6 @@ class LoginViewModelCommonTest {
             s: String,
             c: Any?
         ) = BiometricResult.Success
-
-        override suspend fun authenticateForEncryption(
-            t: String,
-            s: String,
-            k: String
-        ) = BiometricResult.Success
     }
 
     private class FakeNavigator : Navigator {

@@ -155,4 +155,47 @@ public class MiniAppSignatureVerifierTest {
             val tamperedManifest = signedManifest.copy(name = "Tampered Name")
             assertFalse(verifier.verify(tamperedManifest))
         }
+
+    @Test
+    public fun signedPayloadMatchesTheDocumentedLayout() {
+        val manifest = MiniAppManifest(
+            id = "booking",
+            name = "Đặt chỗ",
+            version = "1.2.0",
+            entryDeepLink = "kmpbase://miniapp/booking",
+            requiredPermissions = listOf("location", "camera")
+        )
+
+        val expected = "KMP-MINIAPP-MANIFEST-V2\n7:booking\n12:Đặt chỗ\n5:1.2.0\n0:\n" +
+            "25:kmpbase://miniapp/booking\n2\n6:camera\n8:location\n"
+        kotlin.test.assertEquals(expected, MiniAppSignatureVerifierImpl.signedPayload(manifest).decodeToString())
+    }
+
+    @Test
+    public fun fieldBoundariesCannotShift() {
+        val base = MiniAppManifest(id = "a", name = "b:c", version = "1", entryDeepLink = "x")
+        val shifted = MiniAppManifest(id = "a:b", name = "c", version = "1", entryDeepLink = "x")
+        val onePermission = base.copy(requiredPermissions = listOf("p,q"))
+        val twoPermissions = base.copy(requiredPermissions = listOf("p", "q"))
+
+        fun payload(m: MiniAppManifest) = MiniAppSignatureVerifierImpl.signedPayload(m)
+
+        assertFalse(payload(base).contentEquals(payload(shifted)))
+        assertFalse(payload(onePermission).contentEquals(payload(twoPermissions)))
+    }
+
+    @Test
+    public fun iconUrlIsCovered() {
+        val base = MiniAppManifest(
+            id = "a",
+            name = "b",
+            version = "1",
+            entryDeepLink = "x",
+            iconUrl = "https://cdn/a.png"
+        )
+        val swapped = base.copy(iconUrl = "https://evil/a.png")
+
+        val original = MiniAppSignatureVerifierImpl.signedPayload(base)
+        assertFalse(original.contentEquals(MiniAppSignatureVerifierImpl.signedPayload(swapped)))
+    }
 }

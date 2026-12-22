@@ -40,4 +40,12 @@ actual object AppBuildConfig {
             ?: "demo"
 
     actual val isAndroid: Boolean get() = false
+
+    /** From `AppStoreId` in Info.plist (`APP_STORE_ID` in Config.xcconfig, or the release lane). */
+    actual val storeUrl: String
+        get() = (NSBundle.mainBundle.objectForInfoDictionaryKey("AppStoreId") as? String)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+            ?.let { "https://apps.apple.com/app/id$it" }
+            .orEmpty()
 }

@@ -76,11 +76,14 @@ class GlobalActionPerformer(
      * Prevents open-redirect attacks from server-supplied URIs.
      */
     private fun openSafeWeb(uri: String) {
-        val scheme = uri.substringBefore("://").lowercase()
-        if (scheme == "https" || scheme == "http") {
+        // https only, with a host and no credentials (see DeepLinkRouter.isSafeWebUrl): http
+        // was allowed, so a server-sent link could be rewritten in transit.
+        if (com.kmp.base.core.navigation.DeepLinkRouter
+                .isSafeWebUrl(uri)
+        ) {
             onOpenWeb(uri)
         } else {
-            AppLogger.e("GlobalActionPerformer", "Blocked URI with disallowed scheme '$scheme'")
+            AppLogger.e("GlobalActionPerformer", "Blocked a link that is not a plain https URL")
         }
     }
 }

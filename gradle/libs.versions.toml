@@ -28,6 +28,8 @@ koin-annotations = "4.2.2"
 room = "2.8.5"
 sqlite = "2.7.1"
 kvault = "1.12.0"
+# Legacy-storage migration only (core:storage androidMain). Same version KVault resolved.
+androidx-security-crypto = "1.1.0-alpha06"
 sqlcipher-android = "4.17.0"
 kmpworkmanager = "3.5.0"
 kotlinx-serialization = "1.11.0"
@@ -117,6 +119,7 @@ androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
 kvault = { module = "com.liftric:kvault", version.ref = "kvault" }
+androidx-security-crypto = { module = "androidx.security:security-crypto", version.ref = "androidx-security-crypto" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher-android" }
 certificatetransparency-android = { module = "com.appmattus.certificatetransparency:certificatetransparency-android", version.ref = "certificatetransparency" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }

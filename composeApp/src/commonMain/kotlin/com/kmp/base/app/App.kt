@@ -31,6 +31,7 @@ import com.kmp.base.core.ui.i18n.resolveMessage
 import com.kmp.base.core.ui.lock_prompt_subtitle
 import com.kmp.base.core.ui.lock_prompt_title
 import com.kmp.base.core.ui.lock_unlock
+import com.kmp.base.core.ui.lock_sign_out
 import com.kmp.base.core.ui.mvi.LocalUiActionHandler
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -38,6 +39,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -65,7 +67,6 @@ import com.kmp.base.core.common.mvi.GlobalMviEvents
 import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.core.error.model.ErrorAction
 import com.kmp.base.core.error.model.ErrorSeverity
-import com.kmp.base.core.feature.FeatureToggleService
 import com.kmp.base.core.navigation.DeepLinkRouter
 import com.kmp.base.core.navigation.DeepLinkRoute
 import com.kmp.base.core.navigation.NavRoute
@@ -99,9 +100,13 @@ fun App(
     AppLifecycleHandler(viewModel)
 
     val sessionManager: SessionManager = koinInject()
-    // Evaluated once: it only decides where a fresh NavHost starts.
+    // Only decides where a fresh NavHost starts, and the NavHost exists only once initialising
+    // has finished. AppViewModel reads the session off the main thread before the splash ends;
+    // reading SessionManager.isLoggedIn here did a synchronous Keystore/Keychain read on the UI
+    // thread during the first frame.
+    val startsSignedIn by viewModel.startsSignedIn.collectAsState()
     val startDestination: NavRoute =
-        remember { if (sessionManager.isLoggedIn) NavRoute.Home() else NavRoute.Login }
+        remember(isInitializing) { if (startsSignedIn) NavRoute.Home() else NavRoute.Login }
     val currentEntry by navController.currentBackStackEntryAsState()
     val updateAvailability by viewModel.updateAvailability.collectAsState()
     val environment: Environment = koinInject()
@@ -178,6 +183,7 @@ fun App(
                         snackbarState = snackbarState,
                         onUnlock = { title, subtitle -> viewModel.unlockApp(title, subtitle) },
                         onEndSession = { viewModel.endSession() },
+                        onDeepLink = { viewModel.handleDeepLink(it) },
                         loginFeature = loginFeature,
                         synergyDemoFeature = synergyDemoFeature,
                         navigator = navigator
@@ -200,7 +206,6 @@ fun App(
 @Composable
 private fun AppLifecycleHandler(viewModel: AppViewModel) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val featureToggleService: FeatureToggleService = koinInject()
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -218,10 +223,6 @@ private fun AppLifecycleHandler(viewModel: AppViewModel) {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    LaunchedEffect(Unit) {
-        featureToggleService.refresh()
     }
 }
 
@@ -274,6 +275,7 @@ private data class AppContentState(
     val snackbarState: SnackbarHostState,
     val onUnlock: (title: String, subtitle: String) -> Unit,
     val onEndSession: () -> Unit,
+    val onDeepLink: (String) -> Unit,
     val loginFeature: LoginFeatureApi,
     val synergyDemoFeature: SynergyDemoFeatureApi,
     val navigator: Navigator
@@ -288,7 +290,8 @@ private fun AppContent(state: AppContentState) {
             onLogout = {
                 state.onDismissError()
                 state.onEndSession()
-            }
+            },
+            onDeepLink = state.onDeepLink
         )
 
         NavHost(
@@ -312,7 +315,7 @@ private fun AppContent(state: AppContentState) {
         AppSnackbarHost(state.snackbarState, Modifier.align(Alignment.BottomCenter))
 
         if (state.isLocked) {
-            LockOverlay(state.onUnlock)
+            LockOverlay(onUnlock = state.onUnlock, onSignOut = state.onEndSession)
         }
     }
 }
@@ -365,7 +368,10 @@ private fun rememberUiActionHandler(
 }
 
 @Composable
-private fun LockOverlay(onUnlock: (title: String, subtitle: String) -> Unit) {
+private fun LockOverlay(
+    onUnlock: (title: String, subtitle: String) -> Unit,
+    onSignOut: () -> Unit
+) {
     val title = stringResource(Res.string.lock_prompt_title)
     val subtitle = stringResource(Res.string.lock_prompt_subtitle)
 
@@ -383,8 +389,16 @@ private fun LockOverlay(onUnlock: (title: String, subtitle: String) -> Unit) {
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.Center
         ) {
-            Button(onClick = { onUnlock(title, subtitle) }) {
-                Text(stringResource(Res.string.lock_unlock))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(onClick = { onUnlock(title, subtitle) }) {
+                    Text(stringResource(Res.string.lock_unlock))
+                }
+                // The unlock key needs the enrolled biometric. After too many failed attempts
+                // the sensor locks out; without this the only way past the lock screen was to
+                // clear the app's data.
+                TextButton(onClick = onSignOut) {
+                    Text(stringResource(Res.string.lock_sign_out))
+                }
             }
         }
     }

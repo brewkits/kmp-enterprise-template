@@ -7,6 +7,9 @@ import platform.LocalAuthentication.LAErrorPasscodeNotSet
 import platform.LocalAuthentication.LAErrorUserCancel
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication as OWNER_POLICY
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthenticationWithBiometrics
 
 /**
  * Face ID / Touch ID with the device passcode as fallback, so a user without enrolled
@@ -42,10 +45,24 @@ class IosBiometricAuthManager : BiometricAuthManager {
         }
     }
 
-    // Keychain-bound key operations are not implemented on iOS yet.
-    override suspend fun authenticateForEncryption(
+    private val appLockKey = IosAppLockKey()
+
+    /**
+     * Reads a Keychain item protected by `biometryCurrentSet`: the Secure Enclave releases it
+     * only after Face ID / Touch ID matches, and iOS invalidates it when the enrolled
+     * biometrics change. Without enrolled biometrics (passcode only) this falls back to
+     * [authenticate].
+     */
+    override suspend fun unlockWithDeviceKey(
         title: String,
-        subtitle: String,
-        keyName: String
-    ): BiometricResult = BiometricResult.NotAvailable
+        subtitle: String
+    ): BiometricResult {
+        if (!LAContext().canEvaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, error = null)) {
+            return authenticate(title, subtitle)
+        }
+        // SecItemCopyMatching blocks while Face ID runs: never on the main thread.
+        return withContext(Dispatchers.Default) { appLockKey.unlock(reason = subtitle) }
+    }
+
+    override fun resetDeviceKey() = appLockKey.reset()
 }

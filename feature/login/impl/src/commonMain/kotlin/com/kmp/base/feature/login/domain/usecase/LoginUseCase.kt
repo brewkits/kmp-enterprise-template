@@ -31,9 +31,20 @@ class LoginUseCase(
         return loginRepository.login(LoginRequest(email, secretPassword)).transform { result ->
             if (result is DataResult.Success) {
                 val data = result.data
-                tokenProvider.updateAccessToken(data.accessToken)
-                tokenProvider.updateRefreshToken(data.refreshToken)
-                localStorage.setUserId(data.id)
+                try {
+                    tokenProvider.updateAccessToken(data.accessToken)
+                    tokenProvider.updateRefreshToken(data.refreshToken)
+                    localStorage.setUserId(data.id)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (
+                    @Suppress("TooGenericExceptionCaught") e: Exception
+                ) {
+                    // All or nothing: an access token left on disk without its refresh token
+                    // would make the next launch look signed in with a session that cannot renew.
+                    runCatching { tokenProvider.clearTokens() }
+                    throw e
+                }
             }
             emit(result)
         }

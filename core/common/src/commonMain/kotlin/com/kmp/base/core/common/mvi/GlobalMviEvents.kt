@@ -12,9 +12,13 @@ import kotlinx.coroutines.flow.Flow
  *  - Safe [tryEmit] with error logging when buffer is full.
  *  - Multi-cast: all active collectors receive the same event simultaneously.
  *  - Thread-safe without additional synchronization.
+ *  - Queues events while nobody collects. The network layer raises [GlobalMviEvent.Logout]
+ *    when the refresh token is rejected, which can happen before the UI subscribes or while
+ *    it is gone (background work, activity destroyed). Dropping that event left the session
+ *    cache saying "signed in" with no tokens, so every later call failed with 401.
  */
 object GlobalMviEvents {
-    private val _relay = Relay<GlobalMviEvent>()
+    private val _relay = Relay<GlobalMviEvent>(queueWhileInactive = true)
     val events: Flow<GlobalMviEvent> = _relay.events
 
     /**

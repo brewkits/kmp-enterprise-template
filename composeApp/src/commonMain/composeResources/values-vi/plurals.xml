@@ -1,0 +1,7 @@
+<resources>
+    <!-- Vietnamese has a single plural category ("other"); "zero" still applies to 0. -->
+    <plurals name="unread_messages_count">
+        <item quantity="zero">Không có tin nhắn chưa đọc</item>
+        <item quantity="other">%d tin nhắn chưa đọc</item>
+    </plurals>
+</resources>

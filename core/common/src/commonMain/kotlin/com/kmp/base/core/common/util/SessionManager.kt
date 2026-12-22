@@ -44,7 +44,12 @@ class SessionManagerImpl(
     /** Read session state from persistent encrypted storage (token existence check). */
     private val readIsLoggedIn: () -> Boolean = { false },
     private val onClearData: suspend () -> Unit,
-    private val onLoginSuccessCallback: (String?) -> Unit = {}
+    private val onLoginSuccessCallback: (String?) -> Unit = {},
+    /**
+     * Reads the persisted user id. [userId] used to be set only by [onLoginSuccess], so after
+     * process death a signed-in session reported `userId == null`.
+     */
+    private val readUserId: () -> String? = { null },
 ) : SessionManager {
     private val _logoutMutex = Mutex()
     private val _lock = kotlinx.atomicfu.locks.SynchronizedObject()
@@ -55,8 +60,10 @@ class SessionManagerImpl(
     private var _cachedIsLoggedIn: Boolean? = null
 
     @kotlin.concurrent.Volatile
-    override var userId: String? = null
-        private set
+    private var _userId: String? = null
+
+    override val userId: String?
+        get() = _userId ?: if (isLoggedIn) readUserId()?.also { _userId = it } else null
 
     override val isLoggedIn: Boolean
         get() = kotlinx.atomicfu.locks.synchronized(_lock) {
@@ -66,7 +73,7 @@ class SessionManagerImpl(
     override fun onLoginSuccess(userId: String?) {
         kotlinx.atomicfu.locks.synchronized(_lock) {
             _cachedIsLoggedIn = true
-            this.userId = userId
+            _userId = userId
         }
         onLoginSuccessCallback(userId)
     }
@@ -87,7 +94,7 @@ class SessionManagerImpl(
                 onClearData()
             } finally {
                 // The UI must leave the signed-in screens even if part of the cleanup failed.
-                userId = null
+                _userId = null
                 GlobalMviEvents.emit(GlobalMviEvent.Logout)
             }
         }

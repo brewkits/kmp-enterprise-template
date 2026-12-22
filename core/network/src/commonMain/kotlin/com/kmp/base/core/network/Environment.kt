@@ -14,8 +14,9 @@ data class Environment(
     val baseUrl: String,
     val refreshTokenPath: String = "/v1/auth/token/refresh",
     val isAndroid: Boolean = true,
-    val playStoreUrl: String = "https://play.google.com/store/apps/details?id=com.kmp.base",
-    val appStoreUrl: String = "https://apps.apple.com/app/id123456789",
+    /** Store pages for the forced-update dialog; set by the composition root from build config. */
+    val playStoreUrl: String = "",
+    val appStoreUrl: String = "",
     val sslPins: Map<String, List<String>> = emptyMap(),
     /**
      * API key used by [HmacRequestSigner] to sign outgoing requests.

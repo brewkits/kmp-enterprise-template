@@ -118,6 +118,9 @@ private fun createConnectivityPlugin(isConnected: () -> Boolean) =
         }
     }
 
+/** HTTP 4xx. */
+private val CLIENT_ERRORS = 400..499
+
 // Every parameter is an independent collaborator supplied by Koin with an explicit name at the
 // single call site, and the last three have defaults. Folding them into a config object would
 // add indirection without removing any of the coupling.
@@ -186,6 +189,13 @@ class NetworkClient(
                     header("Accept-Charset", "UTF-8")
                 }
                 install(ContentNegotiation) { json(json) }
+                // Same timeout policy as the main client; without it a third-party host ran on
+                // the engine defaults (10s OkHttp, 60s Darwin).
+                install(io.ktor.client.plugins.HttpTimeout) {
+                    requestTimeoutMillis = timeoutConfig.requestTimeoutMillis
+                    connectTimeoutMillis = timeoutConfig.connectTimeoutMillis
+                    socketTimeoutMillis = timeoutConfig.socketTimeoutMillis
+                }
                 install(Logging) {
                     level = if (environment.flavor == AppFlavor.PRODUCTION) LogLevel.INFO else LogLevel.ALL
                     logger = SanitizedLogger()
@@ -233,9 +243,9 @@ class NetworkClient(
             }
         }
         install(io.ktor.client.plugins.HttpTimeout) {
-            requestTimeoutMillis = TimeoutConfig.DEFAULT.requestTimeoutMillis
-            connectTimeoutMillis = TimeoutConfig.DEFAULT.connectTimeoutMillis
-            socketTimeoutMillis = TimeoutConfig.DEFAULT.socketTimeoutMillis
+            requestTimeoutMillis = timeoutConfig.requestTimeoutMillis
+            connectTimeoutMillis = timeoutConfig.connectTimeoutMillis
+            socketTimeoutMillis = timeoutConfig.socketTimeoutMillis
         }
         install(ContentNegotiation) {
             json(json)
@@ -250,6 +260,22 @@ class NetworkClient(
         // BANKING-GRADE SECURITY: Enable Certificate Pinning if configured in environment
         // The implementation is platform-specific in Ktor engine (OkHttp/Darwin)
         configureClient()
+    }
+
+    private suspend fun persistRefreshedTokens(
+        accessToken: String,
+        rotatedRefreshToken: String?
+    ) {
+        try {
+            if (rotatedRefreshToken != null) tokenProvider.updateRefreshToken(rotatedRefreshToken)
+            tokenProvider.updateAccessToken(accessToken)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            AppLogger.e("NetworkClient", "Could not persist refreshed tokens; keeping them in memory", e)
+        }
     }
 
     private fun HttpClientConfig<*>.configureClient() {
@@ -274,9 +300,13 @@ class NetworkClient(
         }
         install(tracePlugin)
 
-        // Add a stable X-Idempotency-Key to every mutating request (POST/PUT/PATCH/DELETE).
-        // Servers can use this key to detect and safely ignore duplicate submissions caused
-        // by retries, double-taps, or network timeouts.
+        // Add an X-Idempotency-Key to every mutating request (POST/PUT/PATCH/DELETE) that does
+        // not already carry one. The generated key is per request: it covers a resend of the
+        // same request (Ktor's Auth plugin replaying it after a token refresh), NOT a user
+        // tapping twice or retrying from the UI — those are new requests with new keys. For a
+        // duplicate-sensitive operation (payment, order), create the key once per logical
+        // operation, keep it across retries, and set the header yourself:
+        //     header("X-Idempotency-Key", operationId)
         val idempotencyPlugin = createClientPlugin("IdempotencyKey") {
             val mutatingMethods = setOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete)
             on(SendingRequest) { request, _ ->
@@ -407,9 +437,13 @@ class NetworkClient(
                             return@refreshTokens null
                         }
 
-                        // 2. Client error (400) -> Likely a logic error or mismatch, force logout
-                        if (status == 400) {
-                            AppLogger.e("NetworkClient", "Refresh failed with 400 — session compromised")
+                        // 2. Any other client error except 408/429 (400, 404, 422, ...) -> the
+                        // refresh request itself is wrong or the token is unusable; retrying
+                        // cannot fix it. Previously only 400 was handled here: a 404 from a
+                        // misconfigured refresh path fell through to parsing, failed, and was
+                        // reported as a transient 503, so the user saw "retry" forever.
+                        if (status in CLIENT_ERRORS && status != 408 && status != 429) {
+                            AppLogger.e("NetworkClient", "Refresh failed with $status — ending the session")
                             val shouldLogout = logoutMutex.withLock {
                                 if (isLoggingOut) {
                                     false
@@ -435,19 +469,16 @@ class NetworkClient(
                         }
 
                         val tokenBody = parseRefreshResponse(response.bodyAsText())
-                        tokenProvider.updateAccessToken(tokenBody.accessToken)
-
-                        // Honour refresh-token rotation. Previously only the access token was
-                        // stored and `oldRefreshToken` was handed back unconditionally, so a
-                        // rotated token was silently discarded: the next refresh would present
-                        // a revoked token, take a 401, and log the user out. That turned
-                        // enabling rotation on the server into a fleet-wide forced logout.
-                        // A backend that does not rotate sends no refresh_token, and this is
-                        // then a no-op.
+                        // Honour refresh-token rotation: a rotated token must be kept, or the
+                        // next refresh presents a revoked one, takes a 401 and logs the user out.
+                        // A backend that does not rotate sends no refresh_token.
+                        //
+                        // Refresh token first, and a storage failure only logged: the provider
+                        // caches both in memory before persisting, so the session keeps working.
+                        // Throwing here would report a successful refresh as transient and drop
+                        // the rotated token — the next refresh would then end the session.
                         val effectiveRefreshToken = tokenBody.refreshToken ?: oldRefreshToken
-                        if (tokenBody.refreshToken != null) {
-                            tokenProvider.updateRefreshToken(tokenBody.refreshToken)
-                        }
+                        persistRefreshedTokens(tokenBody.accessToken, tokenBody.refreshToken)
 
                         logoutMutex.withLock { isLoggingOut = false } // reset guard on success
                         BearerTokens(tokenBody.accessToken, effectiveRefreshToken)

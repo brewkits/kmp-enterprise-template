@@ -53,9 +53,8 @@ class UserRepositoryImpl(
     override suspend fun getProfile(id: String): Flow<DataResult<User>> =
         flow {
             // 1. Try to get from Local Database first
-            val localUser = userDao().getUserById(id)
-            if (localUser != null) {
-                emit(DataResult.Success(decryptUser(localUser)))
+            val localUser = userDao().getUserById(id)?.let { cached ->
+                decryptOrDiscard(cached)?.also { emit(DataResult.Success(it)) }
             }
 
             // 2. Fetch from Remote
@@ -111,8 +110,26 @@ class UserRepositoryImpl(
     override fun getUserFlow(): Flow<User?> =
         flow { emitAll(userDao().getAllUsersFlow()) }
             .map { list ->
-                list.firstOrNull()?.let { decryptUser(it) }
+                list.firstOrNull()?.let { decryptOrDiscard(it) }
             }.flowOn(ioDispatcher)
+
+    /**
+     * A cached row that no longer decrypts (field key rotated or lost, e.g. after a Keystore
+     * reset) used to throw out of the flow and break the profile screen for good. Treat it as
+     * a cache miss and drop the row; the next remote fetch repopulates it.
+     */
+    private suspend fun decryptOrDiscard(entity: UserEntity): User? =
+        try {
+            decryptUser(entity)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            AppLogger.w("UserRepositoryImpl", "Cached profile could not be decrypted; discarding it", e)
+            runCatching { userDao().clearAll() }
+            null
+        }
 
     private suspend fun decryptUser(entity: UserEntity): User =
         User(

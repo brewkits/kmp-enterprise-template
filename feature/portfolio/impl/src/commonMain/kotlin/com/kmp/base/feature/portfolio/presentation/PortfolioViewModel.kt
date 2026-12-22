@@ -47,7 +47,19 @@ class PortfolioViewModel(
     }
 
     private fun loadData() {
-        launchEffect {
+        // A throwing source (DB, decryption) ends the combined stream: show an error instead
+        // of leaving the screen in its loading state.
+        launchEffect(
+            onFailure = {
+                reduce {
+                    copy(
+                        isLoading = false,
+                        error = com.kmp.base.core.error.model
+                            .ApiError(messageKey = "error_generic")
+                    )
+                }
+            }
+        ) {
             val portfolioFlow = portfolioRepository.getPortfolio()
             val userFlow = userRepository.getUserFlow().distinctUntilChanged()
             val marketFlow = marketRepository
@@ -71,10 +83,11 @@ class PortfolioViewModel(
 
                     is DataResult.Success -> {
                         val basePortfolio = portfolioResult.data
+                        // One lookup table per tick instead of a linear search per asset.
+                        val pricesBySymbol = marketItems.associateBy { it.symbol }
                         val updatedAssets = basePortfolio.assets.map { asset ->
                             // Merge live market price (Double) → Money at boundary
-                            val livePrice = marketItems
-                                .find { it.symbol == asset.symbol }
+                            val livePrice = pricesBySymbol[asset.symbol]
                                 ?.currentPrice
                                 ?.let { Money.fromDollars(it) }
                                 ?: asset.currentPrice

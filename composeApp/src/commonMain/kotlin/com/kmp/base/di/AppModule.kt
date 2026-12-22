@@ -159,7 +159,16 @@ val appModule = module {
             // Never fall through to production on an unrecognised value.
             else -> error("Unknown APP_ENV '${AppBuildConfig.appEnv}'")
         }
-        selected.copy(isAndroid = AppBuildConfig.isAndroid)
+        val storeUrl = AppBuildConfig.storeUrl
+        // A forced update that cannot open the store strands every user on the old version.
+        require(storeUrl.isNotEmpty() || selected.flavor != AppFlavor.PRODUCTION) {
+            "No store page configured for a production build. Set APP_STORE_ID (iOS)."
+        }
+        selected.copy(
+            isAndroid = AppBuildConfig.isAndroid,
+            playStoreUrl = if (AppBuildConfig.isAndroid) storeUrl else "",
+            appStoreUrl = if (AppBuildConfig.isAndroid) "" else storeUrl,
+        )
     }
     // We'll move BiometricAuthManager to platform-specific modules to inject Context properly
 
@@ -261,9 +270,16 @@ val appModule = module {
         NetworkClient(env, get(), get(), get(), engine, connectivityChecker)
     }
 
+    // The exact endpoints this app calls without a session. commonRestPattern() matched on
+    // suffixes such as "/refresh" and "/login", so any future endpoint ending that way (e.g.
+    // "/v1/orders/refresh") would silently have been sent without the user's token.
     single<com.kmp.base.core.network.AuthConfig> {
-        com.kmp.base.core.network.AuthConfig
-            .commonRestPattern()
+        com.kmp.base.core.network.AuthConfig(
+            publicPaths = setOf(
+                com.kmp.base.data.remote.ApiConstant.LOGIN,
+                "/v1/auth/token/refresh"
+            )
+        )
     }
 
     single<ErrorNormalizer> { AppErrorNormalizer(get()) }
@@ -296,7 +312,7 @@ val appModule = module {
                 // SecureStorage operations are fast (KVault in-process reads).
                 var hasToken = false
                 kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-                    hasToken = (storage.getString("access_token") != null)
+                    hasToken = (storage.getString(com.kmp.base.core.common.util.StorageKeys.USER_ACCESS_TOKEN) != null)
                 }
                 hasToken
             },
@@ -317,8 +333,17 @@ val appModule = module {
                         AppLogger.e("Logout", "Failed to clear $name", e)
                     }
                 }
-                step("push token") { get<com.kmp.base.push.PushRegistrar>().unregister() }
+                // Deletes this device's push token (an FCM/APNs call), so a push sent to the old
+                // token after sign-out cannot be delivered. unregister() only launches the work;
+                // wait for it, bounded, so an offline device does not hold the logout.
+                step("push token") {
+                    kotlinx.coroutines.withTimeoutOrNull(PUSH_UNREGISTER_TIMEOUT_MS) {
+                        get<com.kmp.base.push.PushRegistrar>().unregister().join()
+                    } ?: AppLogger.w("Logout", "Push token removal timed out; continuing")
+                }
                 step("tokens") { get<TokenProvider>().clearTokens() }
+                // The next person to sign in enrols their own hardware-bound app-lock secret.
+                step("app-lock key") { get<com.kmp.base.core.common.auth.BiometricAuthManager>().resetDeviceKey() }
                 step("user data") { get<UserRepository>().clearUserData() }
                 step("pending uploads and cache metadata") {
                     val database = get<DatabaseManager>().getDatabase()
@@ -333,6 +358,12 @@ val appModule = module {
                 // keep sending this user's access token.
                 networkClient.clearCachedAuthTokens()
                 networkClient.resetLoggingOut()
+            },
+            readUserId = {
+                val storage = get<SecureStorage>()
+                kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                    storage.getString(com.kmp.base.core.common.util.StorageKeys.USER_ID)
+                }
             },
             onLoginSuccessCallback = {
                 val networkClient = get<com.kmp.base.core.network.NetworkClient>()
@@ -350,3 +381,5 @@ val appModule = module {
         )
     }
 }
+
+private const val PUSH_UNREGISTER_TIMEOUT_MS = 5_000L

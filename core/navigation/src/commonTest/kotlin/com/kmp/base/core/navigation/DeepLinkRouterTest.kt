@@ -1,6 +1,8 @@
 package com.kmp.base.core.navigation
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -203,5 +205,42 @@ class DeepLinkRouterTest {
     @Test
     fun `https universal link login resolves correctly`() {
         assertEquals(DeepLinkRoute.Login, DeepLinkRouter.parse("https://kmpbase.com/login"))
+    }
+
+    @Test
+    fun `literal non-ASCII query values survive decoding`() {
+        val route = DeepLinkRouter.parse("kmpbase://miniapp/booking?city=Hà Nội&cafe=café%20crème")
+
+        assertEquals(mapOf("city" to "Hà Nội", "cafe" to "café crème"), (route as DeepLinkRoute.MiniApp).params)
+    }
+
+    @Test
+    fun `cleartext http universal links are rejected`() {
+        assertNull(DeepLinkRouter.parse("http://kmpbase.com/market"))
+    }
+
+    @Test
+    fun `data colon inside a value is not mistaken for a data URI`() {
+        assertEquals(DeepLinkRoute.Market, DeepLinkRouter.parse("kmpbase://market?tag=metadata:v2"))
+    }
+
+    @Test
+    fun `a mini-app id that is not a plain identifier is refused`() {
+        assertEquals(DeepLinkRoute.Unknown, DeepLinkRouter.parse("kmpbase://miniapp/..%2f..%2fsecret"))
+    }
+
+    @Test
+    fun `only plain https URLs count as safe to open externally`() {
+        assertTrue(DeepLinkRouter.isSafeWebUrl("https://help.example.com/faq?x=1"))
+        listOf(
+            "http://example.com",
+            "intent://scan/#Intent;scheme=zxing;end",
+            "file:///etc/hosts",
+            "tel:123",
+            "javascript:alert(1)",
+            "https://user:pass@evil.example.com",
+            "https://",
+            "https://exa mple.com",
+        ).forEach { assertFalse(DeepLinkRouter.isSafeWebUrl(it), it) }
     }
 }

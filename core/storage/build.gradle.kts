@@ -8,7 +8,6 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:logger"))
             implementation(project(":core:common"))
-            implementation(libs.kvault)
             implementation(libs.kotlinx.coroutines.core)
             // Unified AES-GCM-256 across platforms (replaces AndroidAesCrypto + IosAesCrypto)
             implementation(libs.cryptography.core)
@@ -16,8 +15,14 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.core)
             implementation(libs.cryptography.provider.jdk)
+            // Only to read and migrate entries written by the previous storage (KVault, built on
+            // the deprecated EncryptedSharedPreferences). Remove once no install can still
+            // hold that file.
+            implementation(libs.androidx.security.crypto)
         }
         iosMain.dependencies {
+            // Keychain access. Android no longer uses KVault (see AndroidKeystoreSecureStorage).
+            implementation(libs.kvault)
             implementation(libs.cryptography.provider.apple)
             // cryptography-provider-apple (CommonCrypto) has no AES.GCM case — only
             // cryptography-provider-cryptokit (CryptoKit) implements it on Apple targets.

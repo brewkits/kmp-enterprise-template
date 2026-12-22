@@ -30,7 +30,8 @@ class SettingRepositoryImpl(
 
     private var initJob: Job? = null
 
-    private val _appLanguage = MutableStateFlow(AppLanguage.JAPANESE)
+    // English until the saved or system language is loaded, matching the default resources.
+    private val _appLanguage = MutableStateFlow(AppLanguage.ENGLISH)
     override val appLanguage: StateFlow<AppLanguage> = _appLanguage.asStateFlow()
 
     private val _appTheme = MutableStateFlow(AppTheme.LIGHT)

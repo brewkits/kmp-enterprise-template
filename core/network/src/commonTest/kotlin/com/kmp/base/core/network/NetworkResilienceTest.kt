@@ -213,4 +213,26 @@ class NetworkResilienceTest {
             assertTrue(!tokenProvider.clearCalled, "clearTokens must NOT be called on 429 (transient error)")
             assertTrue(!tokenProvider.notifyCalled, "notifyUnauthenticated must NOT be called on 429")
         }
+
+    @Test
+    fun `refresh 404 ends the session instead of being reported as transient`() =
+        runTest {
+            val tokenProvider = FakeTokenProvider()
+            val engine = MockEngine { request ->
+                if (request.url.encodedPath.endsWith(environment.refreshTokenPath)) {
+                    respond("", HttpStatusCode.NotFound)
+                } else {
+                    respond("", HttpStatusCode.Unauthorized, headersOf(HttpHeaders.WWWAuthenticate, "Bearer"))
+                }
+            }
+            val client = NetworkClient(environment, tokenProvider, AuthConfig.EMPTY, json, engine)
+
+            try {
+                client.client.get("/secure")
+            } catch (_: Exception) {
+            }
+
+            assertTrue(tokenProvider.clearCalled, "a 404 from the refresh endpoint cannot be fixed by retrying")
+            assertTrue(tokenProvider.notifyCalled)
+        }
 }

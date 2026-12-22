@@ -7,10 +7,12 @@ import com.kmp.base.core.storage.LocalStorage
  * Placed in user:api so that feature:login can access them without depending on user:impl.
  */
 
+// One source of truth: SessionManager (composeApp) reads the same keys to decide whether a
+// session exists, so they must not be spelled twice.
 private object UserStorageKeys {
-    const val ACCESS_TOKEN = "access_token"
-    const val REFRESH_TOKEN = "refresh_token"
-    const val USER_ID = "user_id"
+    const val ACCESS_TOKEN = com.kmp.base.core.common.util.StorageKeys.USER_ACCESS_TOKEN
+    const val REFRESH_TOKEN = com.kmp.base.core.common.util.StorageKeys.USER_REFRESH_TOKEN
+    const val USER_ID = com.kmp.base.core.common.util.StorageKeys.USER_ID
 }
 
 suspend fun LocalStorage.setUserAccessToken(token: String) {

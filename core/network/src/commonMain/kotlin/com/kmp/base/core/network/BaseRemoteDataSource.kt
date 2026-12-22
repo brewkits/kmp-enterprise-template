@@ -148,7 +148,7 @@ abstract class BaseRemoteDataSource(
                         "file",
                         fileBytes,
                         Headers.build {
-                            append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
+                            append(HttpHeaders.ContentDisposition, "filename=\"${contentDispositionSafe(fileName)}\"")
                         }
                     )
                 }
@@ -187,7 +187,7 @@ abstract class BaseRemoteDataSource(
                     appendInput(
                         key = "file",
                         headers = Headers.build {
-                            append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
+                            append(HttpHeaders.ContentDisposition, "filename=\"${contentDispositionSafe(fileName)}\"")
                         },
                         size = fileSize,
                         block = producer
@@ -258,6 +258,22 @@ abstract class BaseRemoteDataSource(
         /** Maximum file size accepted by [postMultipart]. Larger files must use [postMultipartStreaming]. */
         const val MAX_UPLOAD_BYTES = 10 * 1024 * 1024 // 10 MB
         private const val SERVER_ERROR = 500
+        private const val DEL = 0x7F
+
+        private fun Char.isUnsafeInQuotedHeader(): Boolean = this == '"' || this == '\\' || this < ' ' || code == DEL
+
+        /**
+         * The file name is usually user-controlled (picked from the device). A quote, backslash,
+         * CR or LF in it would end the quoted value or the header line and let the name inject
+         * extra multipart headers. Replace them, and keep only the last path segment.
+         */
+        fun contentDispositionSafe(fileName: String): String =
+            fileName
+                .substringAfterLast('/')
+                .substringAfterLast('\\')
+                .map { if (it.isUnsafeInQuotedHeader()) '_' else it }
+                .joinToString("")
+                .ifBlank { "file" }
     }
 
     /**

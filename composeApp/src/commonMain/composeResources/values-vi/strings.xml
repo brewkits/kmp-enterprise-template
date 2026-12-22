@@ -372,4 +372,5 @@
     <string name="unarchive_success">Đã bỏ lưu trữ cuộc trò chuyện</string>
     <string name="hide_password">Ẩn mật khẩu</string>
     <string name="show_password">Hiển thị mật khẩu</string>
+    <string name="login_success">Đăng nhập thành công</string>
 </resources>

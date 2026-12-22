@@ -1,14 +1,13 @@
 package com.kmp.base.core.storage
 
-import com.liftric.kvault.KVault
-
 /**
- * Platform-specific factory function to create KVault
- * This is internal and not exposed outside the module
+ * Platform storage behind [SecureStorage]:
+ * - Android: [AndroidKeystoreSecureStorage], AES-256-GCM entries under Android Keystore keys.
+ * - iOS: the Keychain, through KVault.
  *
- * @param context Platform-specific context (Android: Context, iOS: unused)
+ * @param context Android requires its Context; iOS ignores it.
  */
-internal expect fun createPlatformKVault(context: Any?): KVault
+internal expect fun createPlatformSecureStorage(context: Any?): SecureStorage
 
 /**
  * Public factory function to create SecureStorage
@@ -26,4 +25,4 @@ internal expect fun createPlatformKVault(context: Any?): KVault
  * single<SecureStorage> { createSecureStorage(null) }
  * ```
  */
-fun createSecureStorage(context: Any? = null): SecureStorage = KVaultSecureStorage(createPlatformKVault(context))
+fun createSecureStorage(context: Any? = null): SecureStorage = createPlatformSecureStorage(context)

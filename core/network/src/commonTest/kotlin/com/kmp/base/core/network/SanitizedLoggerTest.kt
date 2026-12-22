@@ -298,4 +298,16 @@ internal class SanitizedLoggerTest {
 
         assertTrue(logger.sanitizeMessage(body) == body)
     }
+
+    @Test
+    internal fun `redacts an object or array held by a sensitive key`() {
+        val logger = SanitizedLogger()
+        val message = """{"cardNumber": {"pan": "4111111111111111", "exp": "12/30"}, "token": ["a1", "b2"], "id": 7}"""
+
+        val result = logger.sanitizeMessage(message)
+
+        assertFalse(result.contains("4111111111111111"))
+        assertFalse(result.contains("a1"))
+        assertTrue(result.contains("\"id\": 7"))
+    }
 }

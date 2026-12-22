@@ -105,7 +105,11 @@ class SettingViewModel(
                     execute { postSideEffect(SettingSideEffect.LogoutSuccess) }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    execute { postSideEffect(SettingSideEffect.ShowError(e.message ?: "Unknown error")) }
+                    // A message key, resolved to localised text by the UI; never e.message, which is
+                    // internal detail and not translated.
+                    com.kmp.base.core.logger.AppLogger
+                        .e("SettingViewModel", "Logout failed", e)
+                    execute { postSideEffect(SettingSideEffect.ShowError("error_generic")) }
                 } finally {
                     execute { reduce { copy(isLoading = false) } }
                 }

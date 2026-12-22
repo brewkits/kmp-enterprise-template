@@ -32,6 +32,7 @@ import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.login_app_name
 import com.kmp.base.core.ui.login_app_tagline
 import com.kmp.base.core.ui.login_biometric_success
+import com.kmp.base.core.ui.msg_generic_error
 import com.kmp.base.core.ui.login_button_submit
 import com.kmp.base.core.ui.login_field_email
 import com.kmp.base.core.ui.login_field_password
@@ -54,6 +55,7 @@ private fun LoginSideEffect.ShowMessage.toDisplayText(): String =
     when (messageKey) {
         LoginViewModel.MSG_RATE_LIMIT -> stringResource(Res.string.login_rate_limit, args.firstOrNull() ?: "0")
         LoginViewModel.MSG_BIOMETRIC_SUCCESS -> stringResource(Res.string.login_biometric_success)
+        LoginViewModel.MSG_BIOMETRIC_FAILED -> stringResource(Res.string.msg_generic_error)
         else -> messageKey
     }
 

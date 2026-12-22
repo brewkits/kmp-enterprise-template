@@ -3,6 +3,9 @@ package com.kmp.base.core.storage
 /**
  * Interface for secure storage operations.
  * Provides encrypted storage for sensitive data like tokens, credentials, etc.
+ *
+ * Writes (`save*`) throw when the platform store fails, so a caller never proceeds believing a
+ * value was stored. Reads return `null` on failure; `remove`/`clear` log and do not throw.
  */
 interface SecureStorage {
     /**

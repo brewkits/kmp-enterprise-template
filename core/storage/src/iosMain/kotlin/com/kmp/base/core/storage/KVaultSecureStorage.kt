@@ -16,7 +16,11 @@ internal class KVaultSecureStorage(
         try {
             kVault.set(key, value)
         } catch (e: Exception) {
+            // Rethrown: a write that silently fails lets a caller carry on as if the value were
+            // stored. Login then "succeeded" with no persisted token and the user was signed out
+            // on the next launch, with nothing to say why.
             handleStorageError(e, "save", key)
+            throw e
         }
     }
 
@@ -65,10 +69,21 @@ internal class KVaultSecureStorage(
         key: String,
         value: Int
     ) {
-        kVault.set(key, value)
+        try {
+            kVault.set(key, value)
+        } catch (e: Exception) {
+            handleStorageError(e, "save", key)
+            throw e
+        }
     }
 
-    override suspend fun getInt(key: String): Int? = kVault.int(key)
+    override suspend fun getInt(key: String): Int? =
+        try {
+            kVault.int(key)
+        } catch (e: Exception) {
+            handleStorageError(e, "read", key)
+            null
+        }
 
     override suspend fun saveBoolean(
         key: String,
@@ -78,6 +93,7 @@ internal class KVaultSecureStorage(
             kVault.set(key, value)
         } catch (e: Exception) {
             handleStorageError(e, "save", key)
+            throw e
         }
     }
 
@@ -95,16 +111,27 @@ internal class KVaultSecureStorage(
     ) {
         // Fix: Store as String to prevent overflow (Long > Int.MAX_VALUE)
         // Example: timestamp 1707660000000 > Int.MAX_VALUE (2,147,483,647)
-        kVault.set(key, value.toString())
+        try {
+            kVault.set(key, value.toString())
+        } catch (e: Exception) {
+            handleStorageError(e, "save", key)
+            throw e
+        }
     }
 
     override suspend fun getLong(key: String): Long? {
-        val raw = kVault.string(key) ?: return null
+        val raw =
+            try {
+                kVault.string(key)
+            } catch (e: Exception) {
+                handleStorageError(e, "read", key)
+                null
+            } ?: return null
         val value = raw.toLongOrNull()
         if (value == null) {
             // Stored value is not a valid Long — storage may be corrupted or migrated from an old format.
             // Remove the corrupt entry to prevent repeated silent failures.
-            kVault.deleteObject(key)
+            runCatching { kVault.deleteObject(key) }
         }
         return value
     }

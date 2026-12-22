@@ -27,7 +27,8 @@ object AppCoroutineExceptionHandler {
                 .get<com.kmp.base.core.common.error.GlobalErrorManager>()
             val apiError = com.kmp.base.core.error.model.ApiError(
                 messageKey = "error_critical_crash",
-                messageArgs = listOf(exception.message ?: "Unknown crash"),
+                // No exception.message: it is internal detail (SQL, URLs, class names) and is
+                // not localised. The full exception is in the log entry above.
                 severity = com.kmp.base.core.error.model.ErrorSeverity.HIGH,
                 action = com.kmp.base.core.error.model.ErrorAction.NONE
             )

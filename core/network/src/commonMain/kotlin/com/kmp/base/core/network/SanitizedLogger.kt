@@ -266,6 +266,8 @@ class SanitizedLogger(
         }
 
         // 3.2 Sanitize JSON members whose key is sensitive (quoted and unquoted values)
+        result = redactNestedSensitiveValues(result)
+
         result = jsonMemberRegex.replace(result) { matchResult ->
             val key = matchResult.groupValues[1]
             when {
@@ -312,6 +314,56 @@ class SanitizedLogger(
      *
      * @return true if message likely contains sensitive data
      */
+    private val nestedValueStartRegex = Regex("\"([^\"\\\\]{1,64})\"\\s*:\\s*([\\[{])")
+
+    /**
+     * Replaces the whole object or array held by a sensitive key, e.g. `"card": {"number": ...}`.
+     * [jsonMemberRegex] only matches scalar values, so such a value used to be logged intact.
+     */
+    @Suppress("LoopWithTooManyJumpStatements")
+    private fun redactNestedSensitiveValues(message: String): String {
+        val out = StringBuilder()
+        var cursor = 0
+        while (true) {
+            val match = nestedValueStartRegex.find(message, cursor) ?: break
+            val key = match.groupValues[1]
+            val open = match.groups[2]!!.range.first
+            if (!isSensitiveKey(key)) {
+                out.append(message, cursor, open + 1)
+                cursor = open + 1
+                continue
+            }
+            val close = matchingBracket(message, open)
+            out.append(message, cursor, match.range.first)
+            out.append("\"$key\": \"$REDACTED\"")
+            // Unbalanced (truncated log line): drop the rest rather than leak it.
+            cursor = if (close < 0) message.length else close + 1
+        }
+        out.append(message, cursor, message.length)
+        return out.toString()
+    }
+
+    /** Index of the bracket closing the one at [open], skipping string contents; -1 if none. */
+    private fun matchingBracket(
+        text: String,
+        open: Int
+    ): Int {
+        var depth = 0
+        var inString = false
+        var i = open
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                inString && c == '\\' -> i++
+                c == '"' -> inString = !inString
+                !inString && (c == '{' || c == '[') -> depth++
+                !inString && (c == '}' || c == ']') -> if (--depth == 0) return i
+            }
+            i++
+        }
+        return -1
+    }
+
     private fun containsSensitiveData(message: String): Boolean {
         val lowerMessage = message.lowercase()
 

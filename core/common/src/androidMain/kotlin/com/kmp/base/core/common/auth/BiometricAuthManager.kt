@@ -4,8 +4,6 @@ import android.os.Build
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricPrompt
@@ -13,11 +11,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.kmp.base.core.common.util.ActivityHolder
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
 import kotlin.coroutines.resume
+import com.kmp.base.core.logger.AppLogger
 
 class AndroidBiometricAuthManager(
     private val context: Context
@@ -45,20 +41,68 @@ class AndroidBiometricAuthManager(
         val activity = ActivityHolder.currentActivity.value as? FragmentActivity
             ?: return BiometricResult.Error("No valid FragmentActivity found to display biometric prompt.")
 
-        return authenticateWithActivity(activity, title, subtitle, cryptoObject as? BiometricPrompt.CryptoObject)
+        return authenticateWithActivity(activity, title, subtitle, cryptoObject as? BiometricPrompt.CryptoObject).result
     }
+
+    private val appLockKey by lazy { AppLockKey(context) }
+
+    // Guard clauses, deliberately: each early return is a distinct reason the unlock cannot be
+    // granted, and none may be nested inside the success path.
+    @Suppress("ReturnCount")
+    override suspend fun unlockWithDeviceKey(
+        title: String,
+        subtitle: String
+    ): BiometricResult {
+        // A key bound to a strong biometric needs one enrolled. Without it (PIN/pattern only,
+        // or weak face unlock) fall back to the device-credential prompt, not hardware-bound.
+        if (biometricManager.canAuthenticate(BIOMETRIC_STRONG) != BiometricManager.BIOMETRIC_SUCCESS) {
+            return authenticate(title, subtitle)
+        }
+        val activity = ActivityHolder.currentActivity.value as? FragmentActivity
+            ?: return BiometricResult.Error("No valid FragmentActivity found to display biometric prompt.")
+        val cipher = try {
+            appLockKey.cipherForUnlock()
+        } catch (e: AppLockKey.Invalidated) {
+            AppLogger.w(TAG, "App-lock key invalidated by a biometric change", e)
+            appLockKey.reset()
+            return BiometricResult.KeyInvalidated
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            AppLogger.e(TAG, "Could not prepare the app-lock key", e)
+            return BiometricResult.Error("Could not prepare the app-lock key")
+        }
+        val outcome = authenticateWithActivity(activity, title, subtitle, BiometricPrompt.CryptoObject(cipher))
+        if (outcome.result != BiometricResult.Success) return outcome.result
+        // Success only if the cipher the hardware authorised really produces the enrolled
+        // secret; a hooked callback without an authorised cipher ends up here as a failure.
+        val authorised = outcome.cipher ?: return BiometricResult.Error("No authorised cipher returned")
+        return if (runCatching { appLockKey.complete(authorised) }.getOrDefault(false)) {
+            BiometricResult.Success
+        } else {
+            AppLogger.w(TAG, "App-lock secret did not verify")
+            BiometricResult.Error("App-lock verification failed")
+        }
+    }
+
+    override fun resetDeviceKey() = appLockKey.reset()
+
+    private class PromptOutcome(
+        val result: BiometricResult,
+        val cipher: Cipher? = null
+    )
 
     private suspend fun authenticateWithActivity(
         activity: FragmentActivity,
         title: String,
         subtitle: String,
         cryptoObject: BiometricPrompt.CryptoObject? = null
-    ): BiometricResult =
+    ): PromptOutcome =
         suspendCancellableCoroutine { cont ->
             val executor = ContextCompat.getMainExecutor(activity)
             val callback = object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    if (cont.isActive) cont.resume(BiometricResult.Success)
+                    if (cont.isActive) cont.resume(PromptOutcome(BiometricResult.Success, result.cryptoObject?.cipher))
                 }
 
                 override fun onAuthenticationError(
@@ -76,7 +120,7 @@ class AndroidBiometricAuthManager(
 
                         else -> BiometricResult.Error(errString.toString())
                     }
-                    if (cont.isActive) cont.resume(result)
+                    if (cont.isActive) cont.resume(PromptOutcome(result))
                 }
             }
 
@@ -103,43 +147,7 @@ class AndroidBiometricAuthManager(
             }
         }
 
-    override suspend fun authenticateForEncryption(
-        title: String,
-        subtitle: String,
-        keyName: String
-    ): BiometricResult {
-        val activity = ActivityHolder.currentActivity.value as? FragmentActivity
-            ?: return BiometricResult.Error("No valid FragmentActivity found to display biometric prompt.")
-
-        val cipher = try {
-            biometricBoundCipher(keyName)
-        } catch (e: Exception) {
-            return BiometricResult.Error("Failed to prepare Keystore-bound cipher: ${e.message}")
-        }
-
-        return authenticateWithActivity(activity, title, subtitle, BiometricPrompt.CryptoObject(cipher))
-    }
-
-    /**
-     * Returns a Cipher backed by a Keystore key with setUserAuthenticationRequired(true) — the
-     * OS refuses to use this key until a biometric prompt succeeds against this exact CryptoObject,
-     * so success can't be faked by hooking BiometricPrompt.AuthenticationCallback alone.
-     */
-    private fun biometricBoundCipher(keyName: String): Cipher {
-        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (!keyStore.containsAlias(keyName)) {
-            val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-            val spec = KeyGenParameterSpec
-                .Builder(keyName, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setKeySize(256)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setUserAuthenticationRequired(true)
-                .build()
-            keyGenerator.init(spec)
-            keyGenerator.generateKey()
-        }
-        val secretKey = keyStore.getKey(keyName, null) as SecretKey
-        return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, secretKey) }
+    private companion object {
+        const val TAG = "BiometricAuth"
     }
 }

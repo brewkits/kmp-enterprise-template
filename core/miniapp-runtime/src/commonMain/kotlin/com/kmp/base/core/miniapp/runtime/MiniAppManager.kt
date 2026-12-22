@@ -6,6 +6,7 @@ import com.kmp.base.core.miniapp.runtime.security.MiniAppSignatureVerifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.withLock
 import org.koin.core.Koin
 import org.koin.core.qualifier.named
 
@@ -20,7 +21,13 @@ class MiniAppManager(
     private val _activeApp = MutableStateFlow<MiniApp?>(null)
     val activeApp: StateFlow<MiniApp?> = _activeApp.asStateFlow()
 
-    suspend fun launchApp(id: String) {
+    // A deep link and a tap can launch at the same time; interleaved, both stopped the same
+    // current app and one of them leaked its Koin scope.
+    private val launchMutex = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun launchApp(id: String): Unit = launchMutex.withLock { launchLocked(id) }
+
+    private suspend fun launchLocked(id: String) {
         val app = registry.getApp(id) ?: return
 
         // Verify cryptographic signature before initializing scope or calling onCreate
@@ -58,11 +65,24 @@ class MiniAppManager(
         val scopeId = "miniapp_$id"
         runCatching { koin.getScope(scopeId).close() }
 
+        // The previous app is stopped above, so it is no longer active whatever happens next.
+        _activeApp.value = null
+
         val scope = koin.getOrCreateScope(scopeId, named("MiniAppScope"))
         app.scope = scope
 
-        app.onCreate()
-        app.onStart()
+        try {
+            app.onCreate()
+            app.onStart()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Throwable
+        ) {
+            // Cleanup and rethrow, cancellation included. Without this the scope leaked and the
+            // app was left half-created.
+            scope.close()
+            app.scope = null
+            throw e
+        }
 
         _activeApp.value = app
     }

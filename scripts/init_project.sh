@@ -60,13 +60,13 @@ find . -depth \( "${PRUNE[@]}" \) -prune -o -name "*$OLD_PKG*" -print | while IF
 done
 
 PROJECT_NAME="$PROJECT_NAME" perl -pi -e 's/^rootProject\.name = ".*"/rootProject.name = "$ENV{PROJECT_NAME}"/' settings.gradle.kts
-find composeApp/src -path '*/res/values*/strings.xml' -print | while IFS= read -r file; do
+find androidApp/src -path '*/res/values*/strings.xml' -print | while IFS= read -r file; do
     NEW_NAME="$NEW_NAME" perl -pi -e 's|(<string name="app_name">)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' "$file"
 done
 
 # A google-services.json for the old package would fail the build. A copy of the placeholder is
 # recreated by Gradle; a real one has to be downloaded again for the new package.
-config=composeApp/google-services.json
+config=androidApp/google-services.json
 if [ -f "$config" ] && ! grep -qF "\"$NEW_PKG\"" "$config"; then
     mv "$config" "$config.old"
     echo "Moved $config to $config.old: it belongs to another package."
@@ -82,7 +82,7 @@ fi
 cat <<DONE
 Renamed. Next:
   ./gradlew spotlessApply apiDump  # import order and .api entry order change with the package
-  ./gradlew testDebugUnitTest
+  ./gradlew testAndroidHostTest
 Still yours to change by hand:
   - backend URLs in core/network/.../Environment.kt (brewkits.dev), and the pinned hosts
     in composeApp/.../di/AppModule.kt (pinnedFor)

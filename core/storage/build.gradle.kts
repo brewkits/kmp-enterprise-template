@@ -3,6 +3,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.storage"
+    }
+
     applyDefaultHierarchyTemplate()
     sourceSets {
         commonMain.dependencies {
@@ -41,11 +45,3 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.kmp.base.core.storage"
-    testOptions {
-        unitTests {
-            isReturnDefaultValues = true
-        }
-    }
-}

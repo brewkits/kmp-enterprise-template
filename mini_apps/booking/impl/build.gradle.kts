@@ -4,11 +4,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-android {
-    namespace = "com.kmp.base.mini_app.booking.impl"
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.mini_app.booking.impl"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":mini_apps:booking:api"))

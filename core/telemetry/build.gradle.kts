@@ -3,6 +3,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.telemetry"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -16,6 +20,3 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.kmp.base.core.telemetry"
-}

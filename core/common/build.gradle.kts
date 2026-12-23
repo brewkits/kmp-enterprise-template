@@ -3,17 +3,16 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-android {
-    namespace = "com.kmp.base.core.common"
-
-    lint {
-        // 🛡️ FIX: Disable this detector to prevent crash with Kotlin 2.1.x metadata.
-        // The current Lint version cannot read Metadata 2.1.0 (max 2.0.0 supported).
-        disable += "FlowOperatorInvokedInComposition"
-    }
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.common"
+        lint {
+            // 🛡️ FIX: Disable this detector to prevent crash with Kotlin 2.1.x metadata.
+            // The current Lint version cannot read Metadata 2.1.0 (max 2.0.0 supported).
+            disable += "FlowOperatorInvokedInComposition"
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -45,7 +44,7 @@ kotlin {
             implementation(libs.play.review)
             implementation(libs.play.review.ktx)
         }
-        val androidUnitTest by getting {
+        val androidHostTest by getting {
             dependencies {
                 implementation(libs.robolectric)
             }

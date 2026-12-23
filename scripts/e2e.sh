@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the debug (demo backend) APK on the running emulator and runs every Maestro flow in e2e/.
-#   ./gradlew :composeApp:assembleDebug && ./scripts/e2e.sh
+#   ./gradlew :androidApp:assembleDebug && ./scripts/e2e.sh
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -17,7 +17,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 
 # A slow emulator raises "System UI isn't responding" dialogs that cover the app under test.
 adb shell settings put global hide_error_dialogs 1
-adb install -r "$(ls composeApp/build/outputs/apk/debug/*.apk | head -1)"
+adb install -r "$(ls androidApp/build/outputs/apk/debug/*.apk | head -1)"
 adb logcat -c
 status=0
 "${MAESTRO:-maestro}" ${DEVICE_ARGS[@]+"${DEVICE_ARGS[@]}"} test --debug-output build/maestro e2e || status=$?

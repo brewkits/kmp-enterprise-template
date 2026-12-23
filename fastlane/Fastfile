@@ -40,7 +40,7 @@ platform :android do
     
     upload_to_play_store(
       track: "internal",
-      aab: "composeApp/build/outputs/bundle/release/composeApp-release.aab"
+      aab: "androidApp/build/outputs/bundle/release/androidApp-release.aab"
     )
   end
 

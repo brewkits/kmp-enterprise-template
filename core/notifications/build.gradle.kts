@@ -2,11 +2,11 @@ plugins {
     id("kmp.multiplatform.library")
 }
 
-android {
-    namespace = "com.kmp.base.core.notifications"
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.notifications"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -23,7 +23,7 @@ kotlin {
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.messaging)
         }
-        androidUnitTest.dependencies {
+        androidHostTest.dependencies {
             implementation(libs.robolectric)
             implementation(libs.androidx.test.core)
             implementation(libs.androidx.test.junit)

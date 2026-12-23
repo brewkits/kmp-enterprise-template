@@ -17,7 +17,7 @@ Useful local commands:
 ./gradlew spotlessApply
 ./gradlew detekt
 ./gradlew apiCheck
-./gradlew :composeApp:dependencyGuard
+./gradlew :androidApp:dependencyGuard
 ./gradlew koverVerify
 ```
 
@@ -25,7 +25,7 @@ Maestro flows require a built debug APK, an installed Maestro CLI and a running 
 Set `ANDROID_SERIAL` when more than one device is attached:
 
 ```bash
-./gradlew :composeApp:assembleDebug -Papp.env=demo
+./gradlew :androidApp:assembleDebug -Papp.env=demo
 ANDROID_SERIAL=<adb-serial> ./scripts/e2e.sh
 ```
 

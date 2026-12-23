@@ -3,6 +3,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.feature"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
@@ -13,6 +17,3 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.kmp.base.core.feature"
-}

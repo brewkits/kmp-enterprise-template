@@ -29,7 +29,7 @@ internal class AndroidSyncWorkerAdapter : AndroidWorker {
  * Returning `null` for unknown names is the contract: it tells kmpworkmanager this factory does
  * not handle that worker, rather than throwing.
  */
-internal class AppWorkerFactory : AndroidWorkerFactory {
+class AppWorkerFactory : AndroidWorkerFactory {
     override fun createWorker(workerClassName: String): AndroidWorker? =
         when (workerClassName) {
             WORKER_CLASS_NAME -> AndroidSyncWorkerAdapter()

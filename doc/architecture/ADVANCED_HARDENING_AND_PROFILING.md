@@ -20,7 +20,7 @@ Our Mini-App framework uses isolated Koin Scopes to sandbox dependencies (preven
 
 ### C. Testing Expectations (Strict Quality Gate)
 - **Business Logic:** Must be covered in `commonTest` so iOS is equally protected.
-- **Platform Specific:** `androidUnitTest` / `iosTest`.
+- **Platform Specific:** `androidHostTest` / `iosTest`.
 - **UI Components:** We use **Roborazzi** for screenshot testing. Any new `core:ui` component requires a visual regression test.
 
 ---
@@ -91,7 +91,7 @@ Ensure the project remains stable by running the following before every PR:
 - **Detekt (Lint):** `./gradlew detekt`
 - **Unit Tests:** `./gradlew test`
 - **iOS Compile:** `./gradlew :composeApp:compileKotlinIosSimulatorArm64`
-- **Android Build:** `./gradlew :composeApp:assembleDebug`
+- **Android Build:** `./gradlew :androidApp:assembleDebug`
 
 ---
 **Status:** ✅ Industrial Grade (Beta v1.0.0) | **Last Updated:** April 2026

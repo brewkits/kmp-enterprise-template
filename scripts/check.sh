@@ -14,7 +14,7 @@ echo "🚀 Starting Quality Gate Check (v1.0.0-GOLD)..."
 
 # 1. Formatting & Code Style (Fastest)
 echo "🔍 Checking Code Style..."
-./gradlew lintDebug -PquietPeriod=true
+./gradlew :androidApp:lintDebug -PquietPeriod=true
 
 # 1b. Static Analysis — custom MVI rules (detects blocking calls in execute { })
 echo "🔬 Running Detekt..."
@@ -35,7 +35,7 @@ fi
 
 # 3. Unit Tests (Parallel)
 echo "🧪 Running Tests..."
-./gradlew testDebugUnitTest --parallel
+./gradlew testAndroidHostTest --parallel
 
 # 4. Coverage (Optional)
 if [[ "${1:-}" == "--full" ]]; then

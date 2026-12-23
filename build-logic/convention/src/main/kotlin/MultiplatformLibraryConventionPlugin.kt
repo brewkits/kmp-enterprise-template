@@ -1,93 +1,130 @@
-import com.android.build.gradle.LibraryExtension
+import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryTarget
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.api.plugins.ExtensionAware
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.getByType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
+/**
+ * Every shared library module: Android (AGP 9 `com.android.kotlin.multiplatform.library`),
+ * iosArm64 and iosSimulatorArm64.
+ *
+ * A module only declares its namespace and its dependencies:
+ * ```
+ * plugins { id("kmp.multiplatform.library") }
+ * kotlin {
+ *     android { namespace = "com.kmp.base.feature.foo.impl" }
+ *     sourceSets { commonMain.dependencies { ... } }
+ * }
+ * ```
+ *
+ * Source sets: `androidHostTest` (JVM tests, was `androidUnitTest`) and `androidDeviceTest`
+ * (on-device tests, was `androidInstrumentedTest`).
+ */
 class MultiplatformLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            val libs = target.extensions.getByType<VersionCatalogsExtension>().named("libs")
+            val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
             val compileSdkVersion = libs
                 .findVersion("android-compileSdk")
                 .get()
                 .requiredVersion
                 .toInt()
+            val minSdkVersion = libs
+                .findVersion("android-minSdk")
+                .get()
+                .requiredVersion
+                .toInt()
+
             with(pluginManager) {
-                apply("com.android.library")
                 apply("org.jetbrains.kotlin.multiplatform")
+                apply("com.android.kotlin.multiplatform.library")
             }
 
             extensions.configure<KotlinMultiplatformExtension> {
                 jvmToolchain(21)
 
-                // 🚀 PERFORMANCE 10/10: Aggressive Native Optimization
-                targets.all {
-                    if (this is org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget) {
-                        binaries.all {
-                            freeCompilerArgs += "-Xbinary=gc=cms"
-                        }
+                (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryTarget>("android") {
+                    compileSdk = compileSdkVersion
+                    minSdk = minSdkVersion
+                    compilerOptions {
+                        jvmTarget.set(JvmTarget.JVM_21)
+                        freeCompilerArgs.add("-Xexplicit-api=warning")
                     }
-                }
-
-                androidTarget {
-                    compilations.all {
-                        compileTaskProvider.configure {
-                            compilerOptions {
-                                jvmTarget.set(JvmTarget.JVM_21)
-                                freeCompilerArgs.add("-Xexpect-actual-classes")
-                                // 🚀 CLEANLINESS 10/10: Strict API mode (Warning if visibility is missing)
-                                // Every public API must be intentional.
-                                freeCompilerArgs.add("-Xexplicit-api=warning")
-                            }
-                        }
+                    // JVM tests. Android framework stubs return defaults instead of throwing,
+                    // and resources are available to Robolectric and Roborazzi.
+                    withHostTestBuilder {}.configure {
+                        isReturnDefaultValues = true
+                        isIncludeAndroidResources = true
                     }
-                }
-
-                // iosX64 (Intel simulator) dropped: Compose Multiplatform 1.9+, androidx.lifecycle 2.10+,
-                // androidx.paging 3.4+ and androidx.sqlite 2.7+ no longer publish that target — Apple
-                // Silicon-only tooling across the ecosystem. iosArm64 (device) + iosSimulatorArm64 remain.
-                iosArm64()
-                iosSimulatorArm64()
-
-                sourceSets.getByName("commonTest").dependencies {
-                    implementation("org.jetbrains.kotlin:kotlin-test")
-                    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+                    // On-device tests for what a JVM cannot provide (real Android Keystore).
+                    withDeviceTestBuilder {}.configure {
+                        instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+                    }
+                    // Packages composeResources/ (strings, drawables) into the AAR. Off by default
+                    // in the KMP library plugin; Compose Multiplatform resources need it.
+                    androidResources { enable = true }
+                    if (target.file("consumer-rules.pro").exists()) {
+                        optimization { consumerKeepRules.file("consumer-rules.pro") }
+                    }
                 }
 
                 targets.all {
+                    if (this is org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget) {
+                        binaries.all { freeCompilerArgs += "-Xbinary=gc=cms" }
+                    }
                     compilations.all {
                         compileTaskProvider.configure {
                             compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
                         }
                     }
                 }
-            }
 
-            extensions.configure<LibraryExtension> {
-                compileSdk = compileSdkVersion
-                defaultConfig {
-                    minSdk = 26
-                    // On-device tests (src/androidInstrumentedTest) for code that needs real
-                    // Android Keystore / platform behaviour a JVM test cannot provide.
-                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-                    // Auto-include consumer-rules.pro when the file exists in the module root.
-                    // These rules propagate to any app that depends on this library AAR.
-                    if (target.file("consumer-rules.pro").exists()) {
-                        consumerProguardFiles("consumer-rules.pro")
+                iosArm64()
+                iosSimulatorArm64()
+
+                sourceSets.getByName("commonTest").dependencies {
+                    implementation("org.jetbrains.kotlin:kotlin-test")
+                    implementation(libs.findLibrary("kotlinx-coroutines-test").get())
+                }
+                // kotlin-test needs its JUnit flavour on the JVM; the KMP Android plugin does not
+                // pick it automatically for the host tests.
+                sourceSets.getByName("androidHostTest").dependencies {
+                    implementation("org.jetbrains.kotlin:kotlin-test-junit")
+                }
+                // Robolectric runs on the manifest's target SDK, which the KMP library plugin sets
+                // to compileSdk (36); Robolectric does not fully support it yet. Pin a default
+                // for every host test; a test can still override it with @Config(sdk = ...).
+                val robolectricConfig = layout.buildDirectory.dir("generated/robolectric")
+                val writeRobolectricConfig = tasks.register("writeRobolectricConfig") {
+                    val out = robolectricConfig
+                    outputs.dir(out)
+                    doLast {
+                        out.get().file("robolectric.properties").asFile.apply {
+                            parentFile.mkdirs()
+                            writeText("sdk=$ROBOLECTRIC_SDK\n")
+                        }
                     }
                 }
-                // 🚀 MAINTAINABILITY 10/10: Mandatory Resource Prefix
-                resourcePrefix = project.name.replace("-", "_") + "_"
+                sourceSets.getByName("androidHostTest").resources.srcDir(writeRobolectricConfig)
+            }
 
-                compileOptions {
-                    sourceCompatibility = org.gradle.api.JavaVersion.VERSION_21
-                    targetCompatibility = org.gradle.api.JavaVersion.VERSION_21
-                }
+            // Robolectric reaches into java.io/java.lang internals (FileDescriptor, ...), which
+            // JDK 17+ closes by default. AGP 8's unit-test tasks opened them; the KMP host-test
+            // task does not.
+            tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
+                jvmArgs(
+                    "--add-opens=java.base/java.io=ALL-UNNAMED",
+                    "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                    "--add-opens=java.base/java.util=ALL-UNNAMED",
+                )
             }
         }
     }
 }
+
+/** Android SDK level Robolectric simulates by default in host tests. */
+private const val ROBOLECTRIC_SDK = 35

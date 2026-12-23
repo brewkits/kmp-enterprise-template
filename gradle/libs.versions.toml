@@ -3,7 +3,7 @@
 guava = "33.7.2-android"
 # Shared by the atomicfu library and Gradle plugin; they must move together.
 atomicfu = "0.33.0"
-agp = "8.13.2"
+agp = "9.5.3"
 android-compileSdk = "36"
 android-minSdk = "26"
 android-targetSdk = "36"
@@ -150,6 +150,7 @@ androidx-test-runner = { module = "androidx.test:runner", version = "1.5.2" }
 kotlinx-atomicfu = { id = "org.jetbrains.kotlinx.atomicfu", version.ref = "atomicfu" }
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
+androidKotlinMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

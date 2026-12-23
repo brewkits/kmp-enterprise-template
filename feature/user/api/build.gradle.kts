@@ -3,11 +3,11 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-android {
-    namespace = "com.kmp.base.feature.user.api"
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.feature.user.api"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))

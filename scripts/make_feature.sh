@@ -51,27 +51,16 @@ mkdir -p "$BASE/impl/src/commonTest/kotlin/$PKG_IMPL/presentation"
 # ── 1. API — build.gradle.kts ─────────────────────────────────────────────────
 cat > "$BASE/api/build.gradle.kts" << GRADLE
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    id("kmp.multiplatform.library")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
-    androidTarget {
-        compilations.all {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-                }
-            }
-        }
+    android {
+        namespace = "com.kmp.base.feature.$FEATURE_LC.api"
     }
-    jvmToolchain(21)
-
-    iosArm64()
-    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
@@ -82,45 +71,21 @@ kotlin {
         }
     }
 }
-
-android {
-    namespace = "com.kmp.base.feature.$FEATURE_LC.api"
-    compileSdk = 35
-    defaultConfig {
-        minSdk = 26
-        multiDexEnabled = true
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-}
 GRADLE
 
 # ── 2. IMPL — build.gradle.kts ────────────────────────────────────────────────
 cat > "$BASE/impl/build.gradle.kts" << GRADLE
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    id("kmp.multiplatform.library")
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {
-    androidTarget {
-        compilations.all {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-                }
-            }
-        }
+    android {
+        namespace = "com.kmp.base.feature.$FEATURE_LC.impl"
     }
-    jvmToolchain(21)
-
-    iosArm64()
-    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
@@ -148,20 +113,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }
-    }
-}
-
-android {
-    namespace = "com.kmp.base.feature.$FEATURE_LC.impl"
-    compileSdk = 35
-    defaultConfig {
-        minSdk = 26
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        multiDexEnabled = true
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
     }
 }
 GRADLE

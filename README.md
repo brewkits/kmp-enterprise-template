@@ -15,7 +15,7 @@ Read [What is real and what is not](#what-is-real-and-what-is-not) before buildi
 | Kotlin | 2.3.20 |
 | Compose Multiplatform | 1.11.1 |
 | Ktor / Koin / Room | 3.6.0 / 4.2.2 / 2.8.5 |
-| AGP / Gradle | 8.13.2 / 9.5.1 (AGP is pinned to 8.x) |
+| AGP / Gradle | 9.5.3 / 9.6.1 (KMP library plugin; the app is `:androidApp`) |
 | Android | minSdk 26, compileSdk 36 |
 
 ## Quick start
@@ -24,11 +24,11 @@ Requirements: JDK 21, the Android SDK, and Xcode for iOS.
 
 ```bash
 git clone <this repository> && cd <folder>
-./gradlew :composeApp:installDebug        # Android, on the offline demo backend
+./gradlew :androidApp:installDebug        # Android, on the offline demo backend
 open iosApp/iosApp.xcodeproj              # iOS
 ```
 
-No Firebase project is needed to try it: without `composeApp/google-services.json` the build
+No Firebase project is needed to try it: without `androidApp/google-services.json` the build
 uses a placeholder. The demo backend accepts any password except `WrongPass`.
 
 For a signed iOS build on a device, put your team in `iosApp/Configuration/Local.xcconfig`
@@ -44,6 +44,8 @@ For a signed iOS build on a device, put your team in `iosApp/Configuration/Local
 
 ## What is in it
 
+- **Layout**: `:androidApp` (the Android application), `:composeApp` (shared Compose UI and the
+  iOS framework), `:core:*` and `:feature:*` libraries on AGP 9's Kotlin Multiplatform plugin.
 - **Feature modules split into `api` and `impl`**; the build fails if an `impl` depends on another.
 - **A small MVI** (`BaseMviViewModel`) with custom detekt rules.
 - **Networking**: Ktor with token refresh, retries for idempotent calls, redacted logging,

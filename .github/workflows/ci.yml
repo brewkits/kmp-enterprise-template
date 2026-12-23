@@ -90,7 +90,7 @@ jobs:
           ./.github/ci/check-detekt-baselines.sh FETCH_HEAD
 
       - name: Android Lint
-        run: ./gradlew :composeApp:lintDebug
+        run: ./gradlew :androidApp:lintDebug
 
       - name: Binary compatibility (public API of :api modules)
         run: ./gradlew apiCheck
@@ -100,13 +100,13 @@ jobs:
         run: ./.github/ci/check-proguard-rules.sh
 
       - name: Dependency Guard (release classpath baseline)
-        run: ./gradlew :composeApp:dependencyGuard
+        run: ./gradlew :androidApp:dependencyGuard
 
       # Scans exactly what ships: the release classpath that Dependency Guard pins.
       - name: Write lockfile for the vulnerability scan
         run: |
           mkdir -p build/osv
-          sed 's/$/=releaseRuntimeClasspath/' composeApp/dependencies/releaseRuntimeClasspath.txt > build/osv/gradle.lockfile
+          sed 's/$/=releaseRuntimeClasspath/' androidApp/dependencies/releaseRuntimeClasspath.txt > build/osv/gradle.lockfile
 
       - name: Known vulnerabilities (OSV)
         uses: google/osv-scanner-action/osv-scanner-action@6bc832ee85d316ab9aeccf71929026841bd0e1ee # v2.7.1
@@ -146,7 +146,7 @@ jobs:
         run: ./.github/ci/provide-google-services.sh
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testAndroidHostTest
 
       - name: Coverage report
         run: ./gradlew koverXmlReport
@@ -158,7 +158,7 @@ jobs:
         run: ./gradlew koverVerify
 
       - name: Visual regression (Roborazzi)
-        run: ./gradlew :core:ui:verifyRoborazziDebug
+        run: ./gradlew :core:ui:verifyRoborazziAndroidHostTest
 
       - name: Upload test & coverage reports on failure
         if: failure()
@@ -194,19 +194,19 @@ jobs:
         run: ./.github/ci/provide-google-services.sh
 
       - name: Assemble debug APK
-        run: ./gradlew :composeApp:assembleDebug
+        run: ./gradlew :androidApp:assembleDebug
 
       # The release path — R8 shrinking, resource shrinking, consumer ProGuard rules — was
       # never exercised in CI, so a minification regression would only have surfaced at
       # release time. No keystore is needed: the signing config is attached only when one is
       # present, so this produces a fully minified unsigned APK.
       - name: Assemble release APK (R8)
-        run: ./gradlew :composeApp:assembleRelease -Papp.env=demo
+        run: ./gradlew :androidApp:assembleRelease -Papp.env=demo
 
       - name: APK size budget
         run: |
           set -euo pipefail
-          APK=$(ls composeApp/build/outputs/apk/release/*.apk | head -1)
+          APK=$(ls androidApp/build/outputs/apk/release/*.apk | head -1)
           MAX_MB=30
           SIZE_MB=$(echo "scale=2; $(stat -c%s "$APK") / 1048576" | bc)
           echo "Release APK: ${SIZE_MB} MB (budget ${MAX_MB} MB)"
@@ -219,7 +219,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: apks
-          path: composeApp/build/outputs/apk/**/*.apk
+          path: androidApp/build/outputs/apk/**/*.apk
           retention-days: 7
 
   # ── Gate 4: end-to-end flows on an emulator ──────────────────────────────────────────
@@ -250,8 +250,8 @@ jobs:
       # Built before the emulator boots, so its time goes to running tests, not compiling.
       - name: Assemble debug APK (demo backend) and on-device test APKs
         run: >-
-          ./gradlew :composeApp:assembleDebug
-          :core:storage:assembleDebugAndroidTest :core:common:assembleDebugAndroidTest
+          ./gradlew :androidApp:assembleDebug
+          :core:storage:assembleAndroidDeviceTest :core:common:assembleAndroidDeviceTest
 
       # A pinned, checksummed release rather than the pipe-to-shell installer.
       - name: Install Maestro
@@ -296,7 +296,7 @@ jobs:
           # too (doc/guides/DEVICE_TESTING_GUIDE.md).
           script: |
             ./scripts/e2e.sh
-            ./gradlew :core:storage:connectedDebugAndroidTest :core:common:connectedDebugAndroidTest
+            ./gradlew :core:storage:connectedAndroidDeviceTest :core:common:connectedAndroidDeviceTest
 
       - name: Upload Maestro screenshots and logs on failure
         if: failure()

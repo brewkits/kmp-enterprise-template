@@ -12,7 +12,7 @@ brew install lefthook && ./scripts/setup-hooks.sh   # once
 - A bug fix comes with a test that fails without it.
 - New UI strings go in every language (`values`, `values-vi`, `values-ja`).
 - A changed public API of an `:api` module needs `./gradlew apiDump`; a changed dependency
-  needs `./gradlew :composeApp:dependencyGuardBaseline`.
+  needs `./gradlew :androidApp:dependencyGuardBaseline`.
 - Do not upgrade AGP past 8.x; the build refuses it.
 - Do not commit secrets, `google-services.json`, signing files or personal paths.
 

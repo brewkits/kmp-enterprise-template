@@ -19,16 +19,16 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "0.10.0"
 }
 
-// AGP is pinned to 8.x: AGP 9 breaks the KMP module structure. Android Studio's AGP Upgrade
-// Assistant rewrites it in one click, so fail here, before plugins resolve, with a readable reason.
-val pinnedAgpVersion =
+// Library modules use AGP 9's com.android.kotlin.multiplatform.library plugin (through the
+// kmp.multiplatform.library convention) and the app lives in :androidApp. AGP 8 cannot build
+// that layout, so fail here, before plugins resolve, with a readable reason.
+val agpVersion =
     Regex("""(?m)^agp\s*=\s*"([^"]+)"""")
         .find(file("gradle/libs.versions.toml").readText())
         ?.groupValues
         ?.get(1)
-require(pinnedAgpVersion?.startsWith("8.") == true) {
-    "AGP must stay on 8.x, but gradle/libs.versions.toml says '$pinnedAgpVersion'. " +
-        "Revert gradle.properties, gradle/libs.versions.toml and gradle-wrapper.properties."
+require(agpVersion?.substringBefore('.')?.toIntOrNull()?.let { it >= 9 } == true) {
+    "This build needs AGP 9 or later, but gradle/libs.versions.toml says '$agpVersion'."
 }
 
 dependencyResolutionManagement {
@@ -44,6 +44,7 @@ dependencyResolutionManagement {
     }
 }
 
+include(":androidApp")
 include(":composeApp")
 include(":core:logger")
 include(":core:network")

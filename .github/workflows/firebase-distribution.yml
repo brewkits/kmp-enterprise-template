@@ -56,7 +56,7 @@ jobs:
         env:
           GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
         run: |
-          printf '%s' "$GOOGLE_SERVICES_BASE64" | base64 --decode > composeApp/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_BASE64" | base64 --decode > androidApp/google-services.json
 
       # ── Release notes ──────────────────────────────────────────────────────
       # Generates a human-readable changelog from commits since the last tag.
@@ -76,14 +76,14 @@ jobs:
       - name: Assemble & Upload Debug APK
         env:
           FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
-        run: ./gradlew :composeApp:assembleDebug appDistributionUploadDebug
+        run: ./gradlew :androidApp:assembleDebug appDistributionUploadDebug
 
       # ── APK size gate ──────────────────────────────────────────────────────
       # Alerts when the debug APK grows beyond the threshold — catches accidental
       # large asset additions before they reach the release build.
       - name: APK Size Check (warn at 50 MB)
         run: |
-          APK=$(find composeApp/build/outputs/apk/debug -name "*.apk" | head -1)
+          APK=$(find androidApp/build/outputs/apk/debug -name "*.apk" | head -1)
           if [ -z "$APK" ]; then echo "APK not found — skipping size check"; exit 0; fi
           SIZE_KB=$(du -k "$APK" | cut -f1)
           SIZE_MB=$((SIZE_KB / 1024))
@@ -100,7 +100,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: debug-apk-${{ github.sha }}
-          path: composeApp/build/outputs/apk/debug/*.apk
+          path: androidApp/build/outputs/apk/debug/*.apk
           retention-days: 14
 
       # ── Cleanup ────────────────────────────────────────────────────────────

@@ -1,4 +1,0 @@
-public abstract interface class com/kmp/base/feature/login/api/LoginFeatureApi {
-	public abstract fun LoginScreen (Landroidx/compose/runtime/Composer;I)V
-}
-

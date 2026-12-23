@@ -28,3 +28,12 @@ them when resolved.
 - No Android App Links / iOS Universal Links: the `https://kmpbase.com` hosts accepted by
   `DeepLinkRouter` need `assetlinks.json` / `apple-app-site-association` and an `autoVerify`
   intent filter / Associated Domains entitlement.
+
+## API dumps miss androidMain-only public API
+
+Since AGP 9, contract modules use the `com.android.kotlin.multiplatform.library` target, which
+binary-compatibility-validator cannot read (KT-85950, fix expected in Kotlin 2.4.20). `apiCheck`
+therefore validates the klib dump (`api/*.klib.api`), which covers all commonMain declarations
+but not public API declared only in androidMain. When the project moves to Kotlin 2.4.20+,
+switch to the Kotlin Gradle plugin's built-in `abiValidation` and restore the JVM dump.
+

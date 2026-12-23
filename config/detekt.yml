@@ -10,6 +10,9 @@ naming:
   FunctionNaming:
     active: true
     functionPattern: '[a-z][a-zA-Z0-9]*|[A-Z][a-zA-Z0-9]*' # Allow PascalCase for @Composable
+    # Detekt's default test-source excludes plus AGP 9's KMP test source sets
+    # (androidHostTest / androidDeviceTest), which the defaults do not know yet.
+    excludes: &testSources ['**/test/**', '**/androidTest/**', '**/commonTest/**', '**/jvmTest/**', '**/androidUnitTest/**', '**/androidInstrumentedTest/**', '**/androidHostTest/**', '**/androidDeviceTest/**', '**/jsTest/**', '**/iosTest/**']
   ConstructorParameterNaming:
     active: true
     parameterPattern: '[a-z][A-Za-z0-9]*|_?[a-z][A-Za-z0-9]*'
@@ -25,12 +28,22 @@ style:
     # A number assigned to a named val/const IS the named constant MagicNumber asks for
     # (e.g. `val Primary = Color(0xFF6366F1)`); flagging it only filled the baselines.
     ignorePropertyDeclaration: true
+    excludes: *testSources
 
 complexity:
   active: true
+  TooManyFunctions:
+    active: true
+    excludes: *testSources
   LongMethod:
     active: true
     threshold: 100 # Increased for UI/Nav code
+
+performance:
+  active: true
+  SpreadOperator:
+    active: true
+    excludes: *testSources
 
 exceptions:
   active: true

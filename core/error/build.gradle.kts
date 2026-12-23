@@ -4,6 +4,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.error"
+    }
+
     sourceSets {
         commonMain.dependencies {
             // Logging for error tracking
@@ -21,6 +25,3 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.kmp.base.core.error"
-}

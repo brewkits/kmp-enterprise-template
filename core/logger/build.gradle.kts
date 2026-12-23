@@ -3,6 +3,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.logger"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
@@ -15,9 +19,3 @@ kotlin {
     }
 }
 
-android {
-    namespace = "com.kmp.base.core.logger"
-    buildFeatures {
-        buildConfig = true
-    }
-}

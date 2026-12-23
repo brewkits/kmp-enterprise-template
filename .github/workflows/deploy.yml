@@ -65,7 +65,7 @@ jobs:
         # ids, which must never reach a store build.
         run: |
           : "${GOOGLE_SERVICES_BASE64:?secret GOOGLE_SERVICES_BASE64 is not set}"
-          printf '%s' "$GOOGLE_SERVICES_BASE64" | base64 --decode > composeApp/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_BASE64" | base64 --decode > androidApp/google-services.json
 
       - name: Decode Keystore
         env:

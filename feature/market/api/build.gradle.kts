@@ -4,11 +4,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-android {
-    namespace = "com.kmp.base.feature.market.api"
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.feature.market.api"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))

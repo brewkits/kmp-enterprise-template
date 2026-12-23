@@ -1,6 +1,8 @@
 package com.kmp.base
 
 import android.app.Application
+import com.kmp.base.config.AndroidBuildValues
+import com.kmp.base.config.AppBuildConfig
 import com.kmp.base.core.database.AppDatabase
 import com.kmp.base.di.androidModule
 import com.kmp.base.di.initKoin
@@ -21,6 +23,20 @@ import dev.brewkits.kmpworkmanager.KmpWorkManager
 class MyApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+
+        // First: the shared code reads build-time configuration through AppBuildConfig, and
+        // BuildConfig exists only in this application module.
+        AppBuildConfig.init(
+            AndroidBuildValues(
+                applicationId = BuildConfig.APPLICATION_ID,
+                isDebug = BuildConfig.DEBUG,
+                appEnv = BuildConfig.APP_ENV,
+                sslPin1 = BuildConfig.SSL_PIN_1,
+                sslPin2 = BuildConfig.SSL_PIN_2,
+                versionName = BuildConfig.VERSION_NAME,
+                versionCode = BuildConfig.VERSION_CODE,
+            )
+        )
 
         // Init before Koin so platform functions (isSystemInDarkTheme, etc.) work immediately.
         AppContextProvider.init(this)

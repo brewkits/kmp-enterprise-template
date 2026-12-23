@@ -324,6 +324,7 @@ org.jetbrains.compose.ui:ui-util:1.11.1
 org.jetbrains.compose.ui:ui:1.11.1
 org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22
 org.jetbrains.kotlin:kotlin-parcelize-runtime:1.9.22
+org.jetbrains.kotlin:kotlin-stdlib-common:2.3.21
 org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22
 org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22
 org.jetbrains.kotlin:kotlin-stdlib:2.3.21

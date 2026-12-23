@@ -6,6 +6,10 @@ plugins {
 }
 
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.network"
+    }
+
     sourceSets {
         commonMain.dependencies {
             // Project dependencies
@@ -41,10 +45,6 @@ kotlin {
             // dependencies are now provided by the convention plugin
         }
     }
-}
-
-android {
-    namespace = "com.kmp.base.core.network"
 }
 
 val generateBuildConfig = tasks.register("generateBuildConfig") {

@@ -1,6 +1,5 @@
 plugins {
-    alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    id("kmp.multiplatform.library")
     alias(libs.plugins.room)
     alias(libs.plugins.ksp)
 }
@@ -52,14 +51,8 @@ fun registerSqlcipherBuild(
 }
 
 kotlin {
-    androidTarget {
-        compilations.all {
-            compileTaskProvider.configure {
-                compilerOptions {
-                    jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-                }
-            }
-        }
+    android {
+        namespace = "com.kmp.base.core.database"
     }
 
     // iOS bundles SQLCipher (see src/nativeInterop/sqlcipher and scripts/update_sqlcipher.sh):
@@ -93,8 +86,8 @@ kotlin {
             implementation(libs.androidx.sqlite)
             // BundledSQLiteDriver not needed on Android — SQLCipher provides its own driver
         }
-        // androidUnitTest uses Robolectric; see the testing documentation.
-        val androidUnitTest by getting {
+        // androidHostTest uses Robolectric; see the testing documentation.
+        val androidHostTest by getting {
             dependencies {
                 implementation(libs.androidx.room.testing)
                 implementation(libs.robolectric)
@@ -124,6 +117,17 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
+// MigrationTestHelper reads the exported schemas as test assets. The old android {} block
+// declared them with sourceSets["test"].assets; the KMP library plugin takes them through the
+// variant API instead.
+androidComponents {
+    onVariants { variant ->
+        variant.hostTests.values.forEach { hostTest ->
+            hostTest.sources.assets?.addStaticSourceDirectory("$projectDir/schemas")
+        }
+    }
+}
+
 dependencies {
     // Room schema + actual generation is driven by platform-specific KSP targets.
     // kspCommonMainMetadata is intentionally omitted: Room 2.7.0 + Kotlin 2.1.x generates
@@ -134,32 +138,3 @@ dependencies {
     add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }
 
-android {
-    namespace = "com.kmp.base.core.database"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        // This module does not use the kmp.multiplatform.library convention plugin, which is
-        // what wires consumer-rules.pro elsewhere — so it has to be declared explicitly here.
-        consumerProguardFiles("consumer-rules.pro")
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-    // isIncludeAndroidResources lets Robolectric load Android assets (including the
-    // Room schema JSON files) during unit tests. Without this flag, MigrationTestHelper
-    // throws FileNotFoundException because it reads schemas via AssetManager.
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-        }
-    }
-    // Make the exported Room schema JSON files available to MigrationTestHelper
-    // at test time. Room writes them to schemas/ during compilation; pointing the
-    // unit-test asset path here lets MigrationTestHelper read them without needing
-    // an additional copy step.
-    sourceSets.getByName("test") {
-        assets.srcDirs("$projectDir/schemas")
-    }
-}

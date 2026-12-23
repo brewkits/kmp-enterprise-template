@@ -4,11 +4,11 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-android {
-    namespace = "com.kmp.base.core.miniapp.runtime"
-}
-
 kotlin {
+    android {
+        namespace = "com.kmp.base.core.miniapp.runtime"
+    }
+
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:miniapp-api"))

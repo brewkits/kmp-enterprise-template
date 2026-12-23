@@ -9,7 +9,7 @@ plugins {
     // No versions: AGP and the Kotlin Gradle plugin are already on the build classpath
     // (via build-logic), and Gradle refuses a second, versioned request for them.
     id("com.android.test")
-    id("org.jetbrains.kotlin.android")
+    // No org.jetbrains.kotlin.android: AGP 9 compiles Kotlin itself (built-in Kotlin).
 }
 
 android {
@@ -35,7 +35,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    targetProjectPath = ":composeApp"
+    targetProjectPath = ":androidApp"
     experimentalProperties["android.experimental.self-instrumenting"] = true
 }
 

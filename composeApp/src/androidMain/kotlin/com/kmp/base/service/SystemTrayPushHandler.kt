@@ -3,7 +3,6 @@ package com.kmp.base.service
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import com.kmp.base.MainActivity
 import com.kmp.base.core.common.notification.PushNotificationHandler
 import com.kmp.base.core.common.notification.PushPayload
 import com.kmp.base.core.common.notification.PushType
@@ -27,7 +26,9 @@ class SystemTrayPushHandler(
         } else {
             payload.id.hashCode()
         }
-        val intent = Intent(context, MainActivity::class.java)
+        // The app's launcher activity, resolved at run time: this library cannot name the
+        // application module's MainActivity.
+        val intent = (context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent())
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .putExtra("deepLink", payload.deepLink)
         NotificationChannelManager.showNotification(

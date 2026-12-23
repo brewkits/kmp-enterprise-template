@@ -17,13 +17,13 @@ production application.
 ./gradlew detekt
 
 # Verify API compatibility and dependency constraints
-./gradlew apiCheck :composeApp:dependencyGuard
+./gradlew apiCheck :androidApp:dependencyGuard
 
 # Verify the configured aggregate line-coverage floor
 ./gradlew koverVerify
 
 # Build the Android demo release variant
-./gradlew :composeApp:assembleRelease -Papp.env=demo
+./gradlew :androidApp:assembleRelease -Papp.env=demo
 
 # Run Maestro end-to-end flows on a connected Android emulator/device
 ANDROID_SERIAL=<adb-serial> ./scripts/e2e.sh

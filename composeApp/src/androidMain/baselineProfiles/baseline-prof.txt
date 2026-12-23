@@ -1,7 +1,0 @@
-# Baseline Profiles (Inspired by Tivi)
-# This file pre-compiles critical Compose UI paths ahead-of-time (AOT) 
-# to ensure fast cold starts and 60fps scrolling on Android.
-
-com.kmp.base.app.**
-com.kmp.base.ui.home.**
-com.kmp.base.ui.conversation.**

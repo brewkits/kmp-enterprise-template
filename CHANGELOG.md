@@ -14,10 +14,16 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - Coverage floor raised from 62% to 67% (measured 69.1%): tests for the mini-app lifecycle
   and sandbox, the user repository's cache/remote paths and money formatting.
+- Build moved to AGP 9.5 and Gradle 9.6: library modules use the
+  `com.android.kotlin.multiplatform.library` plugin through one convention, the Android app is
+  its own `:androidApp` module, test source sets are `androidHostTest` / `androidDeviceTest`,
+  and the Gradle distribution is checksum-verified.
 
 ### Fixed
 - E2E flows retry the clean launch when the emulator kills the freshly started app.
 - `formatPercent` printed `+-0.00%` for negative zero and tiny negative values.
+- Both hand-written baseline profiles were malformed (AGP 8 never parsed them); replaced with
+  valid rules.
 
 ### Security
 - Supply chain: Gradle wrapper validation, dependency-graph submission, OpenSSF Scorecard,

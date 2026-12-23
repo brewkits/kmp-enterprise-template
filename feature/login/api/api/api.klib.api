@@ -1,0 +1,11 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.login:api>
+abstract interface com.kmp.base.feature.login.api/LoginFeatureApi { // com.kmp.base.feature.login.api/LoginFeatureApi|null[0]
+    abstract fun LoginScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.login.api/LoginFeatureApi.LoginScreen|LoginScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}

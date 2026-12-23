@@ -1,0 +1,91 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.core:miniapp-api>
+abstract interface com.kmp.base.core.miniapp.api/MiniApp { // com.kmp.base.core.miniapp.api/MiniApp|null[0]
+    abstract val manifest // com.kmp.base.core.miniapp.api/MiniApp.manifest|{}manifest[0]
+        abstract fun <get-manifest>(): com.kmp.base.core.miniapp.api/MiniAppManifest // com.kmp.base.core.miniapp.api/MiniApp.manifest.<get-manifest>|<get-manifest>(){}[0]
+
+    abstract var scope // com.kmp.base.core.miniapp.api/MiniApp.scope|{}scope[0]
+        abstract fun <get-scope>(): org.koin.core.scope/Scope? // com.kmp.base.core.miniapp.api/MiniApp.scope.<get-scope>|<get-scope>(){}[0]
+        abstract fun <set-scope>(org.koin.core.scope/Scope?) // com.kmp.base.core.miniapp.api/MiniApp.scope.<set-scope>|<set-scope>(org.koin.core.scope.Scope?){}[0]
+
+    abstract fun Content(kotlin.collections/Map<kotlin/String, kotlin/String>, androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.core.miniapp.api/MiniApp.Content|Content(kotlin.collections.Map<kotlin.String,kotlin.String>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun onCreate() // com.kmp.base.core.miniapp.api/MiniApp.onCreate|onCreate(){}[0]
+    abstract fun onStart() // com.kmp.base.core.miniapp.api/MiniApp.onStart|onStart(){}[0]
+    abstract fun onStop() // com.kmp.base.core.miniapp.api/MiniApp.onStop|onStop(){}[0]
+}
+
+abstract interface com.kmp.base.core.miniapp.api/MiniAppBridge { // com.kmp.base.core.miniapp.api/MiniAppBridge|null[0]
+    abstract fun getPublicPreferences(): kotlinx.coroutines.flow/Flow<kotlin.collections/Map<kotlin/String, kotlin/String>> // com.kmp.base.core.miniapp.api/MiniAppBridge.getPublicPreferences|getPublicPreferences(){}[0]
+    abstract fun navigateTo(kotlin/String) // com.kmp.base.core.miniapp.api/MiniAppBridge.navigateTo|navigateTo(kotlin.String){}[0]
+    abstract fun trackEvent(com.kmp.base.core.common.analytics/AnalyticsEvent) // com.kmp.base.core.miniapp.api/MiniAppBridge.trackEvent|trackEvent(com.kmp.base.core.common.analytics.AnalyticsEvent){}[0]
+    abstract suspend fun requestPermission(kotlin/String): kotlin/Boolean // com.kmp.base.core.miniapp.api/MiniAppBridge.requestPermission|requestPermission(kotlin.String){}[0]
+}
+
+abstract interface com.kmp.base.core.miniapp.api/PermissionProxy { // com.kmp.base.core.miniapp.api/PermissionProxy|null[0]
+    abstract suspend fun requestPermission(kotlin/String, kotlin/String): kotlin/Boolean // com.kmp.base.core.miniapp.api/PermissionProxy.requestPermission|requestPermission(kotlin.String;kotlin.String){}[0]
+}
+
+abstract interface com.kmp.base.core.miniapp.api/PublicPreferencesProvider { // com.kmp.base.core.miniapp.api/PublicPreferencesProvider|null[0]
+    abstract fun getPublicPreferences(): kotlinx.coroutines.flow/Flow<kotlin.collections/Map<kotlin/String, kotlin/String>> // com.kmp.base.core.miniapp.api/PublicPreferencesProvider.getPublicPreferences|getPublicPreferences(){}[0]
+}
+
+final class com.kmp.base.core.miniapp.api/MiniAppManifest { // com.kmp.base.core.miniapp.api/MiniAppManifest|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin/String = ...) // com.kmp.base.core.miniapp.api/MiniAppManifest.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+
+    final val entryDeepLink // com.kmp.base.core.miniapp.api/MiniAppManifest.entryDeepLink|{}entryDeepLink[0]
+        final fun <get-entryDeepLink>(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.entryDeepLink.<get-entryDeepLink>|<get-entryDeepLink>(){}[0]
+    final val iconUrl // com.kmp.base.core.miniapp.api/MiniAppManifest.iconUrl|{}iconUrl[0]
+        final fun <get-iconUrl>(): kotlin/String? // com.kmp.base.core.miniapp.api/MiniAppManifest.iconUrl.<get-iconUrl>|<get-iconUrl>(){}[0]
+    final val id // com.kmp.base.core.miniapp.api/MiniAppManifest.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.id.<get-id>|<get-id>(){}[0]
+    final val name // com.kmp.base.core.miniapp.api/MiniAppManifest.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.name.<get-name>|<get-name>(){}[0]
+    final val requiredPermissions // com.kmp.base.core.miniapp.api/MiniAppManifest.requiredPermissions|{}requiredPermissions[0]
+        final fun <get-requiredPermissions>(): kotlin.collections/List<kotlin/String> // com.kmp.base.core.miniapp.api/MiniAppManifest.requiredPermissions.<get-requiredPermissions>|<get-requiredPermissions>(){}[0]
+    final val signature // com.kmp.base.core.miniapp.api/MiniAppManifest.signature|{}signature[0]
+        final fun <get-signature>(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.signature.<get-signature>|<get-signature>(){}[0]
+    final val version // com.kmp.base.core.miniapp.api/MiniAppManifest.version|{}version[0]
+        final fun <get-version>(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.version.<get-version>|<get-version>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.kmp.base.core.miniapp.api/MiniAppManifest.component4|component4(){}[0]
+    final fun component5(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/List<kotlin/String> // com.kmp.base.core.miniapp.api/MiniAppManifest.component6|component6(){}[0]
+    final fun component7(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.component7|component7(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String = ...): com.kmp.base.core.miniapp.api/MiniAppManifest // com.kmp.base.core.miniapp.api/MiniAppManifest.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.core.miniapp.api/MiniAppManifest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.core.miniapp.api/MiniAppManifest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.core.miniapp.api/MiniAppManifest.toString|toString(){}[0]
+}
+
+final class com.kmp.base.core.miniapp.api/MiniAppRegistry { // com.kmp.base.core.miniapp.api/MiniAppRegistry|null[0]
+    constructor <init>() // com.kmp.base.core.miniapp.api/MiniAppRegistry.<init>|<init>(){}[0]
+
+    final val registeredApps // com.kmp.base.core.miniapp.api/MiniAppRegistry.registeredApps|{}registeredApps[0]
+        final fun <get-registeredApps>(): kotlinx.coroutines.flow/Flow<kotlin.collections/Map<kotlin/String, com.kmp.base.core.miniapp.api/MiniApp>> // com.kmp.base.core.miniapp.api/MiniAppRegistry.registeredApps.<get-registeredApps>|<get-registeredApps>(){}[0]
+
+    final fun getAllApps(): kotlin.collections/List<com.kmp.base.core.miniapp.api/MiniApp> // com.kmp.base.core.miniapp.api/MiniAppRegistry.getAllApps|getAllApps(){}[0]
+    final fun getApp(kotlin/String): com.kmp.base.core.miniapp.api/MiniApp? // com.kmp.base.core.miniapp.api/MiniAppRegistry.getApp|getApp(kotlin.String){}[0]
+    final fun register(com.kmp.base.core.miniapp.api/MiniApp) // com.kmp.base.core.miniapp.api/MiniAppRegistry.register|register(com.kmp.base.core.miniapp.api.MiniApp){}[0]
+    final fun registerAll(kotlin.collections/List<com.kmp.base.core.miniapp.api/MiniApp>) // com.kmp.base.core.miniapp.api/MiniAppRegistry.registerAll|registerAll(kotlin.collections.List<com.kmp.base.core.miniapp.api.MiniApp>){}[0]
+}
+
+final class com.kmp.base.core.miniapp.api/MiniAppSecurityException : kotlin/Exception { // com.kmp.base.core.miniapp.api/MiniAppSecurityException|null[0]
+    constructor <init>(kotlin/String) // com.kmp.base.core.miniapp.api/MiniAppSecurityException.<init>|<init>(kotlin.String){}[0]
+}
+
+final val com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop|#static{}com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop[0]
+final val com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop|#static{}com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop[0]
+final val com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop|#static{}com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop[0]
+
+final fun com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop_getter(): kotlin/Int // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop_getter|com_kmp_base_core_miniapp_api_MiniAppManifest$stableprop_getter(){}[0]
+final fun com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop_getter(): kotlin/Int // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop_getter|com_kmp_base_core_miniapp_api_MiniAppRegistry$stableprop_getter(){}[0]
+final fun com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop_getter(): kotlin/Int // com.kmp.base.core.miniapp.api/com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop_getter|com_kmp_base_core_miniapp_api_MiniAppSecurityException$stableprop_getter(){}[0]

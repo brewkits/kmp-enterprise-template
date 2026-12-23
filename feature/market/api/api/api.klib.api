@@ -1,0 +1,127 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.market:api>
+abstract interface com.kmp.base.feature.market.api.repository/MarketRepository { // com.kmp.base.feature.market.api.repository/MarketRepository|null[0]
+    abstract val connectionState // com.kmp.base.feature.market.api.repository/MarketRepository.connectionState|{}connectionState[0]
+        abstract fun <get-connectionState>(): kotlinx.coroutines.flow/StateFlow<com.kmp.base.feature.market.api.model/WebSocketConnectionState> // com.kmp.base.feature.market.api.repository/MarketRepository.connectionState.<get-connectionState>|<get-connectionState>(){}[0]
+
+    abstract fun getMarketStream(): kotlinx.coroutines.flow/Flow<kotlin.collections/List<com.kmp.base.feature.market.api.model/MarketItem>> // com.kmp.base.feature.market.api.repository/MarketRepository.getMarketStream|getMarketStream(){}[0]
+}
+
+abstract interface com.kmp.base.feature.market.api/MarketFeatureApi { // com.kmp.base.feature.market.api/MarketFeatureApi|null[0]
+    abstract fun MarketScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.market.api/MarketFeatureApi.MarketScreen|MarketScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+sealed interface com.kmp.base.feature.market.api/MarketRoute { // com.kmp.base.feature.market.api/MarketRoute|null[0]
+    final object Main : com.kmp.base.feature.market.api/MarketRoute { // com.kmp.base.feature.market.api/MarketRoute.Main|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api/MarketRoute.Main.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api/MarketRoute.Main.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api/MarketRoute.Main.toString|toString(){}[0]
+    }
+}
+
+final class com.kmp.base.feature.market.api.model/MarketItem { // com.kmp.base.feature.market.api.model/MarketItem|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Long, kotlin/Boolean = ...) // com.kmp.base.feature.market.api.model/MarketItem.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Long;kotlin.Boolean){}[0]
+
+    final val change // com.kmp.base.feature.market.api.model/MarketItem.change|{}change[0]
+        final fun <get-change>(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.change.<get-change>|<get-change>(){}[0]
+    final val changePercent // com.kmp.base.feature.market.api.model/MarketItem.changePercent|{}changePercent[0]
+        final fun <get-changePercent>(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.changePercent.<get-changePercent>|<get-changePercent>(){}[0]
+    final val currentPrice // com.kmp.base.feature.market.api.model/MarketItem.currentPrice|{}currentPrice[0]
+        final fun <get-currentPrice>(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.currentPrice.<get-currentPrice>|<get-currentPrice>(){}[0]
+    final val id // com.kmp.base.feature.market.api.model/MarketItem.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.id.<get-id>|<get-id>(){}[0]
+    final val isTrendingUp // com.kmp.base.feature.market.api.model/MarketItem.isTrendingUp|{}isTrendingUp[0]
+        final fun <get-isTrendingUp>(): kotlin/Boolean // com.kmp.base.feature.market.api.model/MarketItem.isTrendingUp.<get-isTrendingUp>|<get-isTrendingUp>(){}[0]
+    final val name // com.kmp.base.feature.market.api.model/MarketItem.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.name.<get-name>|<get-name>(){}[0]
+    final val symbol // com.kmp.base.feature.market.api.model/MarketItem.symbol|{}symbol[0]
+        final fun <get-symbol>(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.symbol.<get-symbol>|<get-symbol>(){}[0]
+    final val volume // com.kmp.base.feature.market.api.model/MarketItem.volume|{}volume[0]
+        final fun <get-volume>(): kotlin/Long // com.kmp.base.feature.market.api.model/MarketItem.volume.<get-volume>|<get-volume>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.component4|component4(){}[0]
+    final fun component5(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.component5|component5(){}[0]
+    final fun component6(): kotlin/Double // com.kmp.base.feature.market.api.model/MarketItem.component6|component6(){}[0]
+    final fun component7(): kotlin/Long // com.kmp.base.feature.market.api.model/MarketItem.component7|component7(){}[0]
+    final fun component8(): kotlin/Boolean // com.kmp.base.feature.market.api.model/MarketItem.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Long = ..., kotlin/Boolean = ...): com.kmp.base.feature.market.api.model/MarketItem // com.kmp.base.feature.market.api.model/MarketItem.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Long;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/MarketItem.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/MarketItem.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/MarketItem.toString|toString(){}[0]
+}
+
+sealed class com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState|null[0]
+    final class Error : com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error|null[0]
+        constructor <init>(kotlin/Throwable) // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.<init>|<init>(kotlin.Throwable){}[0]
+
+        final val cause // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.cause|{}cause[0]
+            final fun <get-cause>(): kotlin/Throwable // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.cause.<get-cause>|<get-cause>(){}[0]
+
+        final fun component1(): kotlin/Throwable // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.component1|component1(){}[0]
+        final fun copy(kotlin/Throwable = ...): com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.copy|copy(kotlin.Throwable){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Error.toString|toString(){}[0]
+    }
+
+    final class Reconnecting : com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting|null[0]
+        constructor <init>(kotlin/Int, kotlin/Long) // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.<init>|<init>(kotlin.Int;kotlin.Long){}[0]
+
+        final val attemptNumber // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.attemptNumber|{}attemptNumber[0]
+            final fun <get-attemptNumber>(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.attemptNumber.<get-attemptNumber>|<get-attemptNumber>(){}[0]
+        final val delayMs // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.delayMs|{}delayMs[0]
+            final fun <get-delayMs>(): kotlin/Long // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.delayMs.<get-delayMs>|<get-delayMs>(){}[0]
+
+        final fun component1(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.component2|component2(){}[0]
+        final fun copy(kotlin/Int = ..., kotlin/Long = ...): com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.copy|copy(kotlin.Int;kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Reconnecting.toString|toString(){}[0]
+    }
+
+    final object Connected : com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connected|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connected.toString|toString(){}[0]
+    }
+
+    final object Connecting : com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connecting|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connecting.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connecting.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Connecting.toString|toString(){}[0]
+    }
+
+    final object Disconnected : com.kmp.base.feature.market.api.model/WebSocketConnectionState { // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Disconnected|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Disconnected.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Disconnected.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/WebSocketConnectionState.Disconnected.toString|toString(){}[0]
+    }
+}
+
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop|#static{}com_kmp_base_feature_market_api_model_MarketItem$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop[0]
+final val com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop // com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop|#static{}com_kmp_base_feature_market_api_MarketRoute_Main$stableprop[0]
+
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter|com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connecting$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Disconnected$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Error$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop_getter|com_kmp_base_feature_market_api_MarketRoute_Main$stableprop_getter(){}[0]

@@ -18,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   `com.android.kotlin.multiplatform.library` plugin through one convention, the Android app is
   its own `:androidApp` module, test source sets are `androidHostTest` / `androidDeviceTest`,
   and the Gradle distribution is checksum-verified.
+- API contract dumps are now klib dumps (`api/*.klib.api`): binary-compatibility-validator
+  cannot read the AGP 9 Android target, so the old JVM dumps were no longer checked.
 
 ### Fixed
 - E2E flows retry the clean launch when the emulator kills the freshly started app.

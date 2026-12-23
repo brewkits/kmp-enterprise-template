@@ -288,13 +288,15 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          # On-device tests first (real Android Keystore: secure storage, its migration, the
-          # app-lock key), then the Maestro flows. The app-lock tests skip themselves on an
-          # emulator without an enrolled biometric; run them on a device too
-          # (doc/guides/DEVICE_TESTING_GUIDE.md).
+          # Maestro flows first, then the on-device tests (real Android Keystore: secure
+          # storage, its migration, the app-lock key). In the other order the busy emulator's
+          # launcher raised an "isn't responding" dialog over the app and every flow failed;
+          # the instrumented tests need no UI, so they are unaffected by it. The app-lock tests
+          # skip themselves on an emulator without an enrolled biometric; run them on a device
+          # too (doc/guides/DEVICE_TESTING_GUIDE.md).
           script: |
-            ./gradlew :core:storage:connectedDebugAndroidTest :core:common:connectedDebugAndroidTest
             ./scripts/e2e.sh
+            ./gradlew :core:storage:connectedDebugAndroidTest :core:common:connectedDebugAndroidTest
 
       - name: Upload Maestro screenshots and logs on failure
         if: failure()

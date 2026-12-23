@@ -19,6 +19,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import io.ktor.client.engine.mock.respond
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.toList
+import com.kmp.base.core.common.model.DataResult
 
 internal class UserRepositoryImplTest {
     private class FakeUserDao : UserDao {
@@ -67,17 +72,19 @@ internal class UserRepositoryImplTest {
 
     private fun repository(
         ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Unconfined,
+        engine: io.ktor.client.engine.HttpClientEngine? = null,
+        crypto: AesCrypto = PlainCrypto,
         userDao: suspend () -> UserDao
     ) = UserRepositoryImpl(
         remoteDataSource = UserRemoteDataSource(
-            NetworkClient(Environment.DEMO, NoTokens, AuthConfig.EMPTY, Json),
+            NetworkClient(Environment.DEMO, NoTokens, AuthConfig.EMPTY, Json, engine),
             PassThroughNormalizer,
             UserRepositoryTest.FakeLocalStorage(),
             AppFlavor.DEMO
         ),
         userDao = userDao,
         localStorage = UserRepositoryTest.FakeLocalStorage(),
-        crypto = PlainCrypto,
+        crypto = crypto,
         ioDispatcher = ioDispatcher
     )
 
@@ -108,5 +115,72 @@ internal class UserRepositoryImplTest {
 
             assertEquals("Alice", user?.name)
             assertEquals(1, opened)
+        }
+
+    // ── getProfile ──────────────────────────────────────────────────────────
+
+    private fun failingServer() =
+        io.ktor.client.engine.mock.MockEngine { _ ->
+            respond("", io.ktor.http.HttpStatusCode.InternalServerError)
+        }
+
+    @Test
+    fun `the cached profile is emitted first, then the fresh one, which is cached`() =
+        runTest {
+            val dao = FakeUserDao().apply { insertUser(UserEntity("1", "old@b.c", "Old", null, null)) }
+            val results = repository { dao }.getProfile("1").toList()
+
+            assertEquals(listOf("Old", "Demo Admin"), results.map { (it as DataResult.Success).data.name })
+            assertEquals(
+                "Demo Admin",
+                dao.users.value
+                    .single()
+                    .name
+            )
+        }
+
+    @Test
+    fun `a server error with nothing cached is reported`() =
+        runTest {
+            val results = repository(engine = failingServer()) { FakeUserDao() }.getProfile("2").toList()
+
+            assertIs<DataResult.Error>(results.single())
+        }
+
+    @Test
+    fun `a server error after a cached profile keeps the cached one`() =
+        runTest {
+            val dao = FakeUserDao().apply { insertUser(UserEntity("2", "a@b.c", "Cached", null, null)) }
+            val results = repository(engine = failingServer()) { dao }.getProfile("2").toList()
+
+            assertEquals("Cached", (results.single() as DataResult.Success).data.name)
+        }
+
+    @Test
+    fun `a non-numeric id is answered from cache without a request`() =
+        runTest {
+            val dao = FakeUserDao().apply { insertUser(UserEntity("abc", "a@b.c", "Local", null, null)) }
+
+            val cached = repository { dao }.getProfile("abc").toList()
+            val missing = repository { FakeUserDao() }.getProfile("xyz").toList()
+
+            assertEquals("Local", (cached.single() as DataResult.Success).data.name)
+            assertIs<DataResult.Error>(missing.single())
+        }
+
+    @Test
+    fun `a cached profile that no longer decrypts is discarded, not fatal`() =
+        runTest {
+            val brokenKey = object : AesCrypto {
+                override suspend fun encrypt(plainText: String) = plainText
+
+                override suspend fun decrypt(cipherText: String): String = error("key changed")
+            }
+            val dao = FakeUserDao().apply { insertUser(UserEntity("abc", "a@b.c", "Local", null, null)) }
+
+            val flowUser = repository(crypto = brokenKey) { dao }.getUserFlow().first()
+
+            assertEquals(null, flowUser)
+            assertTrue(dao.users.value.isEmpty())
         }
 }

@@ -94,7 +94,6 @@ secrets.xml
 google-services.json
 GoogleService-Info.plist
 test_crypto.kt
-TECHNICAL_DEBT.md
 
 # Log files
 *.log

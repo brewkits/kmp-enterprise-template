@@ -1,8 +1,14 @@
-# Thông tin App Store Connect
-app_identifier("com.kmp.base") # Bundle ID chung cho cả Android và iOS
-apple_id("dev@yourcompany.com") # Tài khoản Developer Apple
-itc_team_id("123456789") # Team ID trên App Store Connect (Lấy trong URL)
+# App identity for fastlane. Store credentials come from the environment (see
+# .github/workflows/deploy.yml); App Store Connect uses an API key, so no Apple ID is needed.
 
-# Thông tin Google Play
-json_key_file(ENV["SUPPLY_JSON_KEY"]) # Đường dẫn tới file JSON, truyền qua biến môi trường
-package_name("com.kmp.base") # Application ID trên Play Store
+for_platform :android do
+  package_name("com.kmp.base") # applicationId in composeApp/build.gradle.kts
+  json_key_file(ENV["SUPPLY_JSON_KEY"]) # path to the Play service-account JSON
+end
+
+for_platform :ios do
+  # Must match PRODUCT_BUNDLE_IDENTIFIER in iosApp/Configuration/Config.xcconfig. This was
+  # "com.kmp.base", which is not the iOS bundle id, so uploads targeted the wrong app record.
+  app_identifier(ENV.fetch("IOS_BUNDLE_ID", "com.kmp.base.KmpBase"))
+  team_id(ENV["APPLE_TEAM_ID"]) if ENV["APPLE_TEAM_ID"]
+end

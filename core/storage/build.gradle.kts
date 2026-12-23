@@ -29,6 +29,12 @@ kotlin {
             implementation(libs.cryptography.provider.cryptokit)
         }
 
+        // Run on a device or emulator: ./gradlew :<module>:connectedDebugAndroidTest
+        androidInstrumentedTest.dependencies {
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.junit)
+            implementation("org.jetbrains.kotlin:kotlin-test-junit")
+        }
         commonTest.dependencies {
             // dependencies are now provided by the convention plugin
         }

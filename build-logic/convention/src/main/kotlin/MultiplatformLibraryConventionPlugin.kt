@@ -71,6 +71,9 @@ class MultiplatformLibraryConventionPlugin : Plugin<Project> {
                 compileSdk = compileSdkVersion
                 defaultConfig {
                     minSdk = 26
+                    // On-device tests (src/androidInstrumentedTest) for code that needs real
+                    // Android Keystore / platform behaviour a JVM test cannot provide.
+                    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     // Auto-include consumer-rules.pro when the file exists in the module root.
                     // These rules propagate to any app that depends on this library AAR.
                     if (target.file("consumer-rules.pro").exists()) {

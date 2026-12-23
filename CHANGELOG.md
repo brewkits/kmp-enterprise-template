@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
+  run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
+  checks a device still needs.
+
+### Fixed
+- E2E flows retry the clean launch when the emulator kills the freshly started app.
+
 ### Security
 - Supply chain: Gradle wrapper validation, dependency-graph submission, OpenSSF Scorecard,
   an SBOM attached to every release and SLSA build-provenance attestations for store bundles.

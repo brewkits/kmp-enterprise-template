@@ -247,8 +247,11 @@ jobs:
           GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
         run: ./.github/ci/provide-google-services.sh
 
-      - name: Assemble debug APK (demo backend)
-        run: ./gradlew :composeApp:assembleDebug
+      # Built before the emulator boots, so its time goes to running tests, not compiling.
+      - name: Assemble debug APK (demo backend) and on-device test APKs
+        run: >-
+          ./gradlew :composeApp:assembleDebug
+          :core:storage:assembleDebugAndroidTest :core:common:assembleDebugAndroidTest
 
       # A pinned, checksummed release rather than the pipe-to-shell installer.
       - name: Install Maestro
@@ -285,7 +288,13 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
-          script: ./scripts/e2e.sh
+          # On-device tests first (real Android Keystore: secure storage, its migration, the
+          # app-lock key), then the Maestro flows. The app-lock tests skip themselves on an
+          # emulator without an enrolled biometric; run them on a device too
+          # (doc/guides/DEVICE_TESTING_GUIDE.md).
+          script: |
+            ./gradlew :core:storage:connectedDebugAndroidTest :core:common:connectedDebugAndroidTest
+            ./scripts/e2e.sh
 
       - name: Upload Maestro screenshots and logs on failure
         if: failure()
@@ -294,6 +303,14 @@ jobs:
           name: maestro-report
           path: build/maestro/**
           include-hidden-files: true
+          retention-days: 7
+
+      - name: Upload on-device test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: device-test-report
+          path: core/*/build/reports/androidTests/connected/**
           retention-days: 7
 
   # ── Gate 5: iOS ───────────────────────────────────────────────────────────────────────

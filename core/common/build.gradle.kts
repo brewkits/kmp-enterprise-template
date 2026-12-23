@@ -50,6 +50,12 @@ kotlin {
                 implementation(libs.robolectric)
             }
         }
+        // Run on a device or emulator: ./gradlew :<module>:connectedDebugAndroidTest
+        androidInstrumentedTest.dependencies {
+            implementation(libs.androidx.test.runner)
+            implementation(libs.androidx.test.junit)
+            implementation("org.jetbrains.kotlin:kotlin-test-junit")
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)

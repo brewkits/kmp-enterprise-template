@@ -50,7 +50,7 @@ kotlin {
             }
         }
         // Run on a device or emulator: ./gradlew :<module>:connectedDebugAndroidTest
-        androidInstrumentedTest.dependencies {
+        androidDeviceTest.dependencies {
             implementation(libs.androidx.test.runner)
             implementation(libs.androidx.test.junit)
             implementation("org.jetbrains.kotlin:kotlin-test-junit")

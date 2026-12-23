@@ -10,7 +10,7 @@ check before a release.
 Run on a connected phone (or an emulator):
 
 ```bash
-./gradlew :core:storage:connectedDebugAndroidTest :core:common:connectedDebugAndroidTest
+./gradlew :core:storage:connectedAndroidDeviceTest :core:common:connectedAndroidDeviceTest
 # with several devices attached: ANDROID_SERIAL=<serial> ./gradlew ...
 ```
 

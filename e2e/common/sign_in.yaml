@@ -1,18 +1,7 @@
 appId: com.kmp.base
 ---
 # Starts from a clean install state and signs in with the demo backend.
-# Retried: clearing the app's data force-stops it, and launching again before Android has
-# finished removing the old task can get the new process killed ("Destroy timeout of
-# remove-task"), leaving an empty window. That is the emulator, not the app.
-- retry:
-    maxRetries: 2
-    commands:
-      - launchApp:
-          clearState: true
-      - extendedWaitUntil:
-          visible:
-            id: "login_button"
-          timeout: 30000
+- runFlow: clean_launch.yaml
 - tapOn:
     id: "email_field"
 - eraseText: 50

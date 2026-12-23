@@ -1,5 +1,9 @@
 # KMP Base
 
+[![CI](https://github.com/brewkits/kmp-enterprise-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brewkits/kmp-enterprise-template/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/brewkits/kmp-enterprise-template/badge)](https://scorecard.dev/viewer/?uri=github.com/brewkits/kmp-enterprise-template)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 A Kotlin Multiplatform application template for Android and iOS, with a shared Compose UI.
 
 It is a **starting point, not a finished product**: the architecture, build gates and security

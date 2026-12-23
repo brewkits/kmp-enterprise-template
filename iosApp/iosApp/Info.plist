@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Name under the home-screen icon: the demo product's fictional brand. -->
+	<key>CFBundleDisplayName</key>
+	<string>Tessly</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 

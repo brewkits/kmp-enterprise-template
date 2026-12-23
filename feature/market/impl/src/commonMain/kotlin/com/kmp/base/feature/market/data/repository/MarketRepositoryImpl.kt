@@ -9,6 +9,7 @@ import com.kmp.base.core.logger.AppLogger
 import com.kmp.base.core.network.AppFlavor
 import com.kmp.base.core.network.Environment
 import com.kmp.base.feature.market.api.model.MarketItem
+import com.kmp.base.feature.market.api.model.DemoAssets
 import com.kmp.base.feature.market.api.model.WebSocketConnectionState
 import com.kmp.base.feature.market.api.repository.MarketRepository
 import io.ktor.client.HttpClient
@@ -164,23 +165,7 @@ class MarketRepositoryImpl(
 
     // ── Simulated local flow (DEMO / DEV) ────────────────────────────────────
 
-    private val baseStocks = listOf(
-        Triple("AAPL", "Apple Inc.", 185.2),
-        Triple("MSFT", "Microsoft Corp.", 421.0),
-        Triple("GOOGL", "Alphabet Inc.", 168.0),
-        Triple("AMZN", "Amazon.com Inc.", 182.0),
-        Triple("NVDA", "NVIDIA Corp.", 890.5),
-        Triple("META", "Meta Platforms", 492.0),
-        Triple("TSLA", "Tesla Inc.", 244.0),
-        Triple("BRK.B", "Berkshire Hathaway", 412.0),
-        Triple("V", "Visa Inc.", 276.0),
-        Triple("JPM", "JPMorgan Chase", 198.0),
-        Triple("BTC", "Bitcoin", 64200.0),
-        Triple("ETH", "Ethereum", 3450.0),
-        Triple("SOL", "Solana", 148.0),
-        Triple("ADA", "Cardano", 0.45),
-        Triple("XRP", "Ripple", 0.52),
-    )
+    private val baseStocks = DemoAssets.all.map { Triple(it.symbol, it.name, it.referencePrice) }
 
     private val initialItems = (0 until 100).map { index ->
         val base = baseStocks[index % baseStocks.size]

@@ -10,7 +10,7 @@
     <string name="required_password">Password is required</string>
 
     <!-- Login screen -->
-    <string name="login_app_name">BrewKits</string>
+    <string name="login_app_name">Tessly</string>
     <string name="login_app_tagline">Brewing Financial Success</string>
     <string name="login_field_email">Email Address</string>
     <string name="login_field_password">Password</string>

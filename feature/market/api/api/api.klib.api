@@ -25,6 +25,25 @@ sealed interface com.kmp.base.feature.market.api/MarketRoute { // com.kmp.base.f
     }
 }
 
+final class com.kmp.base.feature.market.api.model/DemoAsset { // com.kmp.base.feature.market.api.model/DemoAsset|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Double) // com.kmp.base.feature.market.api.model/DemoAsset.<init>|<init>(kotlin.String;kotlin.String;kotlin.Double){}[0]
+
+    final val name // com.kmp.base.feature.market.api.model/DemoAsset.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.kmp.base.feature.market.api.model/DemoAsset.name.<get-name>|<get-name>(){}[0]
+    final val referencePrice // com.kmp.base.feature.market.api.model/DemoAsset.referencePrice|{}referencePrice[0]
+        final fun <get-referencePrice>(): kotlin/Double // com.kmp.base.feature.market.api.model/DemoAsset.referencePrice.<get-referencePrice>|<get-referencePrice>(){}[0]
+    final val symbol // com.kmp.base.feature.market.api.model/DemoAsset.symbol|{}symbol[0]
+        final fun <get-symbol>(): kotlin/String // com.kmp.base.feature.market.api.model/DemoAsset.symbol.<get-symbol>|<get-symbol>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.feature.market.api.model/DemoAsset.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.feature.market.api.model/DemoAsset.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // com.kmp.base.feature.market.api.model/DemoAsset.component3|component3(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Double = ...): com.kmp.base.feature.market.api.model/DemoAsset // com.kmp.base.feature.market.api.model/DemoAsset.copy|copy(kotlin.String;kotlin.String;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.market.api.model/DemoAsset.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.market.api.model/DemoAsset.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.market.api.model/DemoAsset.toString|toString(){}[0]
+}
+
 final class com.kmp.base.feature.market.api.model/MarketItem { // com.kmp.base.feature.market.api.model/MarketItem|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/Double, kotlin/Double, kotlin/Double, kotlin/Long, kotlin/Boolean = ...) // com.kmp.base.feature.market.api.model/MarketItem.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.Double;kotlin.Double;kotlin.Double;kotlin.Long;kotlin.Boolean){}[0]
 
@@ -108,6 +127,15 @@ sealed class com.kmp.base.feature.market.api.model/WebSocketConnectionState { //
     }
 }
 
+final object com.kmp.base.feature.market.api.model/DemoAssets { // com.kmp.base.feature.market.api.model/DemoAssets|null[0]
+    final val all // com.kmp.base.feature.market.api.model/DemoAssets.all|{}all[0]
+        final fun <get-all>(): kotlin.collections/List<com.kmp.base.feature.market.api.model/DemoAsset> // com.kmp.base.feature.market.api.model/DemoAssets.all.<get-all>|<get-all>(){}[0]
+
+    final fun bySymbol(kotlin/String): com.kmp.base.feature.market.api.model/DemoAsset // com.kmp.base.feature.market.api.model/DemoAssets.bySymbol|bySymbol(kotlin.String){}[0]
+}
+
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAsset$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAsset$stableprop|#static{}com_kmp_base_feature_market_api_model_DemoAsset$stableprop[0]
+final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAssets$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAssets$stableprop|#static{}com_kmp_base_feature_market_api_model_DemoAssets$stableprop[0]
 final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop|#static{}com_kmp_base_feature_market_api_model_MarketItem$stableprop[0]
 final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop[0]
 final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop[0]
@@ -117,6 +145,8 @@ final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_
 final val com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop|#static{}com_kmp_base_feature_market_api_model_WebSocketConnectionState_Reconnecting$stableprop[0]
 final val com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop // com.kmp.base.feature.market.api/com_kmp_base_feature_market_api_MarketRoute_Main$stableprop|#static{}com_kmp_base_feature_market_api_MarketRoute_Main$stableprop[0]
 
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAsset$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAsset$stableprop_getter|com_kmp_base_feature_market_api_model_DemoAsset$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAssets$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_DemoAssets$stableprop_getter|com_kmp_base_feature_market_api_model_DemoAssets$stableprop_getter(){}[0]
 final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter|com_kmp_base_feature_market_api_model_MarketItem$stableprop_getter(){}[0]
 final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState$stableprop_getter(){}[0]
 final fun com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter(): kotlin/Int // com.kmp.base.feature.market.api.model/com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter|com_kmp_base_feature_market_api_model_WebSocketConnectionState_Connected$stableprop_getter(){}[0]

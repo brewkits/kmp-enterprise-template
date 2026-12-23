@@ -42,8 +42,8 @@ class AnalyticsTrackerTest {
             AnalyticsEvent.ScreenViewed("home", "push") to
                 ("screen_viewed" to mapOf("screen_name" to "home", "source" to "push")),
             AnalyticsEvent.DeepLinkOpened("r") to ("deep_link_opened" to mapOf("route" to "r")),
-            AnalyticsEvent.MarketItemViewed("AAPL", EntryPoint.SEARCH) to
-                ("market_item_viewed" to mapOf("symbol" to "AAPL", "source" to "SEARCH")),
+            AnalyticsEvent.MarketItemViewed("HLXR", EntryPoint.SEARCH) to
+                ("market_item_viewed" to mapOf("symbol" to "HLXR", "source" to "SEARCH")),
             AnalyticsEvent.MarketSearched("q", 2) to
                 ("market_searched" to mapOf("query_length" to 1, "result_count" to 2)),
             AnalyticsEvent.PortfolioViewed(3) to ("portfolio_viewed" to mapOf("asset_count" to 3)),

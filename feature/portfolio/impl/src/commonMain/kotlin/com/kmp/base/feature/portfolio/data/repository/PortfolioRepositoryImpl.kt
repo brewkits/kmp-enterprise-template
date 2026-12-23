@@ -1,5 +1,6 @@
 package com.kmp.base.feature.portfolio.data.repository
 
+import com.kmp.base.feature.market.api.model.DemoAssets
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.money.Money
 import com.kmp.base.core.common.repository.BaseRepository
@@ -23,10 +24,10 @@ class PortfolioRepositoryImpl :
 
             // 💰 All prices stored as Money (Long cents) — no floating-point arithmetic
             val assets = listOf(
-                PortfolioAsset("AAPL", "Apple Inc.", 10.0, Money.fromDollars(150.00), Money.fromDollars(185.20)),
-                PortfolioAsset("BTC", "Bitcoin", 0.5, Money.fromDollars(45000.00), Money.fromDollars(64200.00)),
-                PortfolioAsset("NVDA", "NVIDIA Corp.", 5.0, Money.fromDollars(400.00), Money.fromDollars(890.50)),
-                PortfolioAsset("ETH", "Ethereum", 2.0, Money.fromDollars(2500.00), Money.fromDollars(3450.00))
+                holding("HLXR", quantity = 10.0, averageCost = 150.00),
+                holding("BTC", quantity = 0.5, averageCost = 45000.00),
+                holding("QBIT", quantity = 5.0, averageCost = 400.00),
+                holding("ETH", quantity = 2.0, averageCost = 2500.00),
             )
 
             val totalValue = assets.fold(Money.ZERO) { acc, a -> acc + a.totalValue }
@@ -42,4 +43,20 @@ class PortfolioRepositoryImpl :
 
             emit(DataResult.Success(info))
         }
+}
+
+/** A sample holding priced from the shared demo catalogue (fictional companies only). */
+private fun holding(
+    symbol: String,
+    quantity: Double,
+    averageCost: Double
+): PortfolioAsset {
+    val asset = DemoAssets.bySymbol(symbol)
+    return PortfolioAsset(
+        asset.symbol,
+        asset.name,
+        quantity,
+        Money.fromDollars(averageCost),
+        Money.fromDollars(asset.referencePrice),
+    )
 }

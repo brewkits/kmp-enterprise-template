@@ -10,7 +10,7 @@
     <string name="required_password">Bắt buộc nhập mật khẩu</string>
 
     <!-- Login screen -->
-    <string name="login_app_name">BrewKits</string>
+    <string name="login_app_name">Tessly</string>
     <string name="login_app_tagline">Pha chế Thành công Tài chính</string>
     <string name="login_field_email">Địa chỉ Email</string>
     <string name="login_field_password">Mật khẩu</string>

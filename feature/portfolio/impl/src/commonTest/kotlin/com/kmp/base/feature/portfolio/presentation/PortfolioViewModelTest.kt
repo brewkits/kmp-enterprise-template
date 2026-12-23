@@ -37,7 +37,14 @@ internal class PortfolioViewModelTest {
             dailyChange = Money.fromDollars(10.0),
             dailyChangePercent = 1.0,
             assets = persistentListOf(
-                PortfolioAsset("AAPL", "Apple", 10.0, Money.fromDollars(150.0), Money.fromDollars(150.0)) // Value = $1500
+                // Value = $1500
+                PortfolioAsset(
+                    "HLXR",
+                    "Helix Robotics",
+                    10.0,
+                    Money.fromDollars(150.0),
+                    Money.fromDollars(150.0),
+                ),
             )
         )
 
@@ -108,21 +115,21 @@ internal class PortfolioViewModelTest {
     @Test
     internal fun `portfolio updates total balance when market price changes`() =
         runTest {
-            // Initial AAPL price 150, 10 shares -> 1500 value + 200 cash = 1700
+            // Initial HLXR price 150, 10 shares -> 1500 value + 200 cash = 1700
             // (Wait, FakePortfolioRepository.mockInfo has totalBalance=1000 but assets value=1500,
             //  it's a fake so let's just observe the change)
 
-            // Emit new price for AAPL
+            // Emit new price for HLXR
             marketRepository.emit(
                 listOf(
-                    MarketItem("1", "AAPL", "Apple", 200.0, 0.0, 0.0, 100L)
+                    MarketItem("1", "HLXR", "Helix Robotics", 200.0, 0.0, 0.0, 100L)
                 )
             )
 
             val state = viewModel.state.value
-            val aapl = state.portfolio?.assets?.find { it.symbol == "AAPL" }
-            assertEquals(Money.fromDollars(200.0), aapl?.currentPrice)
-            assertEquals(Money.fromDollars(2000.0), aapl?.totalValue)
+            val hlxr = state.portfolio?.assets?.find { it.symbol == "HLXR" }
+            assertEquals(Money.fromDollars(200.0), hlxr?.currentPrice)
+            assertEquals(Money.fromDollars(2000.0), hlxr?.totalValue)
             // newBalance = $2000 (assets) + $200 (cash) = $2200
             assertEquals(Money.fromDollars(2200.0), state.portfolio?.totalBalance)
             viewModel.clear()

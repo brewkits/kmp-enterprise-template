@@ -1,5 +1,7 @@
 package com.kmp.base.core.network
 
+import com.kmp.base.core.network.showcase.NetworkInspector
+import com.kmp.base.core.network.showcase.networkInspectorPlugin
 import io.ktor.http.Url
 import io.ktor.client.statement.request
 import io.ktor.client.HttpClientConfig
@@ -145,7 +147,9 @@ class NetworkClient(
      */
     private val timeoutConfig: TimeoutConfig = TimeoutConfig.DEFAULT,
     /** Device id used in the HMAC secret. Injectable because the platform lookup needs a device. */
-    private val deviceIdProvider: suspend () -> String = { hashedDeviceIdentifier() }
+    private val deviceIdProvider: suspend () -> String = { hashedDeviceIdentifier() },
+    /** Records each request for the in-app inspector (DEMO and DEV only); null records nothing. */
+    private val networkInspector: NetworkInspector? = null,
 ) {
     /**
      * 🛡️ RACE CONDITION GUARD: prevents multiple parallel 401 responses from each
@@ -254,6 +258,7 @@ class NetworkClient(
             level = if (environment.flavor == AppFlavor.PRODUCTION) LogLevel.INFO else LogLevel.ALL
             logger = SanitizedLogger()
         }
+        networkInspector?.let { install(networkInspectorPlugin(it)) }
     }
 
     val client = createHttpClient(environment, engine) {
@@ -500,5 +505,9 @@ class NetworkClient(
                 }
             }
         }
+
+        // Last on purpose: the innermost Send interceptor sees every physical attempt, retries
+        // and post-refresh replays included, with the headers the other plugins added.
+        networkInspector?.let { install(networkInspectorPlugin(it)) }
     }
 }

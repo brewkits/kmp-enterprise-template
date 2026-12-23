@@ -27,6 +27,7 @@ import com.kmp.base.core.common.sync.SyncWorker
 import com.kmp.base.core.common.sync.OutboxDataSource
 import com.kmp.base.core.common.worker.WorkerDependencies
 import com.kmp.base.core.network.resilience.CircuitBreakerRegistry
+import com.kmp.base.core.network.showcase.ShowcaseTools
 import com.kmp.base.core.database.RoomOutboxDataSource
 
 import com.kmp.base.core.database.AppDatabase
@@ -256,18 +257,37 @@ val appModule = module {
     }
      */
 
+    // Inspector (DEMO, DEV) and fault injection (DEMO); ShowcaseTools.DISABLED elsewhere.
+    single { ShowcaseTools.forEnvironment(get()) }
+
     single {
         val env = get<Environment>()
-        // DEMO flavor uses an in-process mock engine — connectivity check not needed.
-        val engine = if (env.flavor == AppFlavor.DEMO) MockNetworkEngine.get(simulatedLatencyMs = 300L) else null
+        val showcase = get<ShowcaseTools>()
+        val chaos = showcase.chaos
+        // DEMO flavor uses an in-process mock engine, which also serves the injected faults.
+        val engine = if (env.flavor == AppFlavor.DEMO) {
+            MockNetworkEngine.get(simulatedLatencyMs = 300L, chaos = chaos)
+        } else {
+            null
+        }
         // Provide connectivity state via lambda so core:network doesn't depend on core:common.
-        val connectivityChecker: (() -> Boolean)? =
-            if (env.flavor == AppFlavor.DEMO) {
-                null
+        // DEMO has no real connection to check; the chaos panel's "offline" switch stands in
+        // for one, so going offline runs the same fail-fast path as on a real device.
+        val connectivityChecker: () -> Boolean =
+            if (chaos != null) {
+                { !chaos.state.value.offline }
             } else {
-                ({ get<ConnectivityObserver>().isConnected.value })
+                { get<ConnectivityObserver>().isConnected.value }
             }
-        NetworkClient(env, get(), get(), get(), engine, connectivityChecker)
+        NetworkClient(
+            environment = env,
+            tokenProvider = get(),
+            authConfig = get(),
+            json = get(),
+            engine = engine,
+            connectivityChecker = connectivityChecker,
+            networkInspector = showcase.inspector,
+        )
     }
 
     // The exact endpoints this app calls without a session. commonRestPattern() matched on

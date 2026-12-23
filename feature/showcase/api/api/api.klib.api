@@ -1,0 +1,11 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.showcase:api>
+abstract interface com.kmp.base.feature.showcase.api/ShowcaseFeatureApi { // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi|null[0]
+    abstract fun ShowcaseOverlay(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.ShowcaseOverlay|ShowcaseOverlay(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}

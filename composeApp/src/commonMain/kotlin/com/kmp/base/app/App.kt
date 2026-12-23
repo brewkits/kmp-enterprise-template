@@ -73,6 +73,7 @@ import com.kmp.base.core.navigation.NavRoute
 import com.kmp.base.core.navigation.Navigator
 import com.kmp.base.core.ui.theme.AppTheme
 import com.kmp.base.feature.login.api.LoginFeatureApi
+import com.kmp.base.feature.showcase.api.ShowcaseFeatureApi
 import com.kmp.base.feature.synergydemo.api.SynergyDemoFeatureApi
 import com.kmp.base.feature.settings.data.model.AppTheme as SettingsAppTheme
 import com.kmp.base.navigation.NavigationEventHandler
@@ -88,6 +89,7 @@ fun App(
     viewModel: AppViewModel = koinViewModel(),
     loginFeature: LoginFeatureApi = koinInject(),
     synergyDemoFeature: SynergyDemoFeatureApi = koinInject(),
+    showcaseFeature: ShowcaseFeatureApi = koinInject(),
 ) {
     val navController = rememberNavController()
     val navigator: Navigator = koinInject()
@@ -186,6 +188,7 @@ fun App(
                         onDeepLink = { viewModel.handleDeepLink(it) },
                         loginFeature = loginFeature,
                         synergyDemoFeature = synergyDemoFeature,
+                        showcaseFeature = showcaseFeature,
                         navigator = navigator
                     )
                     CompositionLocalProvider(LocalUiActionHandler provides uiActionHandler) {
@@ -278,6 +281,7 @@ private data class AppContentState(
     val onDeepLink: (String) -> Unit,
     val loginFeature: LoginFeatureApi,
     val synergyDemoFeature: SynergyDemoFeatureApi,
+    val showcaseFeature: ShowcaseFeatureApi,
     val navigator: Navigator
 )
 
@@ -313,6 +317,9 @@ private fun AppContent(state: AppContentState) {
         }
 
         AppSnackbarHost(state.snackbarState, Modifier.align(Alignment.BottomCenter))
+
+        // Chaos panel and network inspector (DEMO / DEV builds only; draws nothing otherwise).
+        state.showcaseFeature.ShowcaseOverlay()
 
         if (state.isLocked) {
             LockOverlay(onUnlock = state.onUnlock, onSignOut = state.onEndSession)

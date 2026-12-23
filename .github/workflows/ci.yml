@@ -44,6 +44,12 @@ jobs:
 
       - name: Submit Gradle dependencies
         uses: gradle/actions/dependency-submission@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          # Only what ships in the app: release runtime classpaths. Without this the graph also
+          # held Gradle's own build classpath (AGP, lint, detekt and their netty, bouncycastle,
+          # freemarker, ...), so Dependabot alerts mostly concerned tools that run on CI, not
+          # code that reaches users. Build tooling is kept current by the version-update PRs.
+          dependency-graph-include-configurations: '.*[Rr]eleaseRuntimeClasspath'
 
   # ── Gate 1: static analysis ────────────────────────────────────────────────────────────
   # Four of these five checks were configured in the build but never run by CI:

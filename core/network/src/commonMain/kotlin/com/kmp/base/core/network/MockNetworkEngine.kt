@@ -10,6 +10,7 @@ import io.ktor.utils.io.ByteReadChannel
 import com.kmp.base.core.network.showcase.ChaosController
 import com.kmp.base.core.network.showcase.ChaosState
 import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import kotlinx.coroutines.delay
 
@@ -56,6 +57,20 @@ object MockNetworkEngine {
             )
         }
 
+        authRoute(request, path, method)
+            ?: accountRoute(path, method)
+            ?: conversationRoute(request, path, method)
+            ?: conversationMessagesRoute(request, path, method)
+            ?: messagingRoute(path, method)
+            ?: notFound(path)
+    }
+
+    // Health check and session endpoints.
+    private fun MockRequestHandleScope.authRoute(
+        request: HttpRequestData,
+        path: String,
+        method: String,
+    ): HttpResponseData? =
         when {
             path.endsWith(PING_PATH) && method == "GET" -> {
                 respond(
@@ -113,6 +128,17 @@ object MockNetworkEngine {
                 )
             }
 
+            else -> {
+                null
+            }
+        }
+
+    // Device registration, attestation and the user profile.
+    private fun MockRequestHandleScope.accountRoute(
+        path: String,
+        method: String,
+    ): HttpResponseData? =
+        when {
             // --- DEVICE: PUSH TOKEN AND ATTESTATION ---
             path.endsWith("/v1/devices") && method == "POST" -> {
                 respond(
@@ -159,6 +185,19 @@ object MockNetworkEngine {
                 )
             }
 
+            else -> {
+                null
+            }
+        }
+
+    // The conversation list, paged.
+    private fun MockRequestHandleScope.conversationRoute(
+        request: HttpRequestData,
+        path: String,
+        method: String,
+    ): HttpResponseData? {
+        val params = request.url.parameters
+        return when {
             // --- CHAT: CONVERSATIONS LIST (with Paging) ---
             (path.contains("/v1/cs/conversations") || path.contains("/v1/conversations")) &&
                 method == "GET" && !path.contains("/messages") -> {
@@ -202,6 +241,20 @@ object MockNetworkEngine {
                 )
             }
 
+            else -> {
+                null
+            }
+        }
+    }
+
+    // Messages of one conversation, paged.
+    private fun MockRequestHandleScope.conversationMessagesRoute(
+        request: HttpRequestData,
+        path: String,
+        method: String,
+    ): HttpResponseData? {
+        val params = request.url.parameters
+        return when {
             // --- CHAT: MESSAGES IN CONVERSATION (with Paging) ---
             path.contains("/v1/cs/conversations/") && path.contains("/messages") && method == "GET" -> {
                 val page = params["page"]?.toIntOrNull() ?: 1
@@ -246,6 +299,18 @@ object MockNetworkEngine {
                 )
             }
 
+            else -> {
+                null
+            }
+        }
+    }
+
+    // Sending, badges, read receipts and media upload.
+    private fun MockRequestHandleScope.messagingRoute(
+        path: String,
+        method: String,
+    ): HttpResponseData? =
+        when {
             // --- CHAT: SEND MESSAGE ---
             (path.contains("/v1/cs/conversation_messages") || path.contains("/v1/messages/send")) &&
                 method == "POST" -> {
@@ -314,23 +379,25 @@ object MockNetworkEngine {
             }
 
             else -> {
-                respond(
-                    content = ByteReadChannel(
-                        """
-                        {
-                            "error": {
-                                "code": "MOCK_404",
-                                "message": "Mock API Not Found: $path"
-                            }
-                        }
-                        """.trimIndent()
-                    ),
-                    status = HttpStatusCode.NotFound,
-                    headers = headersOf("Content-Type", ContentType.Application.Json.toString())
-                )
+                null
             }
         }
-    }
+
+    private fun MockRequestHandleScope.notFound(path: String): HttpResponseData =
+        respond(
+            content = ByteReadChannel(
+                """
+                {
+                    "error": {
+                        "code": "MOCK_404",
+                        "message": "Mock API Not Found: $path"
+                    }
+                }
+                """.trimIndent()
+            ),
+            status = HttpStatusCode.NotFound,
+            headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+        )
 
     // Injected faults. The answers are ordinary HTTP responses; everything that follows
     // (retry, circuit breaker, token refresh) is the production client's own handling.

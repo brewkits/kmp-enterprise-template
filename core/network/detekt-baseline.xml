@@ -2,7 +2,7 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>CyclomaticComplexMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get(simulatedLatencyMs: Long = 500L)</ID>
+    <ID>CyclomaticComplexMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get( simulatedLatencyMs: Long = 500L, chaos: ChaosController? = null )</ID>
     <ID>CyclomaticComplexMethod:NetworkClient.kt$NetworkClient$private fun HttpClientConfig&lt;*&gt;.configureClient()</ID>
     <ID>EmptyCatchBlock:NetworkClientTest.kt$NetworkClientTest${ }</ID>
     <ID>EmptyFunctionBlock:BaseRemoteDataSourceTest.kt$BaseRemoteDataSourceTest.&lt;no name provided&gt;${}</ID>
@@ -15,7 +15,7 @@
     <ID>InstanceOfCheckForException:NetworkClient.kt$NetworkClient$e is kotlinx.coroutines.CancellationException</ID>
     <ID>InstanceOfCheckForException:StandardRestTransformer.kt$StandardRestTransformer$e is kotlinx.coroutines.CancellationException</ID>
     <ID>LongMethod:HmacRequestSigner.kt$HmacRequestSigner.Companion$internal fun sha256(input: ByteArray): ByteArray</ID>
-    <ID>LongMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get(simulatedLatencyMs: Long = 500L)</ID>
+    <ID>LongMethod:MockNetworkEngine.kt$MockNetworkEngine$fun get( simulatedLatencyMs: Long = 500L, chaos: ChaosController? = null )</ID>
     <ID>LongMethod:NetworkClient.kt$NetworkClient$private fun HttpClientConfig&lt;*&gt;.configureClient()</ID>
     <ID>MagicNumber:BaseRemoteDataSource.kt$BaseRemoteDataSource$503</ID>
     <ID>MagicNumber:DeviceIdentity.kt$0xFF</ID>

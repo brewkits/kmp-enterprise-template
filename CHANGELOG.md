@@ -7,6 +7,16 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Showcase layer for DEMO builds: a floating button opens a chaos panel (offline device,
+  server outage, expired token, slow network) whose faults are served by the demo backend
+  and handled by the production client: connectivity fail-fast, retries with backoff, a
+  circuit breaker and the token refresh. A network inspector lists every attempt with its
+  status, retry number and which headers were sent, never their values. DEV builds get the
+  inspector only; staging and production get neither.
+- The demo uses an invented brand (Tessly) and fictional instruments, so screenshots and
+  white-label builds carry no third-party trademark.
+
+### Added
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

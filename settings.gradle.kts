@@ -75,6 +75,8 @@ include(":feature:auth-otp:impl")
 include(":feature:onboarding:api")
 include(":feature:onboarding:impl")
 include(":feature:di-aggregator")
+include(":feature:showcase:api")
+include(":feature:showcase:impl")
 include(":feature:synergy-demo:api")
 include(":feature:synergy-demo:impl")
 

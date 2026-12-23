@@ -34,6 +34,23 @@ uses a placeholder. The demo backend accepts any password except `WrongPass`.
 For a signed iOS build on a device, put your team in `iosApp/Configuration/Local.xcconfig`
 (gitignored): `DEVELOPMENT_TEAM=XXXXXXXXXX`.
 
+### Break it on purpose
+
+The demo build has a floating flask button (bottom right). It opens a **chaos panel** and a
+**network inspector**:
+
+| Switch on | What the production code does (watch the Network tab) |
+|---|---|
+| Device offline | The connectivity plugin refuses the call before any socket work |
+| Server outage (503) | 3 retries with exponential backoff, then the circuit breaker opens and rejects calls locally |
+| Expire the access token | 401, one token refresh, the request replayed with the new token |
+| Slow network | Latency added by the demo server |
+
+The faults are only answers from the in-process demo server; retry, breaker and refresh are the
+same code that runs against a real backend. The inspector stores which headers were sent
+(bearer, HMAC signature, idempotency key), never their values. `dev` builds get the inspector
+only; `staging` and `prod` builds get neither.
+
 ## Make it yours
 
 ```bash

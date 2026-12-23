@@ -1,0 +1,33 @@
+name: Release SBOM
+
+# Attaches a software bill of materials to every published release: GitHub's SPDX export of
+# the dependency graph, which includes the resolved Gradle dependencies submitted by CI's
+# "Dependency graph" job.
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: write
+
+jobs:
+  sbom:
+    name: Attach SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Export the dependency graph as SPDX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/dependency-graph/sbom" --jq '.sbom' > sbom.spdx.json
+          jq -e '.packages | length > 0' sbom.spdx.json > /dev/null
+
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" sbom.spdx.json --repo "$REPO" --clobber

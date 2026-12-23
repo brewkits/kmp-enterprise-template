@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Supply chain: Gradle wrapper validation, dependency-graph submission, OpenSSF Scorecard,
+  an SBOM attached to every release and SLSA build-provenance attestations for store bundles.
+
 ## [1.0.0] - 2026-12-23
 
 First public release of the Kotlin Multiplatform template for Android and iOS.

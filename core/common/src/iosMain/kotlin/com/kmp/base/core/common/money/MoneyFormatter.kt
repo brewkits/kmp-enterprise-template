@@ -34,17 +34,16 @@ actual object MoneyFormatter {
         value: Double,
         showSign: Boolean
     ): String {
-        val sign = when {
-            !showSign -> ""
-            value >= 0 -> "+"
-            else -> ""
-        }
+        // Same rule as Android: no "+-0.00%" for -0.0 or tiny negatives.
+        val rounded = kotlin.math.round(value * 100.0) / 100.0
+        val normalized = if (rounded == 0.0) 0.0 else rounded
+        val sign = if (showSign && normalized >= 0) "+" else ""
         val formatter = NSNumberFormatter()
         formatter.numberStyle = NSNumberFormatterDecimalStyle
         formatter.minimumFractionDigits = 2u
         formatter.maximumFractionDigits = 2u
-        val formatted = formatter.stringFromNumber(NSNumber(double = value))
-            ?: value.toString() // Fallback to simple toString() instead of JVM format
+        val formatted = formatter.stringFromNumber(NSNumber(double = normalized))
+            ?: normalized.toString() // Fallback to simple toString() instead of JVM format
         return "$sign$formatted%"
     }
 }

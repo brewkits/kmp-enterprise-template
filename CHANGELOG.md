@@ -11,8 +11,13 @@ All notable changes to this project are documented here. The format follows
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.
 
+### Changed
+- Coverage floor raised from 62% to 67% (measured 69.1%): tests for the mini-app lifecycle
+  and sandbox, the user repository's cache/remote paths and money formatting.
+
 ### Fixed
 - E2E flows retry the clean launch when the emulator kills the freshly started app.
+- `formatPercent` printed `+-0.00%` for negative zero and tiny negative values.
 
 ### Security
 - Supply chain: Gradle wrapper validation, dependency-graph submission, OpenSSF Scorecard,

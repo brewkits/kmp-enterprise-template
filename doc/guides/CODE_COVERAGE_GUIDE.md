@@ -5,7 +5,7 @@ with the test scope and exclusions for the exact commit.
 
 ## Kotlin coverage
 
-The root build aggregates Kover reports for configured modules and enforces a **62% line
+The root build aggregates Kover reports for configured modules and enforces a **67% line
 coverage floor**. The floor is configured in the root `build.gradle.kts` and may be overridden
 locally with `-Pcoverage.min.line=<percent>`. It is a line threshold; this build does not enforce
 the 80% line / 70% branch thresholds mentioned in older documents.

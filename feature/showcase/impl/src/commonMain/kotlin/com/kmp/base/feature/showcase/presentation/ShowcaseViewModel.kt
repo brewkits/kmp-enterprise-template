@@ -2,12 +2,18 @@ package com.kmp.base.feature.showcase.presentation
 
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.mvi.BaseMviViewModel
+import com.kmp.base.core.common.mvi.MviEvent
 import com.kmp.base.core.network.resilience.CircuitBreaker
 import com.kmp.base.core.network.showcase.ChaosState
 import com.kmp.base.core.network.showcase.NetworkEvent
 import com.kmp.base.core.network.showcase.ShowcaseTools
 import com.kmp.base.feature.showcase.data.ProbeResult
 import com.kmp.base.feature.showcase.data.ShowcaseProbe
+import com.kmp.base.feature.showcase.data.XRay
+import com.kmp.base.feature.showcase.api.SecurityFact
+import com.kmp.base.feature.showcase.api.SecurityFactsSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 @Immutable
 data class ShowcaseState(
@@ -18,18 +24,32 @@ data class ShowcaseState(
     val breaker: CircuitBreaker.State = CircuitBreaker.State.CLOSED,
     val probing: Boolean = false,
     val lastProbe: ProbeResult? = null,
+    val labels: Boolean = false,
+    /** Null until the Security tab first asks. */
+    val securityFacts: List<SecurityFact>? = null,
+    val readingFacts: Boolean = false,
 )
 
 /** The panel has nothing to report back to the screen: every outcome lives in the state. */
 sealed interface ShowcaseSideEffect
 
+/**
+ * The MVI timeline is deliberately not part of [ShowcaseState]: copying it in would be a state
+ * change of this view model, recorded in the timeline, copied in again, and so on. The panel
+ * reads [timeline] directly.
+ */
 class ShowcaseViewModel(
     private val tools: ShowcaseTools,
     private val probe: ShowcaseProbe,
+    private val xray: XRay,
+    private val securityFacts: SecurityFactsSource,
 ) : BaseMviViewModel<ShowcaseState, ShowcaseSideEffect>(
         initialState = ShowcaseState(chaosAvailable = tools.chaos != null),
     ) {
+    val timeline: StateFlow<List<MviEvent>> = xray.timeline?.events ?: MutableStateFlow(emptyList())
+
     init {
+        launchEffect { xray.labels.collect { on -> execute { reduce { copy(labels = on) } } } }
         tools.chaos?.let { chaos ->
             launchEffect { chaos.state.collect { faults -> execute { reduce { copy(chaos = faults) } } } }
         }
@@ -47,6 +67,20 @@ class ShowcaseViewModel(
     fun expireNextToken() = tools.chaos?.expireNextToken()
 
     fun clearLog() = tools.inspector?.clear()
+
+    fun clearTimeline() = xray.timeline?.clear()
+
+    fun setLabels(on: Boolean) = xray.setLabels(on)
+
+    fun readSecurityFacts() =
+        execute {
+            if (state.readingFacts) return@execute
+            reduce { copy(readingFacts = true) }
+            launchEffect(onFailure = { reduce { copy(readingFacts = false) } }) {
+                val facts = securityFacts.read()
+                execute { reduce { copy(readingFacts = false, securityFacts = facts) } }
+            }
+        }
 
     fun runProbe() =
         execute {

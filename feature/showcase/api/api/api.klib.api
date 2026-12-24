@@ -6,6 +6,50 @@
 // - Show declarations: true
 
 // Library unique name: <kmp_base.feature.showcase:api>
+final enum class com.kmp.base.feature.showcase.api/SecurityStatus : kotlin/Enum<com.kmp.base.feature.showcase.api/SecurityStatus> { // com.kmp.base.feature.showcase.api/SecurityStatus|null[0]
+    enum entry ACTIVE // com.kmp.base.feature.showcase.api/SecurityStatus.ACTIVE|null[0]
+    enum entry OFF_IN_THIS_BUILD // com.kmp.base.feature.showcase.api/SecurityStatus.OFF_IN_THIS_BUILD|null[0]
+    enum entry UNKNOWN // com.kmp.base.feature.showcase.api/SecurityStatus.UNKNOWN|null[0]
+    enum entry WEAK // com.kmp.base.feature.showcase.api/SecurityStatus.WEAK|null[0]
+
+    final val entries // com.kmp.base.feature.showcase.api/SecurityStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.kmp.base.feature.showcase.api/SecurityStatus> // com.kmp.base.feature.showcase.api/SecurityStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.kmp.base.feature.showcase.api/SecurityStatus // com.kmp.base.feature.showcase.api/SecurityStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.kmp.base.feature.showcase.api/SecurityStatus> // com.kmp.base.feature.showcase.api/SecurityStatus.values|values#static(){}[0]
+}
+
+abstract fun interface com.kmp.base.feature.showcase.api/SecurityFactsSource { // com.kmp.base.feature.showcase.api/SecurityFactsSource|null[0]
+    abstract suspend fun read(): kotlin.collections/List<com.kmp.base.feature.showcase.api/SecurityFact> // com.kmp.base.feature.showcase.api/SecurityFactsSource.read|read(){}[0]
+}
+
 abstract interface com.kmp.base.feature.showcase.api/ShowcaseFeatureApi { // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi|null[0]
     abstract fun ShowcaseOverlay(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.ShowcaseOverlay|ShowcaseOverlay(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun XRayScope(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.XRayScope|XRayScope(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
+
+final class com.kmp.base.feature.showcase.api/SecurityFact { // com.kmp.base.feature.showcase.api/SecurityFact|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, com.kmp.base.feature.showcase.api/SecurityStatus) // com.kmp.base.feature.showcase.api/SecurityFact.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;com.kmp.base.feature.showcase.api.SecurityStatus){}[0]
+
+    final val source // com.kmp.base.feature.showcase.api/SecurityFact.source|{}source[0]
+        final fun <get-source>(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.source.<get-source>|<get-source>(){}[0]
+    final val status // com.kmp.base.feature.showcase.api/SecurityFact.status|{}status[0]
+        final fun <get-status>(): com.kmp.base.feature.showcase.api/SecurityStatus // com.kmp.base.feature.showcase.api/SecurityFact.status.<get-status>|<get-status>(){}[0]
+    final val title // com.kmp.base.feature.showcase.api/SecurityFact.title|{}title[0]
+        final fun <get-title>(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.title.<get-title>|<get-title>(){}[0]
+    final val value // com.kmp.base.feature.showcase.api/SecurityFact.value|{}value[0]
+        final fun <get-value>(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.value.<get-value>|<get-value>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.component3|component3(){}[0]
+    final fun component4(): com.kmp.base.feature.showcase.api/SecurityStatus // com.kmp.base.feature.showcase.api/SecurityFact.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., com.kmp.base.feature.showcase.api/SecurityStatus = ...): com.kmp.base.feature.showcase.api/SecurityFact // com.kmp.base.feature.showcase.api/SecurityFact.copy|copy(kotlin.String;kotlin.String;kotlin.String;com.kmp.base.feature.showcase.api.SecurityStatus){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.showcase.api/SecurityFact.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.showcase.api/SecurityFact.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.showcase.api/SecurityFact.toString|toString(){}[0]
+}
+
+final val com.kmp.base.feature.showcase.api/com_kmp_base_feature_showcase_api_SecurityFact$stableprop // com.kmp.base.feature.showcase.api/com_kmp_base_feature_showcase_api_SecurityFact$stableprop|#static{}com_kmp_base_feature_showcase_api_SecurityFact$stableprop[0]
+
+final fun com.kmp.base.feature.showcase.api/com_kmp_base_feature_showcase_api_SecurityFact$stableprop_getter(): kotlin/Int // com.kmp.base.feature.showcase.api/com_kmp_base_feature_showcase_api_SecurityFact$stableprop_getter|com_kmp_base_feature_showcase_api_SecurityFact$stableprop_getter(){}[0]

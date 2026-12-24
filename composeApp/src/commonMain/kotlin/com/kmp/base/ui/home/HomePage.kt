@@ -156,19 +156,19 @@ private fun HomeFeatureContent(
 ) {
     when (selectedTab) {
         HomeTab.MARKET -> {
-            FeatureErrorBoundary("Market", onReset = {}) {
+            FeatureErrorBoundary("Market", onReset = {}, module = ":feature:market:impl") {
                 marketFeature.MarketScreen()
             }
         }
 
         HomeTab.PORTFOLIO -> {
-            FeatureErrorBoundary("Portfolio", onReset = {}) {
+            FeatureErrorBoundary("Portfolio", onReset = {}, module = ":feature:portfolio:impl") {
                 portfolioFeature.PortfolioScreen()
             }
         }
 
         HomeTab.SETTINGS -> {
-            FeatureErrorBoundary("Settings", onReset = {}) {
+            FeatureErrorBoundary("Settings", onReset = {}, module = ":feature:settings:impl") {
                 settingsFeature.SettingsScreen()
             }
         }

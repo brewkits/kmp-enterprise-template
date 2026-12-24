@@ -15,8 +15,10 @@ All notable changes to this project are documented here. The format follows
   inspector only; staging and production get neither.
 - The demo uses an invented brand (Tessly) and fictional instruments, so screenshots and
   white-label builds carry no third-party trademark.
-
-### Added
+- X-ray view in the showcase panel: module labels on every screen, an MVI timeline fed by
+  `GlobalMviObserver` (type names only, demo and dev builds only), and a Security tab that reads
+  each protection from the running app: Keystore security level or Keychain accessibility,
+  SQLCipher version and file header, `FLAG_SECURE`, app lock, pinning and request signing.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

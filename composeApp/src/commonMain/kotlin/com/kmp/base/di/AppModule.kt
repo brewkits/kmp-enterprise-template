@@ -28,6 +28,8 @@ import com.kmp.base.core.common.sync.OutboxDataSource
 import com.kmp.base.core.common.worker.WorkerDependencies
 import com.kmp.base.core.network.resilience.CircuitBreakerRegistry
 import com.kmp.base.core.network.showcase.ShowcaseTools
+import com.kmp.base.feature.showcase.api.SecurityFactsSource
+import com.kmp.base.showcase.AppSecurityFacts
 import com.kmp.base.core.database.RoomOutboxDataSource
 
 import com.kmp.base.core.database.AppDatabase
@@ -259,6 +261,11 @@ val appModule = module {
 
     // Inspector (DEMO, DEV) and fault injection (DEMO); ShowcaseTools.DISABLED elsewhere.
     single { ShowcaseTools.forEnvironment(get()) }
+    // Read only when the showcase's Security tab opens; it exists in every build but nothing
+    // outside the showcase resolves it.
+    single<SecurityFactsSource> {
+        AppSecurityFacts(database = get(), appLock = get(), biometrics = get(), environment = get())
+    }
 
     single {
         val env = get<Environment>()

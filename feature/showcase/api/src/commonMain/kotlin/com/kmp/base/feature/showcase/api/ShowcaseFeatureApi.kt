@@ -10,4 +10,11 @@ interface ShowcaseFeatureApi {
     /** Place once, above the app's content (last child of the root Box). */
     @Composable
     fun ShowcaseOverlay()
+
+    /**
+     * Wrap the app's screens once. While the panel's X-ray switch is on, every `XRayFrame`
+     * inside names the Gradle module behind its screen; otherwise this is [content] itself.
+     */
+    @Composable
+    fun XRayScope(content: @Composable () -> Unit)
 }

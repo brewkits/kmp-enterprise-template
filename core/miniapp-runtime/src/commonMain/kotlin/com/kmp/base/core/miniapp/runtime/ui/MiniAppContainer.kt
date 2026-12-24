@@ -16,7 +16,8 @@ fun MiniAppContainer(manager: MiniAppManager = koinInject()) {
     activeApp?.let { app ->
         FeatureErrorBoundary(
             featureName = app.manifest.name,
-            onReset = { manager.closeCurrentApp() }
+            onReset = { manager.closeCurrentApp() },
+            module = "mini-app ${app.manifest.id}"
         ) {
             app.Content(params = emptyMap())
         }

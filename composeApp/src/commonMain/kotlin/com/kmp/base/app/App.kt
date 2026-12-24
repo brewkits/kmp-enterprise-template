@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.kmp.base.core.ui.components.XRayFrame
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -298,21 +299,24 @@ private fun AppContent(state: AppContentState) {
             onDeepLink = state.onDeepLink
         )
 
-        NavHost(
-            navController = state.navController,
-            startDestination = state.startDestination,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            composable<NavRoute.Login> { state.loginFeature.LoginScreen() }
-            composable<NavRoute.Home> { backStackEntry ->
-                val homeRoute = backStackEntry.toRoute<NavRoute.Home>()
-                HomePage(initialTabName = homeRoute.tab)
-            }
-            composable<NavRoute.DebugFeatures> {
-                DebugFeatureDashboard(onBack = { state.navController.popBackStack() })
-            }
-            composable<NavRoute.SynergyDemo> {
-                state.synergyDemoFeature.SynergyScreen()
+        // X-ray labels (DEMO / DEV builds, when switched on) name the module behind each screen.
+        state.showcaseFeature.XRayScope {
+            NavHost(
+                navController = state.navController,
+                startDestination = state.startDestination,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                composable<NavRoute.Login> { XRayFrame(":feature:login:impl") { state.loginFeature.LoginScreen() } }
+                composable<NavRoute.Home> { backStackEntry ->
+                    val homeRoute = backStackEntry.toRoute<NavRoute.Home>()
+                    HomePage(initialTabName = homeRoute.tab)
+                }
+                composable<NavRoute.DebugFeatures> {
+                    XRayFrame(":composeApp") { DebugFeatureDashboard(onBack = { state.navController.popBackStack() }) }
+                }
+                composable<NavRoute.SynergyDemo> {
+                    XRayFrame(":feature:synergy-demo:impl") { state.synergyDemoFeature.SynergyScreen() }
+                }
             }
         }
 

@@ -40,11 +40,22 @@ object GlobalMviObserver : MviObserver {
     // Flag to toggle detailed state/intent logging (usually true only in Debug)
     var isDebugLoggingEnabled: Boolean = true
 
+    /**
+     * Where the demo's X-ray view reads events from. Null unless a showcase build installs one,
+     * so every other build records nothing.
+     */
+    @kotlin.concurrent.Volatile
+    var timeline: MviTimeline? = null
+
+    private fun Any.typeName(): String = this::class.simpleName ?: "Unknown"
+
     override fun onViewModelCreated(viewModelName: String) {
+        timeline?.record(viewModelName, MviEventKind.CREATED, "")
         AppLogger.d("MVI_OBSERVER", "🟢 [CREATE] $viewModelName")
     }
 
     override fun onViewModelCleared(viewModelName: String) {
+        timeline?.record(viewModelName, MviEventKind.CLEARED, "")
         AppLogger.d("MVI_OBSERVER", "🔴 [CLOSE]  $viewModelName")
     }
 
@@ -62,6 +73,7 @@ object GlobalMviObserver : MviObserver {
         previousState: Any,
         nextState: Any
     ) {
+        timeline?.record(viewModelName, MviEventKind.STATE, nextState.typeName())
         if (isDebugLoggingEnabled) {
             val prevClassName = previousState::class.simpleName ?: "Unknown"
             val nextClassName = nextState::class.simpleName ?: "Unknown"
@@ -75,6 +87,7 @@ object GlobalMviObserver : MviObserver {
         viewModelName: String,
         effect: Any
     ) {
+        timeline?.record(viewModelName, MviEventKind.EFFECT, effect.typeName())
         if (isDebugLoggingEnabled) {
             AppLogger.d("MVI_OBSERVER", "⚡ [EFFECT] $viewModelName\n   └─ $effect")
         }
@@ -84,6 +97,7 @@ object GlobalMviObserver : MviObserver {
         viewModelName: String,
         error: Throwable
     ) {
+        timeline?.record(viewModelName, MviEventKind.ERROR, error.typeName())
         AppLogger.e("MVI_OBSERVER", "❌ [ERROR] in $viewModelName", error)
     }
 }

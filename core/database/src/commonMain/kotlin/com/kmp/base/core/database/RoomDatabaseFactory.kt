@@ -29,4 +29,10 @@ interface RoomDatabaseFactory {
      * responsible for clearing the user session and redirecting to the login screen.
      */
     fun deleteDatabase()
+
+    /**
+     * Absolute path of the main database file, or null when the factory cannot tell. Read by
+     * diagnostics only, which look at the file's first bytes to show that it is encrypted.
+     */
+    fun databaseFilePath(): String? = null
 }

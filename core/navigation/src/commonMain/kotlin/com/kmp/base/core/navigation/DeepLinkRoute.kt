@@ -8,6 +8,8 @@ package com.kmp.base.core.navigation
 sealed class DeepLinkRoute {
     data object Home : DeepLinkRoute()
 
+    data object Wallet : DeepLinkRoute()
+
     data object Market : DeepLinkRoute()
 
     data object Portfolio : DeepLinkRoute()

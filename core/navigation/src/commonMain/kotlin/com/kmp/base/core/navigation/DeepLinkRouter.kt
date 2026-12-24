@@ -50,6 +50,10 @@ object DeepLinkRouter {
         val queryParams = if (parts.size > 1) parseQuery(parts[1]) else emptyMap()
 
         return when {
+            hostAndPath == "wallet" -> {
+                DeepLinkRoute.Wallet
+            }
+
             hostAndPath == "market" -> {
                 DeepLinkRoute.Market
             }
@@ -122,6 +126,8 @@ object DeepLinkRouter {
         allowDebugRoutes: Boolean = false
     ): NavRoute? =
         when (route) {
+            DeepLinkRoute.Wallet -> NavRoute.Home("wallet")
+
             DeepLinkRoute.Market -> NavRoute.Home("market")
 
             DeepLinkRoute.Portfolio -> NavRoute.Home("portfolio")

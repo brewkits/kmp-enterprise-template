@@ -35,7 +35,18 @@ object MockNetworkEngine {
     fun get(
         simulatedLatencyMs: Long = 500L,
         chaos: ChaosController? = null
-    ) = MockEngine { request ->
+    ): MockEngine {
+        // One wallet per engine: its balances and history last as long as the app's client.
+        val wallet = DemoWalletServer()
+        return MockEngine { request -> serve(request, wallet, simulatedLatencyMs, chaos) }
+    }
+
+    private suspend fun MockRequestHandleScope.serve(
+        request: HttpRequestData,
+        wallet: DemoWalletServer,
+        simulatedLatencyMs: Long,
+        chaos: ChaosController?,
+    ): HttpResponseData {
         val path = request.url.encodedPath
         val method = request.method.value
         val authHeader = request.headers["Authorization"]
@@ -46,23 +57,28 @@ object MockNetworkEngine {
         val latency = simulatedLatencyMs + (faults?.extraLatencyMs ?: 0L)
         if (latency > 0L) delay(latency)
 
-        injectedFault(chaos, faults, path.contains("/v1/auth/"), authHeader)?.let { return@MockEngine it }
-
-        // 2. Check for Token Expiration Simulation
-        if (authHeader == "Bearer $EXPIRED_ACCESS_TOKEN" && !path.contains("auth/login")) {
-            return@MockEngine respond(
-                content = ByteReadChannel("""{"error": {"code": "401", "message": "Token expired"}}"""),
-                status = HttpStatusCode.Unauthorized,
-                headers = headersOf("Content-Type", ContentType.Application.Json.toString())
-            )
-        }
-
-        authRoute(request, path, method)
+        return injectedFault(chaos, faults, path.contains("/v1/auth/"), authHeader)
+            ?: expiredToken(path, authHeader)
+            ?: authRoute(request, path, method)
+            ?: with(wallet) { route(request, path, method) }
             ?: accountRoute(path, method)
             ?: conversationRoute(request, path, method)
             ?: conversationMessagesRoute(request, path, method)
             ?: messagingRoute(path, method)
             ?: notFound(path)
+    }
+
+    // 2. Token expiration simulation.
+    private fun MockRequestHandleScope.expiredToken(
+        path: String,
+        authHeader: String?,
+    ): HttpResponseData? {
+        if (authHeader != "Bearer $EXPIRED_ACCESS_TOKEN" || path.contains("auth/login")) return null
+        return respond(
+            content = ByteReadChannel("""{"error": {"code": "401", "message": "Token expired"}}"""),
+            status = HttpStatusCode.Unauthorized,
+            headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+        )
     }
 
     // Health check and session endpoints.

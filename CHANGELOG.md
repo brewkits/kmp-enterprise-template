@@ -19,6 +19,10 @@ All notable changes to this project are documented here. The format follows
   `GlobalMviObserver` (type names only, demo and dev builds only), and a Security tab that reads
   each protection from the running app: Keystore security level or Keychain accessibility,
   SQLCipher version and file header, `FLAG_SECURE`, app lock, pinning and request signing.
+- Wallet tab (`:feature:wallet`), now the home screen: balances, portfolio value, recent
+  activity, a paged transaction history and transfers. Each transfer keeps one idempotency key
+  across retries and the demo server answers a repeated key without charging again; offline
+  transfers are refused, not queued. `kmpbase://wallet` opens it.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

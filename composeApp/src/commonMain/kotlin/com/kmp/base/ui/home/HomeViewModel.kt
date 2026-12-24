@@ -12,7 +12,7 @@ import com.kmp.base.core.common.model.AppUiType
 @Immutable
 @Serializable
 data class HomeState(
-    val selectedTab: HomeTab = HomeTab.MARKET,
+    val selectedTab: HomeTab = HomeTab.WALLET,
     val uiType: AppUiType = AppUiType.KMP_COMPOSE,
     val unreadMessagesCount: Int = 0,
     val userId: String? = null
@@ -38,6 +38,7 @@ class HomeViewModel(
     fun selectTabByName(name: String) =
         execute {
             val tab = when (name.lowercase()) {
+                "wallet", "home" -> HomeTab.WALLET
                 "market" -> HomeTab.MARKET
                 "portfolio" -> HomeTab.PORTFOLIO
                 "settings", "profile" -> HomeTab.SETTINGS

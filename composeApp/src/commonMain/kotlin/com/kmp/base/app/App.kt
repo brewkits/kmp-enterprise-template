@@ -45,6 +45,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.kmp.base.core.ui.components.XRayFrame
+import com.kmp.base.feature.wallet.api.WalletActivityRoute
+import com.kmp.base.feature.wallet.api.WalletFeatureApi
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -310,6 +312,9 @@ private fun AppContent(state: AppContentState) {
                 composable<NavRoute.Home> { backStackEntry ->
                     val homeRoute = backStackEntry.toRoute<NavRoute.Home>()
                     HomePage(initialTabName = homeRoute.tab)
+                }
+                composable<WalletActivityRoute> {
+                    XRayFrame(":feature:wallet:impl") { koinInject<WalletFeatureApi>().ActivityScreen() }
                 }
                 composable<NavRoute.DebugFeatures> {
                     XRayFrame(":composeApp") { DebugFeatureDashboard(onBack = { state.navController.popBackStack() }) }

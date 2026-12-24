@@ -34,6 +34,19 @@ uses a placeholder. The demo backend accepts any password except `WrongPass`.
 For a signed iOS build on a device, put your team in `iosApp/Configuration/Local.xcconfig`
 (gitignored): `DEVELOPMENT_TEAM=XXXXXXXXXX`.
 
+### The wallet
+
+Signing in opens the **Wallet** tab of Tessly, a fictional fintech super-app. It shows your
+balances, your portfolio's value (read through `:feature:portfolio:api`) and your recent
+activity, and the full history pages in from the server. **Send** moves real (demo) money: the
+in-process demo server keeps a ledger, so the balance drops and the transfer leads the history.
+Money is integer cents end to end, never `Double`.
+
+Each transfer carries one idempotency key for its whole life: a retry after a failure reuses
+it, and the server answers a repeated key with the first result instead of charging again.
+Editing the payee or amount starts a new transfer with a new key. Offline, the transfer is
+refused before it leaves the device; it is never queued to go out later behind your back.
+
 ### Break it on purpose
 
 The demo build has a floating flask button (bottom right). It opens a **chaos panel** and a

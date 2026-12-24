@@ -1,0 +1,22 @@
+appId: com.kmp.base
+---
+# Sends money from the Wallet tab: the demo server charges the account once and the receipt
+# appears; the transfer then leads the recent activity.
+- runFlow: common/sign_in.yaml
+- tapOn:
+    id: "wallet_send"
+- extendedWaitUntil:
+    visible:
+      id: "payee_p-ava"
+    timeout: 5000
+- tapOn:
+    id: "payee_p-ava"
+- tapOn:
+    id: "send_amount"
+- inputText: "25"
+- hideKeyboard
+- tapOn:
+    id: "send_submit"
+- extendedWaitUntil:
+    visible: "Sent $25.00 to Ava Lindqvist"
+    timeout: 10000

@@ -9,6 +9,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(project(":feature:wallet:impl"))
             api(project(":core:common"))
             api(project(":core:navigation"))
 

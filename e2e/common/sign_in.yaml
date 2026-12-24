@@ -1,6 +1,6 @@
 appId: com.kmp.base
 ---
-# Starts from a clean install state and signs in with the demo backend.
+# Starts from a clean install state and signs in with the demo backend; lands on the Wallet tab.
 - runFlow: clean_launch.yaml
 - tapOn:
     id: "email_field"
@@ -14,5 +14,6 @@ appId: com.kmp.base
 - tapOn:
     id: "login_button"
 - extendedWaitUntil:
-    visible: "Market Terminal"
+    visible:
+      id: "wallet_total_balance"
     timeout: 20000

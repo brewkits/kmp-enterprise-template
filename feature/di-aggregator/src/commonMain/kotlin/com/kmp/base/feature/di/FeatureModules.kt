@@ -11,6 +11,7 @@ import com.kmp.base.feature.showcase.di.showcaseModule
 import com.kmp.base.feature.synergydemo.di.synergyDemoModule
 import com.kmp.base.core.miniapp.runtime.di.miniAppRuntimeModule
 import com.kmp.base.mini_app.di.miniAppsImplementationModule
+import com.kmp.base.feature.wallet.di.walletModule
 
 /**
  * Aggregated feature modules from all 'impl' projects.
@@ -27,5 +28,6 @@ val featureImplementationModules = listOf(
     showcaseModule,
     synergyDemoModule,
     miniAppRuntimeModule,
-    miniAppsImplementationModule
+    miniAppsImplementationModule,
+    walletModule,
 )

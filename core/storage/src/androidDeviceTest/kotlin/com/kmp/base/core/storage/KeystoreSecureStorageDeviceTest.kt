@@ -120,6 +120,26 @@ class KeystoreSecureStorageDeviceTest {
         }
 
     @Test
+    fun theDiagnosticReportsTheKeyWithoutCreatingIt() =
+        runBlocking {
+            // Before the store is used the key does not exist, and asking must not create it.
+            assertEquals(KeystoreProtection.NOT_CREATED, SecureStoreKeystore.protection())
+            assertFalse(keyStore.containsAlias(AES_ALIAS))
+
+            createSecureStorage(context).saveString("k", "v")
+
+            val reported = SecureStoreKeystore.protection()
+            if (isEmulator()) {
+                assertTrue(reported != KeystoreProtection.NOT_CREATED && reported != KeystoreProtection.UNKNOWN)
+            } else {
+                assertTrue(
+                    reported == KeystoreProtection.TRUSTED_ENVIRONMENT || reported == KeystoreProtection.STRONGBOX,
+                    "reported $reported"
+                )
+            }
+        }
+
+    @Test
     fun entriesWrittenByThePreviousStorageAreMigratedOnce() =
         runBlocking {
             // Exactly how KVault 1.12 created and wrote its file.

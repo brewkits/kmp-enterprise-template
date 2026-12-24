@@ -23,13 +23,21 @@ val LocalFeatureErrorHandler = staticCompositionLocalOf<((Throwable) -> Unit)?> 
 /**
  * A Composable that manages the error state for a feature.
  * Provides a [LocalFeatureErrorHandler] to its children to capture async or event errors.
+ *
+ * @param module the Gradle module that renders [content], shown by the demo's X-ray view
+ *   (see [XRayFrame]); null shows no label.
  */
 @Composable
 fun FeatureErrorBoundary(
     featureName: String,
     onReset: () -> Unit,
+    module: String? = null,
     content: @Composable () -> Unit
 ) {
+    if (module != null) {
+        XRayFrame(module) { FeatureErrorBoundary(featureName, onReset, module = null, content) }
+        return
+    }
     var errorState by remember { mutableStateOf<Throwable?>(null) }
 
     if (errorState != null) {

@@ -112,7 +112,7 @@ internal class KeystoreEntryCipher(
     private companion object {
         const val TAG = "SecureStorage"
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        const val AES_ALIAS = "kmpbase.secure_store.v3.aes"
+        const val AES_ALIAS = SECURE_STORE_AES_ALIAS
         const val HMAC_ALIAS = "kmpbase.secure_store.v3.hmac"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val HMAC_ALGORITHM = "HmacSHA256"
@@ -126,3 +126,41 @@ internal class KeystoreEntryCipher(
 }
 
 internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
+/**
+ * Where the secure store's value key lives, read from the Keystore's own [android.security.keystore.KeyInfo],
+ * for the demo's Security tab. Looks the key up only: if it does not exist yet this answers
+ * [KeystoreProtection.NOT_CREATED] and never creates one (creating it resets the store).
+ */
+public object SecureStoreKeystore {
+    public fun protection(): KeystoreProtection =
+        runCatching {
+            val keyStore = KeyStore.getInstance(STORE).apply { load(null) }
+            val key = keyStore.getKey(SECURE_STORE_AES_ALIAS, null) as? SecretKey
+                ?: return KeystoreProtection.NOT_CREATED
+            val info = javax.crypto.SecretKeyFactory
+                .getInstance(key.algorithm, STORE)
+                .getKeySpec(key, android.security.keystore.KeyInfo::class.java) as android.security.keystore.KeyInfo
+            protectionOf(info)
+        }.getOrDefault(KeystoreProtection.UNKNOWN)
+
+    private fun protectionOf(info: android.security.keystore.KeyInfo): KeystoreProtection =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            when (info.securityLevel) {
+                KeyProperties.SECURITY_LEVEL_STRONGBOX -> KeystoreProtection.STRONGBOX
+                KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> KeystoreProtection.TRUSTED_ENVIRONMENT
+                KeyProperties.SECURITY_LEVEL_SOFTWARE -> KeystoreProtection.SOFTWARE
+                else -> KeystoreProtection.UNKNOWN
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            if (info.isInsideSecureHardware) KeystoreProtection.TRUSTED_ENVIRONMENT else KeystoreProtection.SOFTWARE
+        }
+
+    private const val STORE = "AndroidKeyStore"
+}
+
+private const val SECURE_STORE_AES_ALIAS = "kmpbase.secure_store.v3.aes"
+
+/** Where an Android Keystore key is kept, as the Keystore reports it. */
+public enum class KeystoreProtection { STRONGBOX, TRUSTED_ENVIRONMENT, SOFTWARE, NOT_CREATED, UNKNOWN }

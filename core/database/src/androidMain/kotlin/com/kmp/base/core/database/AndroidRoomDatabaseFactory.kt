@@ -48,6 +48,11 @@ class AndroidRoomDatabaseFactory(
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
     }
 
+    override fun databaseFilePath(): String {
+        val appContext = context.applicationContext
+        return appContext.getDatabasePath(DatabaseConstants.DATABASE_NAME).absolutePath
+    }
+
     override fun deleteDatabase() {
         val dbFile = context.applicationContext.getDatabasePath(DatabaseConstants.DATABASE_NAME)
         // Delete the main file and SQLite sidecar files that Room/WAL mode creates.

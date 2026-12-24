@@ -51,6 +51,24 @@ same code that runs against a real backend. The inspector stores which headers w
 (bearer, HMAC signature, idempotency key), never their values. `dev` builds get the inspector
 only; `staging` and `prod` builds get neither.
 
+### X-ray
+
+The same panel looks inside the running app:
+
+- **X-ray labels**: a switch that outlines every screen with the Gradle module that draws it
+  (`:feature:market:impl`, `:feature:login:impl`, a mini-app's id).
+- **MVI**: every view model's lifecycle as `GlobalMviObserver` sees it: created, state changes
+  (grouped, so a price feed shows as one row with a count), side effects, errors, cleared. Type
+  names only; state and effect contents are never recorded.
+- **Security**: each protection as the platform reports it, with the call it was read from:
+  where the session key lives (`KeyInfo.securityLevel` on Android, the item's
+  `kSecAttrAccessible` on iOS), `PRAGMA cipher_version` and the database file's header,
+  `FLAG_SECURE` on the window, the app lock, pinning and request signing. An emulator honestly
+  shows a software Keystore; the demo build shows the screen shield, pinning and signing as off.
+
+The MVI timeline is installed only in `demo` and `dev` builds; elsewhere the observer records
+nothing.
+
 ## Make it yours
 
 ```bash

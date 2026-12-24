@@ -34,6 +34,8 @@ class IosRoomDatabaseFactory(
 ) : RoomDatabaseFactory {
     private val dbFilePath get() = "$directory/${DatabaseConstants.DATABASE_NAME}"
 
+    override fun databaseFilePath(): String = dbFilePath
+
     @OptIn(ExperimentalForeignApi::class)
     override fun createBuilder(
         encryptionKey: ByteArray,

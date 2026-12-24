@@ -76,4 +76,18 @@ class DatabaseManager(
                 if (attempt.isCancelled) attempt = openAsync()
                 attempt
             }.await()
+
+    /**
+     * Asks the open database and its file whether they are encrypted. Diagnostics only: waits
+     * for the database like any other caller and reads no row.
+     */
+    suspend fun encryption(): DatabaseEncryption {
+        val cipherVersion = getDatabase().cipherVersion()
+        val head = factory.databaseFilePath()?.let { readFileHead(it, SQLITE_HEADER_BYTES) }
+        return DatabaseEncryption(cipherVersion = cipherVersion, plaintextHeader = head?.let(::isPlaintextSqliteHeader))
+    }
+
+    private companion object {
+        const val SQLITE_HEADER_BYTES = 16
+    }
 }

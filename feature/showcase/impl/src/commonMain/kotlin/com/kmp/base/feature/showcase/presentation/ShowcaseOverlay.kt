@@ -125,7 +125,8 @@ private fun ShowcaseSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        val tabs = if (state.chaosAvailable) listOf("Chaos", "Network") else listOf("Network")
+        val xrayTabs = listOf("Network", "MVI", "Security")
+        val tabs = if (state.chaosAvailable) listOf("Chaos") + xrayTabs else xrayTabs
         var selected by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
             Text("Under the hood", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -134,7 +135,8 @@ private fun ShowcaseSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(12.dp))
+            XRaySwitch(on = state.labels, onChange = viewModel::setLabels)
+            Spacer(Modifier.height(8.dp))
         }
         PrimaryTabRow(selectedTabIndex = selected) {
             tabs.forEachIndexed { index, title ->
@@ -144,7 +146,9 @@ private fun ShowcaseSheet(
         Box(Modifier.fillMaxWidth().height(520.dp)) {
             when (tabs[selected]) {
                 "Chaos" -> ChaosTab(state, viewModel)
-                else -> NetworkTab(state.events, onClear = viewModel::clearLog)
+                "Network" -> NetworkTab(state.events, onClear = viewModel::clearLog)
+                "MVI" -> MviTab(viewModel.timeline, onClear = viewModel::clearTimeline)
+                else -> SecurityTab(state, onRead = viewModel::readSecurityFacts)
             }
         }
     }

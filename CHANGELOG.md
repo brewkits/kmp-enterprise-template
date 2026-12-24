@@ -40,6 +40,11 @@ All notable changes to this project are documented here. The format follows
 ### Security
 - Supply chain: Gradle wrapper validation, dependency-graph submission, OpenSSF Scorecard,
   an SBOM attached to every release and SLSA build-provenance attestations for store bundles.
+- iOS: the secure store's Keychain items now use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`
+  as documented. The vault was created without a class, so KVault's default (`WhenUnlocked`)
+  applied: the session could not be read while the phone was locked, and the tokens could be
+  restored onto another device from a backup. Items stored by earlier builds are moved once,
+  in place, at launch.
 
 ## [1.0.0] - 2026-12-23
 

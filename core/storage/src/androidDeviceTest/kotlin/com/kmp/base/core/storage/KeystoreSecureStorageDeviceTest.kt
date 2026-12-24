@@ -25,11 +25,11 @@ import kotlin.test.assertTrue
 /**
  * Secure storage against the real Android Keystore of the device it runs on.
  *
- * The JVM tests (androidUnitTest) cover the logic with a software cipher; these cover what only
+ * The JVM tests (androidHostTest) cover the logic with a software cipher; these cover what only
  * a device can: key generation and use in secure hardware, the bytes that actually land on
  * disk, and migration from a file written by the real EncryptedSharedPreferences.
  *
- *   ./gradlew :core:storage:connectedDebugAndroidTest
+ *   ./gradlew :core:storage:connectedAndroidDeviceTest
  */
 @RunWith(AndroidJUnit4::class)
 class KeystoreSecureStorageDeviceTest {

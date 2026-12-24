@@ -92,7 +92,7 @@ public class MiniAppManagerTest {
 private fun fakeKoin(): org.koin.core.Koin {
     // We can't easily stub Koin without starting it, so we use the registry
     // without launching an actual app (tests above use unknown id or check initial state).
-    // Full lifecycle tests (launchApp success) belong in androidUnitTest with Robolectric + Koin.
+    // Full lifecycle tests (launchApp success) belong in androidHostTest with Robolectric + Koin.
     return org.koin.dsl
         .koinApplication { }
         .koin

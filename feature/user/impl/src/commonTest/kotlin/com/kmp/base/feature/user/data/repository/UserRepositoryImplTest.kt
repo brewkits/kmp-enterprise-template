@@ -125,7 +125,7 @@ internal class UserRepositoryImplTest {
         }
 
     @Test
-    fun `the cached profile is emitted first, then the fresh one, which is cached`() =
+    fun `the cached profile is emitted first and then the fresh one which is cached`() =
         runTest {
             val dao = FakeUserDao().apply { insertUser(UserEntity("1", "old@b.c", "Old", null, null)) }
             val results = repository { dao }.getProfile("1").toList()
@@ -169,7 +169,7 @@ internal class UserRepositoryImplTest {
         }
 
     @Test
-    fun `a cached profile that no longer decrypts is discarded, not fatal`() =
+    fun `a cached profile that no longer decrypts is discarded and is not fatal`() =
         runTest {
             val brokenKey = object : AesCrypto {
                 override suspend fun encrypt(plainText: String) = plainText

@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
  * (what hooking the prompt gives an attacker) can neither enrol nor unlock. Needs a device with
  * a strong biometric enrolled; skipped otherwise.
  *
- *   ./gradlew :core:common:connectedDebugAndroidTest
+ *   ./gradlew :core:common:connectedAndroidDeviceTest
  */
 @RunWith(AndroidJUnit4::class)
 class AppLockKeyDeviceTest {

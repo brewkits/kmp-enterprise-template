@@ -102,7 +102,7 @@ class ChaosTest {
         }
 
     @Test
-    fun `the inspector keeps facts about headers, never their values or the query`() =
+    fun `the inspector keeps facts about headers and never their values or the query`() =
         runTest {
             client.post("/v1/devices?secret=1")
 

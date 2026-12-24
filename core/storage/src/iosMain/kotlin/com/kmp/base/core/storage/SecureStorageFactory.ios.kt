@@ -4,12 +4,16 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSHomeDirectory
 import platform.Foundation.NSUserDefaults
 
+import com.kmp.base.core.logger.AppLogger
 import com.liftric.kvault.KVault
+import platform.Security.errSecItemNotFound
+import platform.Security.errSecSuccess
 
-private const val KEYCHAIN_SERVICE = "com.kmp.base.secure_store"
+internal const val KEYCHAIN_SERVICE = "com.kmp.base.secure_store"
 private const val KEYCHAIN_ACCESS_GROUP = ""
 
 private const val INSTALLED_FLAG = "kmp.secure_store.installed"
+private const val ACCESSIBILITY_FLAG = "kmp.secure_store.after_first_unlock"
 
 internal actual fun createPlatformSecureStorage(context: Any?): SecureStorage {
     val vault = createKeychainVault()
@@ -19,10 +23,29 @@ internal actual fun createPlatformSecureStorage(context: Any?): SecureStorage {
 private fun createKeychainVault(): KVault {
     val vault = KVault(
         serviceName = KEYCHAIN_SERVICE,
-        accessGroup = KEYCHAIN_ACCESS_GROUP.ifEmpty { null }
+        accessGroup = KEYCHAIN_ACCESS_GROUP.ifEmpty { null },
+        // Not KVault's default, WhenUnlocked: background work (token refresh, push
+        // registration, outbox sync) reads the session while the screen is locked, and
+        // ThisDeviceOnly keeps the tokens out of backups restored onto another phone.
+        accessibility = KVault.Accessible.AfterFirstUnlockThisDeviceOnly
     )
     clearLeftoversFromAPreviousInstall(vault)
+    upgradeItemsWrittenBeforeTheAccessibilityWasSet()
     return vault
+}
+
+/**
+ * Items written by earlier builds were added with KVault's default class, WhenUnlocked, and
+ * KVault never changes the class of an existing item. Moved once; retried on the next launch
+ * if the device had not been unlocked since boot.
+ */
+private fun upgradeItemsWrittenBeforeTheAccessibilityWasSet() {
+    val defaults = NSUserDefaults.standardUserDefaults
+    if (defaults.boolForKey(ACCESSIBILITY_FLAG)) return
+    when (val status = upgradeKeychainAccessibility(KEYCHAIN_SERVICE)) {
+        errSecSuccess, errSecItemNotFound -> defaults.setBool(true, forKey = ACCESSIBILITY_FLAG)
+        else -> AppLogger.w("SECURE_STORAGE", "Keychain accessibility upgrade deferred (OSStatus $status)")
+    }
 }
 
 /**

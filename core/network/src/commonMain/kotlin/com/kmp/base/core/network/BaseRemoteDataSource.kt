@@ -3,6 +3,7 @@ package com.kmp.base.core.network
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.request.get
 import io.ktor.client.request.patch
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -75,14 +76,21 @@ abstract class BaseRemoteDataSource(
             networkClient.client.get(path) { applyParams(params) }
         }
 
+    /**
+     * @param headers extra request headers. For a duplicate-sensitive operation pass an
+     *   `X-Idempotency-Key` created once per logical operation and reused on every retry of it;
+     *   otherwise the client generates a fresh key per request.
+     */
     suspend inline fun <reified T> post(
         path: String,
         body: Any? = null,
-        params: Map<String, String>? = null
+        params: Map<String, String>? = null,
+        headers: Map<String, String> = emptyMap()
     ): NetworkResult<T> =
         safeApiCall("POST", path) {
             networkClient.client.post(path) {
                 applyParams(params)
+                headers.forEach { (name, value) -> header(name, value) }
                 setBody(body)
                 contentType(ContentType.Application.Json)
             }

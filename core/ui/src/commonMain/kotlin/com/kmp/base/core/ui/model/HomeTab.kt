@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class HomeTab {
+    WALLET,
     MARKET,
     PORTFOLIO,
     SETTINGS

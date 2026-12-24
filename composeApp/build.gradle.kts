@@ -66,6 +66,7 @@ kotlin {
             implementation(project(":feature:market:api"))
             implementation(project(":feature:portfolio:api"))
             implementation(project(":feature:showcase:api"))
+            implementation(project(":feature:wallet:api"))
             implementation(project(":feature:synergy-demo:api"))
 
             // 🚀 BUILD ISOLATION: di-aggregator is the only module that assembly implementation layers.

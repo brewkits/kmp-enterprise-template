@@ -11,6 +11,11 @@ class DeepLinkRouterTest {
     // ── Valid routes ──────────────────────────────────────────────────────────
 
     @Test
+    fun `wallet deep link resolves to Wallet route`() {
+        assertEquals(DeepLinkRoute.Wallet, DeepLinkRouter.parse("kmpbase://wallet"))
+    }
+
+    @Test
     fun `market deep link resolves to Market route`() {
         assertEquals(DeepLinkRoute.Market, DeepLinkRouter.parse("kmpbase://market"))
     }
@@ -119,6 +124,7 @@ class DeepLinkRouterTest {
 
     @Test
     fun `toNavRoute maps Market to Home nav route`() {
+        assertEquals(NavRoute.Home("wallet"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Wallet))
         assertEquals(NavRoute.Home("market"), DeepLinkRouter.toNavRoute(DeepLinkRoute.Market))
     }
 

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -31,6 +32,8 @@ import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.bottom_item_market
 import com.kmp.base.core.ui.bottom_item_portfolio
 import com.kmp.base.core.ui.bottom_item_setting
+import com.kmp.base.core.ui.bottom_item_wallet
+import com.kmp.base.feature.wallet.api.WalletFeatureApi
 import com.kmp.base.core.ui.components.FeatureErrorBoundary
 import com.kmp.base.core.ui.model.HomeTab
 import com.kmp.base.core.ui.theme.AppTheme
@@ -53,6 +56,7 @@ fun HomePage(
     marketFeature: MarketFeatureApi = koinInject(),
     portfolioFeature: PortfolioFeatureApi = koinInject(),
     settingsFeature: SettingsFeatureApi = koinInject(),
+    walletFeature: WalletFeatureApi = koinInject(),
     miniAppManager: MiniAppManager = koinInject(),
     initialTabName: String? = null
 ) {
@@ -117,7 +121,8 @@ fun HomePage(
                         selectedTab = state.selectedTab,
                         marketFeature = marketFeature,
                         portfolioFeature = portfolioFeature,
-                        settingsFeature = settingsFeature
+                        settingsFeature = settingsFeature,
+                        walletFeature = walletFeature
                     )
                 }
             }
@@ -152,9 +157,16 @@ private fun HomeFeatureContent(
     selectedTab: HomeTab,
     marketFeature: MarketFeatureApi,
     portfolioFeature: PortfolioFeatureApi,
-    settingsFeature: SettingsFeatureApi
+    settingsFeature: SettingsFeatureApi,
+    walletFeature: WalletFeatureApi
 ) {
     when (selectedTab) {
+        HomeTab.WALLET -> {
+            FeatureErrorBoundary("Wallet", onReset = {}, module = ":feature:wallet:impl") {
+                walletFeature.WalletScreen()
+            }
+        }
+
         HomeTab.MARKET -> {
             FeatureErrorBoundary("Market", onReset = {}, module = ":feature:market:impl") {
                 marketFeature.MarketScreen()
@@ -287,6 +299,12 @@ private fun HomeBottomBar(
             modifier = Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets)
         ) {
             HomeNavigationBarItem(
+                selected = selectedTab == HomeTab.WALLET,
+                onClick = { onTabSelected(HomeTab.WALLET) },
+                icon = Icons.Default.AccountBalanceWallet,
+                label = stringResource(Res.string.bottom_item_wallet)
+            )
+            HomeNavigationBarItem(
                 selected = selectedTab == HomeTab.MARKET,
                 onClick = { onTabSelected(HomeTab.MARKET) },
                 icon = Icons.AutoMirrored.Filled.TrendingUp,
@@ -295,7 +313,7 @@ private fun HomeBottomBar(
             HomeNavigationBarItem(
                 selected = selectedTab == HomeTab.PORTFOLIO,
                 onClick = { onTabSelected(HomeTab.PORTFOLIO) },
-                icon = Icons.Default.AccountBalanceWallet,
+                icon = Icons.Default.PieChart,
                 label = stringResource(Res.string.bottom_item_portfolio)
             )
             HomeNavigationBarItem(

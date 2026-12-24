@@ -46,8 +46,8 @@ internal class HomeViewModelTest {
     }
 
     @Test
-    internal fun `default tab is MARKET`() {
-        assertEquals(HomeTab.MARKET, viewModel.state.value.selectedTab)
+    internal fun `default tab is WALLET`() {
+        assertEquals(HomeTab.WALLET, viewModel.state.value.selectedTab)
     }
 
     @Test
@@ -58,6 +58,15 @@ internal class HomeViewModelTest {
 
             viewModel.selectTab(HomeTab.SETTINGS)
             assertEquals(HomeTab.SETTINGS, viewModel.state.value.selectedTab)
+        }
+
+    @Test
+    internal fun `tab names from deep links select the tab`() =
+        runTest {
+            viewModel.selectTabByName("market")
+            assertEquals(HomeTab.MARKET, viewModel.state.value.selectedTab)
+            viewModel.selectTabByName("wallet")
+            assertEquals(HomeTab.WALLET, viewModel.state.value.selectedTab)
         }
 
     @Test

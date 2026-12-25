@@ -54,6 +54,10 @@ object DeepLinkRouter {
                 DeepLinkRoute.Wallet
             }
 
+            hostAndPath == "apps" -> {
+                DeepLinkRoute.Apps
+            }
+
             hostAndPath == "market" -> {
                 DeepLinkRoute.Market
             }
@@ -127,6 +131,8 @@ object DeepLinkRouter {
     ): NavRoute? =
         when (route) {
             DeepLinkRoute.Wallet -> NavRoute.Home("wallet")
+
+            DeepLinkRoute.Apps -> NavRoute.Home("apps")
 
             DeepLinkRoute.Market -> NavRoute.Home("market")
 

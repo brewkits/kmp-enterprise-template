@@ -116,4 +116,13 @@
     <string name="activity_end">Đã hết giao dịch.</string>
     <string name="activity_load_failed">Không tải thêm được.</string>
     <string name="send_payees_failed">Không tải được danh bạ.</string>
+    <string name="bottom_item_apps">Ứng dụng</string>
+    <string name="store_title">Ứng dụng</string>
+    <string name="store_subtitle">Mini-app chạy trong sandbox và chỉ thấy những gì Tessly chia sẻ.</string>
+    <string name="store_open">Mở</string>
+    <string name="store_verified">Chữ ký hợp lệ</string>
+    <string name="store_unverified">Chữ ký không hợp lệ</string>
+    <string name="store_refused">Đã chặn: gói này không được nhà phát hành ký.</string>
+    <string name="store_no_permissions">Không cần quyền nào</string>
+    <string name="store_permissions">Yêu cầu: %1$s</string>
 </resources>

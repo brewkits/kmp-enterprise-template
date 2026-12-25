@@ -5,12 +5,11 @@ import com.kmp.base.mini_app.booking.impl.BookingMiniApp
 import org.koin.dsl.module
 
 public val miniAppsImplementationModule: org.koin.core.module.Module = module {
-    // Register all implemented Mini-Apps here as a contribution to the registry
-    single {
-        listOf<MiniApp>(
-            BookingMiniApp()
-        )
-    }
+    // Each mini-app module contributes itself; the host collects them with getAll<MiniApp>().
+    single<MiniApp>(
+        org.koin.core.qualifier
+            .named("booking")
+    ) { BookingMiniApp() }
 
     scope(
         org.koin.core.qualifier

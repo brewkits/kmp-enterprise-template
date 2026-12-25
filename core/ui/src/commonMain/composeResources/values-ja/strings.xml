@@ -111,4 +111,13 @@
     <string name="activity_end">これですべてです。</string>
     <string name="activity_load_failed">これ以上読み込めませんでした。</string>
     <string name="send_payees_failed">連絡先を読み込めませんでした。</string>
+    <string name="bottom_item_apps">アプリ</string>
+    <string name="store_title">アプリ</string>
+    <string name="store_subtitle">ミニアプリはサンドボックスで動作し、Tessly が共有する情報だけを参照します。</string>
+    <string name="store_open">開く</string>
+    <string name="store_verified">署名を検証済み</string>
+    <string name="store_unverified">署名を検証できません</string>
+    <string name="store_refused">ブロックしました：このバンドルは発行元の署名がありません。</string>
+    <string name="store_no_permissions">権限は不要です</string>
+    <string name="store_permissions">要求する権限：%1$s</string>
 </resources>

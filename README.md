@@ -47,6 +47,16 @@ it, and the server answers a repeated key with the first result instead of charg
 Editing the payee or amount starts a new transfer with a new key. Offline, the transfer is
 refused before it leaves the device; it is never queued to go out later behind your back.
 
+### Mini-apps
+
+The **Apps** tab lists the mini-apps installed in the super-app, each with the signature
+verifier's own verdict and the permissions its manifest asks for. Opening one goes through
+`MiniAppManager.launchApp`, the same path a deep link takes, so the signature check always runs.
+*Split the bill* (`:mini_apps:splitbill`) needs no permission and sees only the currency the host
+shares; it splits to the cent, giving leftover cents to some payers so the shares always add
+up. Demo builds also list *Lucky Coupons*, whose manifest carries a signature nobody made: the
+host refuses to open it.
+
 ### Break it on purpose
 
 The demo build has a floating flask button (bottom right). It opens a **chaos panel** and a

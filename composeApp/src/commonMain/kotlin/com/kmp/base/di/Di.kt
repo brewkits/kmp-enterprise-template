@@ -66,7 +66,8 @@ fun initKoin(
 
     startupTrace.addEvent("miniapp_registry_start")
     val registry = koin.get<MiniAppRegistry>()
-    val apps = koin.get<List<MiniApp>>()
+    // Every module contributes its mini-apps as `single<MiniApp>(named(id))`.
+    val apps = koin.getAll<MiniApp>()
     registry.registerAll(apps)
     startupTrace.addEvent("miniapp_registry_done")
 

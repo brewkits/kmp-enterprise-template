@@ -3,6 +3,7 @@ package com.kmp.base.feature.wallet.presentation
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.model.DataResult
 import com.kmp.base.core.common.money.Money
+import com.kmp.base.core.common.money.parseOrNull
 import com.kmp.base.core.common.mvi.BaseMviViewModel
 import com.kmp.base.core.common.mvi.ExtendedMviScope
 import com.kmp.base.core.common.mvi.UiAction
@@ -144,7 +145,7 @@ class WalletViewModel(
         execute {
             val form = state.send ?: return@execute
             if (!form.canSubmit) return@execute
-            val amount = parseAmount(form.amountText)
+            val amount = Money.parseOrNull(form.amountText)
             if (amount == null) {
                 reduce { copy(send = form.copy(error = SendError.INVALID_AMOUNT)) }
                 return@execute

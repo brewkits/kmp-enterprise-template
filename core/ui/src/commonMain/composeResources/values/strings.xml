@@ -116,4 +116,13 @@
     <string name="activity_end">That’s everything.</string>
     <string name="activity_load_failed">Couldn’t load more.</string>
     <string name="send_payees_failed">Couldn’t load your contacts.</string>
+    <string name="bottom_item_apps">Apps</string>
+    <string name="store_title">Apps</string>
+    <string name="store_subtitle">Mini-apps run in a sandbox and see only what Tessly shares with them.</string>
+    <string name="store_open">Open</string>
+    <string name="store_verified">Signature verified</string>
+    <string name="store_unverified">Signature does not verify</string>
+    <string name="store_refused">Blocked: this bundle was not signed by its publisher.</string>
+    <string name="store_no_permissions">Needs no permissions</string>
+    <string name="store_permissions">Asks for: %1$s</string>
 </resources>

@@ -1,16 +1,15 @@
-package com.kmp.base.feature.wallet.presentation
-
-import com.kmp.base.core.common.money.Money
+package com.kmp.base.core.common.money
 
 private const val MAX_WHOLE_DIGITS = 9
 private const val CENTS_DIGITS = 2
+private const val CENTS_PER_UNIT = 100L
 
 /**
- * Parses what the user typed ("25", "25.5", "25,50") into cents without going through a
+ * Parses what a user typed ("25", "25.5", "25,50") into cents without going through a
  * floating-point number. Null for anything that is not a positive amount with at most two
  * decimals.
  */
-internal fun parseAmount(text: String): Money? {
+fun Money.Companion.parseOrNull(text: String): Money? {
     val parts = text.trim().replace(',', '.').split('.')
     val whole = parts.getOrNull(0).orEmpty()
     val fraction = parts.getOrNull(1).orEmpty()
@@ -20,6 +19,6 @@ internal fun parseAmount(text: String): Money? {
         fraction.length <= CENTS_DIGITS &&
         fraction.all(Char::isDigit)
     if (!valid) return null
-    val cents = whole.toLong() * 100 + fraction.padEnd(CENTS_DIGITS, '0').toLong()
+    val cents = whole.toLong() * CENTS_PER_UNIT + fraction.padEnd(CENTS_DIGITS, '0').toLong()
     return Money(cents).takeIf { it.isPositive }
 }

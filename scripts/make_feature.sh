@@ -49,11 +49,10 @@ mkdir -p "$BASE/impl/src/commonMain/kotlin/$PKG_IMPL/presentation"
 mkdir -p "$BASE/impl/src/commonTest/kotlin/$PKG_IMPL/presentation"
 
 # ── 1. API — build.gradle.kts ─────────────────────────────────────────────────
+# kmp.multiplatform.api: explicit API mode plus a checked klib dump (run apiDump once).
 cat > "$BASE/api/build.gradle.kts" << GRADLE
 plugins {
-    id("kmp.multiplatform.library")
-    alias(libs.plugins.composeMultiplatform)
-    alias(libs.plugins.composeCompiler)
+    id("kmp.multiplatform.api")
     alias(libs.plugins.kotlinSerialization)
 }
 
@@ -65,9 +64,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":core:common"))
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(libs.kotlinx.serialization.json)
         }
     }
 }
@@ -94,11 +91,12 @@ kotlin {
             implementation(project(":core:ui"))
             implementation(project(":core:navigation"))
             implementation(project(":core:error"))
+            implementation(project(":core:network"))
 
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.material3)
-            implementation(compose.ui)
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
 
             implementation(libs.koin.core)
             implementation(libs.koin.compose)
@@ -124,8 +122,8 @@ package com.kmp.base.feature.$FEATURE_LC
 import com.kmp.base.core.common.model.DataResult
 import kotlinx.coroutines.flow.Flow
 
-interface ${FEATURE_CC}Repository {
-    fun getItems(): Flow<DataResult<List<${FEATURE_CC}Item>>>
+public interface ${FEATURE_CC}Repository {
+    public fun getItems(): Flow<DataResult<List<${FEATURE_CC}Item>>>
 }
 KOTLIN
 
@@ -136,7 +134,7 @@ package com.kmp.base.feature.$FEATURE_LC
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ${FEATURE_CC}Item(
+public data class ${FEATURE_CC}Item(
     val id: String,
     val name: String,
 )
@@ -402,6 +400,23 @@ if [ -f "$DI_GRADLE" ]; then
     fi
 fi
 
+# ── 14. Register in the root coverage aggregation (koverVerify) ────────────────
+if grep -q "kover(project(\":feature:$FEATURE_LC:impl\"))" build.gradle.kts 2>/dev/null; then
+    echo "⚠️   Already in the Kover aggregation — skipping"
+else
+    # After the last kover(project(...)) line, so the module's tests count towards the floor.
+    awk -v api="    kover(project(\":feature:$FEATURE_LC:api\"))" \
+        -v impl="    kover(project(\":feature:$FEATURE_LC:impl\"))" '
+        { line[NR] = $0 }
+        /^    kover\(project\(/ { last = NR }
+        END { for (i = 1; i <= NR; i++) { print line[i]; if (i == last) { print api; print impl } } }
+    ' build.gradle.kts > build.gradle.kts.tmp && mv build.gradle.kts.tmp build.gradle.kts
+    echo "✅  Registered in the Kover aggregation"
+fi
+
+# ── 15. API dump: the api module is checked by apiCheck from now on ────────────
+./gradlew -q ":feature:$FEATURE_LC:api:apiDump" >/dev/null 2>&1 || echo "⚠️   apiDump failed — run ./gradlew :feature:$FEATURE_LC:api:apiDump manually."
+
 # ── Format the generated code (it must pass the same spotless gate as the rest) ─
 ./gradlew spotlessApply -q >/dev/null 2>&1 || echo "⚠️   spotlessApply failed — run it manually."
 
@@ -415,6 +430,7 @@ echo "   └── $BASE/impl/src/commonMain/.../ ${FEATURE_CC}ViewModel.kt  ${F
 echo "                                       ${FEATURE_CC}RepositoryImpl.kt  ${FEATURE_CC}Module.kt"
 echo ""
 echo "   Next steps:"
-echo "   1. Sync Gradle (./gradlew :feature:$FEATURE_LC:impl:build)"
+echo "   1. Check it: ./gradlew :feature:$FEATURE_LC:impl:testAndroidHostTest detekt apiCheck"
 echo "   2. Implement fetchItems() in ${FEATURE_CC}RemoteDataSource"
-echo "   3. Wire the screen into NavHost in composeApp"
+echo "   3. Expose a screen from the api module and wire it into composeApp's NavHost"
+echo "   4. Add :feature:$FEATURE_LC:impl:iosSimulatorArm64Test to CI's iOS job if it has iOS code"

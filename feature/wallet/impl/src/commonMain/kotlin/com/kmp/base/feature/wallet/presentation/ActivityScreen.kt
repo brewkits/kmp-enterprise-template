@@ -82,7 +82,7 @@ internal fun ActivityScreen(viewModel: ActivityViewModel = koinViewModel()) {
         LazyColumn(state = list, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
             days.forEach { (day, transactions) ->
                 item(key = "day-$day") { DayHeader(day) }
-                items(transactions, key = { it.id }) { TransactionRow(it) }
+                items(transactions, key = { it.id }) { TransactionRow(it, Modifier.animateItem()) }
             }
             // No key: a keyed footer becomes the scroll anchor while pages are inserted above
             // it, so the list followed it to the bottom and loaded every page on opening.

@@ -64,6 +64,7 @@ internal fun StoreScreen(viewModel: StoreViewModel = koinViewModel()) {
         }
         items(state.entries, key = { it.manifest.id }) { entry ->
             StoreCard(
+                modifier = Modifier.animateItem(),
                 entry = entry,
                 opening = state.opening == entry.manifest.id,
                 refused = state.refused == entry.manifest.id,
@@ -75,6 +76,7 @@ internal fun StoreScreen(viewModel: StoreViewModel = koinViewModel()) {
 
 @Composable
 private fun StoreCard(
+    modifier: Modifier,
     entry: StoreEntry,
     opening: Boolean,
     refused: Boolean,
@@ -82,7 +84,7 @@ private fun StoreCard(
 ) {
     val colors = AppTheme.colors
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(colors.backgroundSecondary)

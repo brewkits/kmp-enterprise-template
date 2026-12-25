@@ -9,6 +9,9 @@ import com.kmp.base.core.network.TokenProvider
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -71,6 +74,25 @@ class ChaosTest {
                 .reversed()
             assertEquals(listOf(401, 200), pings.map { it.status })
             assertTrue(inspector.events.value.any { it.path.endsWith("/v1/auth/token/refresh") }, "refresh is visible")
+        }
+
+    @Test
+    fun `a revoked session hit by ten parallel calls is refreshed once and every call replayed`() =
+        runTest {
+            chaos.setExtraLatency(200)
+            chaos.expireSession()
+
+            val statuses = coroutineScope {
+                (1..10).map { async { client.get(MockNetworkEngine.PING_PATH).status } }.awaitAll()
+            }
+
+            assertEquals(List(10) { HttpStatusCode.OK }, statuses)
+            assertEquals(1, tokens.refreshes, "ten 401s share one refresh")
+            val pings = inspector.events.value.filter { it.path == MockNetworkEngine.PING_PATH }
+            assertEquals(10, pings.count { it.status == 401 })
+            assertEquals(10, pings.count { it.status == 200 })
+            assertEquals(1, inspector.events.value.count { it.path.endsWith("/v1/auth/token/refresh") })
+            assertFalse(chaos.state.value.sessionExpired)
         }
 
     @Test

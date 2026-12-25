@@ -3,102 +3,58 @@ package com.kmp.base.feature.synergydemo.presentation
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.mvi.BaseMviViewModel
 import com.kmp.base.core.ui.sdui.SduiComponent
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlinx.coroutines.delay
-import com.kmp.base.core.logger.AppLogger
-import com.kmp.base.core.network.NetworkClient
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import com.kmp.base.feature.synergydemo.data.ParseResult
+import com.kmp.base.feature.synergydemo.data.StormResult
+import com.kmp.base.feature.synergydemo.data.StressLab
 
 @Immutable
 data class SynergyDemoState(
-    val sduiComponent: SduiComponent? = null,
-    val liveLogs: List<String> = emptyList(),
-    val isSimulatingAvalanche: Boolean = false,
-    val fps: Int = 120,
-    val heavyDataSize: String = "0 KB"
+    val stormAvailable: Boolean = false,
+    val storming: Boolean = false,
+    val storm: StormResult? = null,
+    val sduiLoading: Boolean = false,
+    val sdui: SduiComponent? = null,
+    val sduiFailed: Boolean = false,
+    val parsing: Boolean = false,
+    val parse: ParseResult? = null,
 )
 
-sealed class SynergyDemoSideEffect {
-    data class ShowToast(
-        val message: String
-    ) : SynergyDemoSideEffect()
-}
+/** Every outcome lives in the state. */
+sealed interface SynergyDemoSideEffect
 
+/** The stress lab: each button runs a real test against the production stack. */
 class SynergyDemoViewModel(
-    private val networkClient: NetworkClient
+    private val lab: StressLab,
 ) : BaseMviViewModel<SynergyDemoState, SynergyDemoSideEffect>(
-        initialState = SynergyDemoState()
+        initialState = SynergyDemoState(stormAvailable = lab.canStorm),
     ) {
-    fun loadSdui() {
+    fun runRefreshStorm() =
         execute {
-            // Giả lập nhận JSON từ Server
-            val mockJson = SduiComponent(
-                type = "column",
-                children = listOf(
-                    SduiComponent(type = "text", props = buildJsonObject { put("text", "🚀 Server-Driven UI Header") }),
-                    SduiComponent(type = "button", props = buildJsonObject { put("label", "Dynamic Button from Server") })
-                )
-            )
-            reduce { copy(sduiComponent = mockJson) }
-        }
-    }
-
-    fun simulate401Avalanche() {
-        execute {
-            reduce { copy(isSimulatingAvalanche = true) }
-            launchEffect {
-                AppLogger.d("DEMO", "🌊 Starting 401 Avalanche (10 parallel requests)...")
-
-                coroutineScope {
-                    // Giả lập 10 request đồng thời nhận lỗi 401
-                    // Trong thực tế, bạn sẽ gọi một URL hết hạn.
-                    // Ở đây ta minh họa tư duy: NetworkClient.Mutex sẽ chặn đứng việc logout 10 lần.
-                    val jobs = (1..10).map { id ->
-                        async {
-                            try {
-                                // Giả lập gọi client có mutex bảo vệ
-                                networkClient.getEnvironment()
-                                delay(100)
-                                "Request $id finished"
-                            } catch (e: Exception) {
-                                "Request $id failed"
-                            }
-                        }
-                    }
-                    jobs.awaitAll()
-                }
-
-                execute {
-                    reduce { copy(isSimulatingAvalanche = false) }
-                    postSideEffect(SynergyDemoSideEffect.ShowToast("Avalanche Contained by Mutex Guard!"))
-                }
+            if (state.storming || !state.stormAvailable) return@execute
+            reduce { copy(storming = true, storm = null) }
+            launchEffect(onFailure = { reduce { copy(storming = false) } }) {
+                val result = lab.refreshStorm()
+                execute { reduce { copy(storming = false, storm = result) } }
             }
         }
-    }
 
-    fun simulateHeavyParsing() {
+    fun loadServerDrivenUi() =
         execute {
-            reduce { copy(heavyDataSize = "Calculating...") }
-            launchEffect {
-                // Giả lập parse 10,000 items trên Dispatchers.Default
-                val start = kotlin.time.Clock.System
-                    .now()
-                    .toEpochMilliseconds()
-                val data = List(10000) { "Item $it" }.joinToString(",")
-                // KMP Base tự động dùng Dispatchers.Default cho safeApiCall
-                delay(500)
-                val end = kotlin.time.Clock.System
-                    .now()
-                    .toEpochMilliseconds()
-
-                execute {
-                    reduce { copy(heavyDataSize = "Parsed 10k items in ${end - start}ms (Zero-Jank)") }
-                }
+            if (state.sduiLoading) return@execute
+            reduce { copy(sduiLoading = true, sduiFailed = false) }
+            launchEffect(onFailure = { reduce { copy(sduiLoading = false, sduiFailed = true) } }) {
+                val tree = lab.serverDrivenHome()
+                execute { reduce { copy(sduiLoading = false, sdui = tree, sduiFailed = tree == null) } }
             }
         }
-    }
+
+    fun runParse() =
+        execute {
+            if (state.parsing) return@execute
+            reduce { copy(parsing = true, parse = null) }
+            launchEffect(onFailure = { reduce { copy(parsing = false) } }) {
+                val result = lab.parseQuotes()
+                execute { reduce { copy(parsing = false, parse = result) } }
+            }
+        }
 }

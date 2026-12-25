@@ -5,6 +5,9 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.roborazzi)
+    // SduiComponent and HomeTab are @Serializable: without the plugin no serializer is
+    // generated, and decoding a server-driven UI tree failed at runtime.
+    alias(libs.plugins.kotlinSerialization)
 }
 
 kotlin {

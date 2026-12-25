@@ -31,6 +31,9 @@ object MockNetworkEngine {
     /** Answers `{"status": "ok"}`: a cheap authenticated call for the showcase probes. */
     const val PING_PATH = "/v1/showcase/ping"
 
+    /** A small server-driven UI tree (see core:ui's SduiRenderer). */
+    const val SDUI_HOME_PATH = "/v1/sdui/home"
+
     /** [chaos]: faults to serve (DEMO's chaos panel); null serves none. */
     fun get(
         simulatedLatencyMs: Long = 500L,
@@ -57,10 +60,14 @@ object MockNetworkEngine {
         val latency = simulatedLatencyMs + (faults?.extraLatencyMs ?: 0L)
         if (latency > 0L) delay(latency)
 
+        // A refresh renews a revoked session: requests replayed with the new token go through.
+        if (path.contains("/v1/auth/token/refresh")) chaos?.renewSession()
+
         return injectedFault(chaos, faults, path.contains("/v1/auth/"), authHeader)
             ?: expiredToken(path, authHeader)
             ?: authRoute(request, path, method)
             ?: with(wallet) { route(request, path, method) }
+            ?: sduiRoute(path, method)
             ?: accountRoute(path, method)
             ?: conversationRoute(request, path, method)
             ?: conversationMessagesRoute(request, path, method)
@@ -432,7 +439,7 @@ object MockNetworkEngine {
                 )
             }
 
-            authHeader != null && !isAuthEndpoint && chaos?.takeTokenExpiry() == true -> {
+            authHeader != null && !isAuthEndpoint && tokenRejected(chaos, faults) -> {
                 respond(
                     content = ByteReadChannel("""{"error": {"code": "401", "message": "Token expired"}}"""),
                     status = HttpStatusCode.Unauthorized,
@@ -444,4 +451,31 @@ object MockNetworkEngine {
                 null
             }
         }
+}
+
+/** A revoked session, or the one-shot expiry, turns an authenticated call away with a 401. */
+private fun tokenRejected(
+    chaos: ChaosController?,
+    faults: ChaosState?,
+): Boolean = faults?.sessionExpired == true || chaos?.takeTokenExpiry() == true
+
+// Server-driven UI: the layout and its copy come from the server, the app only renders.
+private fun MockRequestHandleScope.sduiRoute(
+    path: String,
+    method: String,
+): HttpResponseData? {
+    if (!path.endsWith(MockNetworkEngine.SDUI_HOME_PATH) || method != "GET") return null
+    val tree =
+        """
+        {"type": "column", "children": [
+          {"type": "text", "props": {"text": "No fee on transfers this week"}},
+          {"type": "text", "props": {"text": "Split a dinner bill, then send your share."}},
+          {"type": "button", "props": {"label": "Open Split the bill", "actionUrl": "kmpbase://miniapp/splitbill"}}
+        ]}
+        """.trimIndent()
+    return respond(
+        content = ByteReadChannel("""{"data": $tree}"""),
+        status = HttpStatusCode.OK,
+        headers = headersOf("Content-Type", ContentType.Application.Json.toString())
+    )
 }

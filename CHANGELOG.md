@@ -32,6 +32,11 @@ All notable changes to this project are documented here. The format follows
   (restyles in-app UI only). Screens use theme tokens instead of hard-coded colours, gains and
   losses keep their meaning in every brand, and each brand has a lighter primary for dark mode.
   `init_project.sh` now also renames the default brand and iOS's `CFBundleDisplayName`.
+- Stress lab (the star on Home, formerly a scripted "401 Avalanche" page): a real token-refresh
+  storm (the demo server revokes the session, ten parallel calls get 401, the client refreshes
+  once and replays all ten, counted from the network inspector), a server-driven UI tree loaded
+  from the demo server, and a 10,000-item JSON decode off the main thread with the frames the
+  UI drew meanwhile.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.
@@ -47,6 +52,8 @@ All notable changes to this project are documented here. The format follows
   cannot read the AGP 9 Android target, so the old JVM dumps were no longer checked.
 
 ### Fixed
+- `core:ui` did not apply the kotlinx.serialization plugin, so `@Serializable` `SduiComponent`
+  had no serializer: a server-driven UI tree from the network could never be decoded.
 - E2E flows retry the clean launch when the emulator kills the freshly started app.
 - `formatPercent` printed `+-0.00%` for negative zero and tiny negative values.
 - Both hand-written baseline profiles were malformed (AGP 8 never parsed them); replaced with

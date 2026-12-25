@@ -22,6 +22,11 @@ data class ChaosState(
     val serverErrors: Boolean = false,
     /** The next authenticated request answers 401, as if its access token had expired. */
     val expireNextToken: Boolean = false,
+    /**
+     * Every authenticated request answers 401 until the client refreshes its token, as when
+     * the server revokes a session: requests already in flight all fail at once.
+     */
+    val sessionExpired: Boolean = false,
 ) {
     val isCalm: Boolean get() = this == ChaosState()
 }
@@ -37,6 +42,11 @@ class ChaosController {
     fun setServerErrors(enabled: Boolean) = _state.update { it.copy(serverErrors = enabled) }
 
     fun expireNextToken() = _state.update { it.copy(expireNextToken = true) }
+
+    fun expireSession() = _state.update { it.copy(sessionExpired = true) }
+
+    /** A token refresh reached the server: the session is valid again. */
+    internal fun renewSession() = _state.update { it.copy(sessionExpired = false) }
 
     fun reset() {
         _state.value = ChaosState()

@@ -15,7 +15,9 @@ import com.kmp.base.feature.wallet.data.Account
 import com.kmp.base.feature.wallet.data.Payee
 import com.kmp.base.feature.wallet.data.Transaction
 import com.kmp.base.feature.wallet.data.TransferResult
+import com.kmp.base.feature.wallet.data.WalletCache
 import com.kmp.base.feature.wallet.data.WalletRemoteDataSource
+import com.kmp.base.feature.wallet.data.WalletSnapshot
 import kotlinx.coroutines.flow.first
 
 enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED }
@@ -51,6 +53,8 @@ data class SentReceipt(
 data class WalletState(
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
+    /** Showing the saved copy because the server could not be reached. */
+    val showingSaved: Boolean = false,
     val accounts: List<Account> = emptyList(),
     val recent: List<Transaction> = emptyList(),
     /** The portfolio's total, from :feature:portfolio:api; null until known. */
@@ -66,6 +70,7 @@ sealed interface WalletSideEffect
 class WalletViewModel(
     private val remote: WalletRemoteDataSource,
     private val portfolio: PortfolioRepository,
+    private val cache: WalletCache,
     private val newKey: () -> String = ::randomUUID,
 ) : BaseMviViewModel<WalletState, WalletSideEffect>(initialState = WalletState()) {
     init {
@@ -79,19 +84,16 @@ class WalletViewModel(
     fun load() =
         execute {
             reduce { copy(loading = true, loadFailed = false) }
-            launchEffect(onFailure = { reduce { copy(loading = false, loadFailed = true) } }) {
-                val accounts = remote.accounts()
-                val recent = remote.transactions(cursor = null, limit = RECENT_COUNT)
-                execute {
-                    reduce {
-                        copy(
-                            loading = false,
-                            loadFailed = accounts !is NetworkResult.Success,
-                            accounts = (accounts as? NetworkResult.Success)?.data ?: this.accounts,
-                            recent = (recent as? NetworkResult.Success)?.data?.items ?: this.recent,
-                        )
-                    }
+            launchEffect(onFailure = { reduce { copy(loading = false, loadFailed = accounts.isEmpty()) } }) {
+                // The saved copy first, so the screen is never empty while the network is slow.
+                cache.load()?.let { saved ->
+                    execute { reduce { withSaved(saved) } }
                 }
+                val accounts = (remote.accounts() as? NetworkResult.Success)?.data
+                val firstPage = remote.transactions(cursor = null, limit = RECENT_COUNT)
+                val recent = (firstPage as? NetworkResult.Success)?.data?.items
+                if (accounts != null && recent != null) cache.save(WalletSnapshot(accounts, recent))
+                execute { reduce { afterRefresh(accounts, recent) } }
             }
         }
 
@@ -195,4 +197,25 @@ private suspend fun WalletScope.applyTransfer(
 // Keeps the key: tapping Send again retries the same transfer.
 private suspend fun WalletScope.finishSend(error: SendError) {
     reduce { copy(send = send?.copy(submitting = false, error = error)) }
+}
+
+/** The saved copy, unless the screen already has fresher data. */
+private fun WalletState.withSaved(saved: WalletSnapshot): WalletState {
+    if (accounts.isNotEmpty()) return this
+    return copy(accounts = saved.accounts, recent = saved.recent)
+}
+
+/** Fresh data replaces the saved copy; without it the saved copy stays, marked as such. */
+private fun WalletState.afterRefresh(
+    accounts: List<Account>?,
+    recent: List<Transaction>?,
+): WalletState {
+    val fresh = accounts != null
+    return copy(
+        loading = false,
+        accounts = accounts ?: this.accounts,
+        recent = recent ?: this.recent,
+        showingSaved = !fresh && this.accounts.isNotEmpty(),
+        loadFailed = !fresh && this.accounts.isEmpty(),
+    )
 }

@@ -9,14 +9,19 @@ import com.kmp.base.core.database.dao.OutboxDao
 import com.kmp.base.core.database.entity.CacheMetadataEntity
 import com.kmp.base.core.database.entity.UserEntity
 import com.kmp.base.core.database.entity.OutboxEntity
+import com.kmp.base.core.database.entity.WalletAccountEntity
+import com.kmp.base.core.database.entity.WalletTransactionEntity
+import com.kmp.base.core.database.dao.WalletDao
 
 @Database(
     entities = [
         UserEntity::class,
         OutboxEntity::class,
         CacheMetadataEntity::class,
+        WalletAccountEntity::class,
+        WalletTransactionEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -26,4 +31,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun outboxDao(): OutboxDao
 
     abstract fun cacheMetadataDao(): CacheMetadataDao
+
+    abstract fun walletDao(): WalletDao
 }

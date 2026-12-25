@@ -17,6 +17,7 @@ kotlin {
             implementation(project(":core:common"))
             implementation(project(":core:error"))
             implementation(project(":core:network"))
+            implementation(project(":core:database"))
             implementation(project(":core:ui"))
 
             implementation(libs.compose.runtime)

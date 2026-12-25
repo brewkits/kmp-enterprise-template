@@ -19,7 +19,7 @@ object DatabaseConstants {
      * Bump by 1 for every schema change and add a matching [Migration] entry in
      * [AppMigrations] before shipping — never skip a version.
      */
-    const val DATABASE_VERSION = 4
+    const val DATABASE_VERSION = 5
 }
 
 /**
@@ -82,8 +82,39 @@ object AppMigrations {
         }
     }
 
+    /** v4 → v5: the wallet's offline copy (accounts and recent transactions). */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(connection: androidx.sqlite.SQLiteConnection) {
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS wallet_accounts (
+                    currency TEXT NOT NULL PRIMARY KEY,
+                    balanceMinor INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS wallet_transactions (
+                    id TEXT NOT NULL PRIMARY KEY,
+                    title TEXT NOT NULL,
+                    category TEXT NOT NULL,
+                    amountMinor INTEGER NOT NULL,
+                    currency TEXT NOT NULL,
+                    timestampMillis INTEGER NOT NULL,
+                    note TEXT
+                )
+                """.trimIndent()
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_wallet_transactions_timestampMillis " +
+                    "ON wallet_transactions (timestampMillis)"
+            )
+        }
+    }
+
     /** Ordered list of all migrations. Pass to addMigrations() in [getAppDatabase]. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }
 
 /**

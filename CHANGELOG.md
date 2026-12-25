@@ -43,6 +43,9 @@ All notable changes to this project are documented here. The format follows
   deep links. It deliberately shows no balance. No new dependency (RemoteViews).
 - A landing page in `docs/` (static HTML, real screenshots), ready for GitHub Pages from
   `main` → `/docs`.
+- Offline wallet: balances and recent activity are kept in the encrypted Room database
+  (schema v5, migration 4→5 with a test). The Wallet tab shows the saved copy at once, refreshes
+  it from the server, and says so when it is showing saved data offline. Sign-out clears it.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

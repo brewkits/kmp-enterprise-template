@@ -159,8 +159,31 @@ internal class DatabaseMigrationTest {
         helper.createDatabase(TEST_DB_NAME, 1).close()
 
         helper
-            .runMigrationsAndValidate(TEST_DB_NAME, 4, true, *AppMigrations.ALL)
+            .runMigrationsAndValidate(TEST_DB_NAME, 5, true, *AppMigrations.ALL)
             .close()
+    }
+
+    @Test
+    internal fun `migration 4 to 5 adds the wallet tables and keeps the outbox`() {
+        helper.createDatabase(TEST_DB_NAME, 4).apply {
+            execSQL(
+                "INSERT INTO outbox (type, payload, createdAt, retryCount, nextRetryAt, conflictStrategy) " +
+                    "VALUES ('SEND_MESSAGE', '{}', 1, 0, 0, 'LAST_WRITE_WINS')"
+            )
+            close()
+        }
+
+        val migrated = helper.runMigrationsAndValidate(TEST_DB_NAME, 5, true, AppMigrations.MIGRATION_4_5)
+        migrated.execSQL("INSERT INTO wallet_accounts (currency, balanceMinor) VALUES ('USD', 1284250)")
+        val outbox = migrated.query("SELECT COUNT(*) FROM outbox")
+        outbox.moveToFirst()
+        val wallet = migrated.query("SELECT balanceMinor FROM wallet_accounts WHERE currency = 'USD'")
+        wallet.moveToFirst()
+        assertTrue("outbox row lost in migration 4→5", outbox.getInt(0) == 1)
+        assertTrue("wallet_accounts not writable", wallet.getLong(0) == 1_284_250L)
+        outbox.close()
+        wallet.close()
+        migrated.close()
     }
 
     @Test

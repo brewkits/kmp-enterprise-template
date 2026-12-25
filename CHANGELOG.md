@@ -41,6 +41,8 @@ All notable changes to this project are documented here. The format follows
   animate into place, and Home tabs crossfade.
 - Android home-screen widget with quick actions (Wallet, Apps, Split a bill) through ordinary
   deep links. It deliberately shows no balance. No new dependency (RemoteViews).
+- A landing page in `docs/` (static HTML, real screenshots), ready for GitHub Pages from
+  `main` → `/docs`.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

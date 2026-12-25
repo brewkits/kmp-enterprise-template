@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMP Enterprise Template: one Kotlin codebase, Android and iOS, production-grade</title>
+<meta name="description" content="An open-source Kotlin Multiplatform template for Android and iOS: modular architecture, MVI, encrypted storage, a resilient network stack, a super-app shell with signed mini-apps, white-label theming and CI quality gates.">
+<style>
+  :root {
+    --ink: #0f172a; --ink-2: #475569; --ink-3: #64748b;
+    --bg: #f8fafc; --card: #ffffff; --line: #e2e8f0;
+    --brand: #6366f1; --brand-2: #8b5cf6; --up: #10b981; --down: #f43f5e;
+    --radius: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #f8fafc; --ink-2: #cbd5e1; --ink-3: #94a3b8; --bg: #0b1120; --card: #111a2e; --line: #1e293b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--brand); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; }
+  .mark { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); text-decoration: none; }
+  .mark span.logo { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
+  nav a { margin-left: 20px; color: var(--ink-2); text-decoration: none; font-weight: 600; }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 48px 0 72px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, transparent); padding: 6px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.08; letter-spacing: -.02em; margin: 18px 0; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--brand), var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 19px; color: var(--ink-2); max-width: 34em; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .btn { display: inline-block; padding: 14px 22px; border-radius: 14px; font-weight: 700; text-decoration: none; }
+  .btn.primary { background: var(--brand); color: #fff; }
+  .btn.ghost { border: 1.5px solid var(--line); color: var(--ink); }
+  .phones { position: relative; display: flex; justify-content: center; gap: 16px; }
+  .phones img { width: 46%; max-width: 240px; height: auto; border-radius: 28px; box-shadow: 0 24px 60px rgba(15, 23, 42, .25); }
+  .phones img:nth-child(2) { transform: translateY(36px); }
+  .facts { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 32px; color: var(--ink-3); font-size: 14px; }
+  .facts b { display: block; font-size: 22px; color: var(--ink); }
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 32px; letter-spacing: -.01em; margin: 0 0 8px; }
+  .sub { color: var(--ink-2); margin: 0 0 32px; max-width: 46em; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 15px; }
+  .card code, p code, li code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--brand) 10%, transparent); padding: 1px 6px; border-radius: 6px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .split img { width: 100%; max-width: 300px; height: auto; border-radius: 28px; box-shadow: 0 20px 50px rgba(15, 23, 42, .2); justify-self: center; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { padding: 10px 0 10px 32px; position: relative; color: var(--ink-2); border-bottom: 1px dashed var(--line); }
+  ul.checks li::before { content: "✓"; position: absolute; left: 4px; color: var(--up); font-weight: 800; }
+  ul.checks li b { color: var(--ink); }
+  pre { background: #0f172a; color: #e2e8f0; padding: 20px; border-radius: 16px; overflow-x: auto; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  pre .c { color: #94a3b8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--ink-2); }
+  footer { padding: 40px 0 60px; color: var(--ink-3); font-size: 14px; border-top: 1px solid var(--line); }
+  @media (max-width: 860px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: 1fr; }
+    nav { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="#"><span class="logo">K</span>KMP Enterprise Template</a>
+    <nav>
+      <a href="#inside">What's inside</a>
+      <a href="#demo">The demo</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/brewkits/kmp-enterprise-template">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Open source · Apache 2.0</span>
+      <h1>One Kotlin codebase.<br><em>Android and iOS</em>, built like it ships tomorrow.</h1>
+      <p class="lead">A Kotlin Multiplatform template for teams building serious apps: modular architecture, MVI, encrypted storage, a network stack that survives bad days, a super-app shell with signed mini-apps, and CI that refuses to let quality slip.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/brewkits/kmp-enterprise-template/generate">Use this template</a>
+        <a class="btn ghost" href="https://github.com/brewkits/kmp-enterprise-template#readme">Read the docs</a>
+      </div>
+      <div class="facts">
+        <div><b>Kotlin 2.3</b>Compose Multiplatform 1.11</div>
+        <div><b>AGP 9.5</b>Gradle 9.6</div>
+        <div><b>≥ 67%</b>line coverage, enforced in CI</div>
+      </div>
+    </div>
+    <div class="phones" aria-label="The demo app in two white-label brands">
+      <img src="img/wallet-ember.jpg" alt="Wallet tab in the Ember Pay brand, light mode" width="540" height="1170">
+      <img src="img/wallet-verdant-dark.jpg" alt="Wallet tab in the Verdant Bank brand, dark mode" width="540" height="1170">
+    </div>
+  </div>
+</div>
+
+<section id="inside">
+  <div class="wrap">
+    <h2>What's inside</h2>
+    <p class="sub">Every piece is used by the demo app and covered by tests, so you can see how it behaves before you build on it.</p>
+    <div class="grid">
+      <div class="card"><h3>Modules that stay apart</h3><p>Every feature is an <code>api</code> and an <code>impl</code> module. The build fails if one feature's implementation reaches into another's, and the public API of every <code>api</code> module is checked on each change.</p></div>
+      <div class="card"><h3>MVI that is hard to misuse</h3><p>A serial intent queue, one-shot side effects, a watchdog for slow intents and state that survives process death. A global observer feeds a live timeline of every view model.</p></div>
+      <div class="card"><h3>Storage that stays private</h3><p>SQLCipher for the database, Android Keystore and the iOS Keychain for secrets, an app lock with biometrics, and a screen shield against screenshots and the app switcher.</p></div>
+      <div class="card"><h3>A network that survives bad days</h3><p>Ktor with retries and backoff for reads only, a circuit breaker, a single token refresh shared by every waiting call, idempotency keys for writes, request signing and certificate pinning.</p></div>
+      <div class="card"><h3>A super-app shell</h3><p>Mini-apps register themselves, run in their own scope, see only what the host shares, and do not launch unless their manifest signature verifies.</p></div>
+      <div class="card"><h3>White-label from day one</h3><p>Colours, name and logo come from one <code>Brand</code>. Screens read theme tokens only, and gains stay green and losses red in every brand.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap split">
+    <div>
+      <h2>Break it on purpose</h2>
+      <p class="sub">The demo app is <em>Tessly</em>, an invented fintech super-app on an in-process demo server. A panel inside it lets you cause trouble and watch the production code respond.</p>
+      <ul class="checks">
+        <li><b>Chaos:</b> go offline, cause an outage, expire a token or slow the network, then watch the retries, the circuit breaker and the refresh happen.</li>
+        <li><b>Refresh storm:</b> revoke the session while ten calls are in flight. All ten get a 401, the client refreshes once, and all ten are replayed.</li>
+        <li><b>X-ray:</b> outline every screen with the module that draws it, follow each view model's state changes, and read each security protection from the running app.</li>
+        <li><b>Money that adds up:</b> integer cents end to end, idempotent transfers that never charge twice, and a bill splitter that is exact to the cent.</li>
+        <li><b>A tampered mini-app:</b> its signature does not verify, so the host refuses to open it.</li>
+      </ul>
+    </div>
+    <img src="img/apps-verdant-dark.jpg" alt="Apps tab listing mini-apps with their signature status" width="540" height="1170">
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Quality gates on every pull request</h2>
+    <p class="sub">CI blocks a merge until all of these pass:</p>
+    <div class="chips">
+      <span class="chip">Spotless</span><span class="chip">detekt (baselines may only shrink)</span><span class="chip">Android lint</span>
+      <span class="chip">API dumps (BCV, klib)</span><span class="chip">Dependency guard</span><span class="chip">Host tests + Kover ≥ 67%</span>
+      <span class="chip">Roborazzi screenshots</span><span class="chip">Maestro end-to-end flows</span><span class="chip">Keystore device tests</span>
+      <span class="chip">iOS: Kotlin tests + XCTest</span><span class="chip">SBOM + SLSA provenance</span><span class="chip">OpenSSF Scorecard</span>
+    </div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">You need JDK 21 and the Android SDK, plus Xcode for iOS. No backend and no Firebase project are needed to try it.</p>
+<pre><span class="c"># Run the demo on Android</span>
+./gradlew :androidApp:installDebug
+
+<span class="c"># Make it yours: package, folders, app name and default brand</span>
+./scripts/init_project.sh "My App" com.example.myapp
+
+<span class="c"># Add a feature: api + impl modules, wired in and ready for every gate</span>
+./scripts/make_feature.sh payments</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Apache License 2.0 · <a href="https://github.com/brewkits/kmp-enterprise-template">github.com/brewkits/kmp-enterprise-template</a> · Tessly, Verdant Bank, Ember Pay and every company shown in the demo are invented.
+  </div>
+</footer>
+</body>
+</html>

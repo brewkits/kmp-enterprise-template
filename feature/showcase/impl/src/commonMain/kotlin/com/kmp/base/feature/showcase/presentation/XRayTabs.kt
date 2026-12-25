@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -31,6 +32,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.common.mvi.MviEvent
+import com.kmp.base.core.ui.components.BrandMark
+import com.kmp.base.core.ui.theme.Brands
 import com.kmp.base.core.common.mvi.MviEventKind
 import com.kmp.base.feature.showcase.api.SecurityFact
 import com.kmp.base.feature.showcase.api.SecurityStatus
@@ -51,6 +54,33 @@ internal fun XRaySwitch(
             )
         }
         Switch(checked = on, onCheckedChange = onChange, modifier = Modifier.testTag("xray_labels"))
+    }
+}
+
+@Composable
+internal fun BrandPicker(
+    selectedId: String?,
+    onPick: (String?) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text("White-label brand", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Restyles the app's own screens. Launcher name, icon and splash are chosen at build time.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            Brands.all.forEach { brand ->
+                val selected = (selectedId ?: Brands.Tessly.id) == brand.id
+                FilterChip(
+                    selected = selected,
+                    onClick = { onPick(brand.id.takeUnless { it == Brands.Tessly.id }) },
+                    label = { Text(brand.name) },
+                    leadingIcon = { BrandMark(size = 18.dp, brand = brand) },
+                    modifier = Modifier.testTag("brand_${brand.id}"),
+                )
+            }
+        }
     }
 }
 

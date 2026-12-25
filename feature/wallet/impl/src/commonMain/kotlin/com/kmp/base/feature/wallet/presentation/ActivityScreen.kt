@@ -38,7 +38,6 @@ import com.kmp.base.core.ui.activity_load_failed
 import com.kmp.base.core.ui.activity_today
 import com.kmp.base.core.ui.activity_yesterday
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
 import com.kmp.base.core.ui.wallet_activity
 import com.kmp.base.feature.wallet.data.Transaction
 import kotlinx.datetime.DatePeriod
@@ -115,7 +114,7 @@ private fun Footer(
 ) {
     when {
         state.page.isLoading -> {
-            Centered { CircularProgressIndicator(color = BrewKitsPrimary) }
+            Centered { CircularProgressIndicator(color = AppTheme.colors.primary) }
         }
 
         state.page.error != null -> {

@@ -30,16 +30,20 @@ val LightColorScheme = lightColorScheme(
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     languageCode: String = "en",
+    brand: Brand = Brands.Tessly,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val customColors = if (darkTheme) DarkCustomColors else LightCustomColors
+    val baseScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val primary = if (darkTheme) brand.primaryOnDark else brand.primary
+    val colorScheme = baseScheme.copy(primary = primary, secondary = brand.secondary)
+    val customColors = (if (darkTheme) DarkCustomColors else LightCustomColors).branded(brand, darkTheme)
     val customTypography = createCustomTypography(customColors)
 
     // Optional: We can add logic here to override system locale if the library supports it
     // For now, the key(languageCode) in App.kt is the primary driver for resource re-fetching.
 
     CompositionLocalProvider(
+        LocalBrand provides brand,
         LocalCustomColors provides customColors,
         LocalCustomTypography provides customTypography
     ) {
@@ -55,6 +59,12 @@ object AppTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalCustomColors.current
+
+    /** The white-label identity in use: logo colours, name, hero gradient. */
+    val brand: Brand
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalBrand.current
 
     val typography: CustomTypography
         @Composable

@@ -16,7 +16,7 @@ import com.kmp.base.core.ui.theme.AppTheme
  * Premium Card with multi-layered shadows to create a "lifted" feel.
  */
 @Composable
-fun BrewKitsCard(
+fun LiftedCard(
     modifier: Modifier = Modifier,
     backgroundColor: Color = AppTheme.colors.backgroundSecondary,
     elevation: Dp = 8.dp,

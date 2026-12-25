@@ -21,6 +21,15 @@ class XRay private constructor(
         if (timeline != null) _labels.value = on
     }
 
+    private val _brandId = MutableStateFlow<String?>(null)
+
+    /** The white-label brand picked in the panel; null keeps the build's own. */
+    val brandId: StateFlow<String?> = _brandId.asStateFlow()
+
+    fun setBrand(id: String?) {
+        if (timeline != null) _brandId.value = id
+    }
+
     companion object {
         /**
          * Creates the X-ray state for [tools]. In showcase builds this installs a timeline in

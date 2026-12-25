@@ -25,6 +25,7 @@ data class ShowcaseState(
     val probing: Boolean = false,
     val lastProbe: ProbeResult? = null,
     val labels: Boolean = false,
+    val brandId: String? = null,
     /** Null until the Security tab first asks. */
     val securityFacts: List<SecurityFact>? = null,
     val readingFacts: Boolean = false,
@@ -38,6 +39,8 @@ sealed interface ShowcaseSideEffect
  * change of this view model, recorded in the timeline, copied in again, and so on. The panel
  * reads [timeline] directly.
  */
+// One public function per control in the panel, as MVI asks.
+@Suppress("TooManyFunctions")
 class ShowcaseViewModel(
     private val tools: ShowcaseTools,
     private val probe: ShowcaseProbe,
@@ -50,6 +53,7 @@ class ShowcaseViewModel(
 
     init {
         launchEffect { xray.labels.collect { on -> execute { reduce { copy(labels = on) } } } }
+        launchEffect { xray.brandId.collect { id -> execute { reduce { copy(brandId = id) } } } }
         tools.chaos?.let { chaos ->
             launchEffect { chaos.state.collect { faults -> execute { reduce { copy(chaos = faults) } } } }
         }
@@ -71,6 +75,8 @@ class ShowcaseViewModel(
     fun clearTimeline() = xray.timeline?.clear()
 
     fun setLabels(on: Boolean) = xray.setLabels(on)
+
+    fun setBrand(id: String?) = xray.setBrand(id)
 
     fun readSecurityFacts() =
         execute {

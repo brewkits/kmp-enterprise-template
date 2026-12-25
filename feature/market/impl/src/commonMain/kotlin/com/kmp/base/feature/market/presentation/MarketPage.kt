@@ -22,10 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.kmp.base.core.common.money.Money
 import com.kmp.base.core.common.money.MoneyFormatter
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
-import com.kmp.base.core.ui.theme.BrewKitsAccent
-import com.kmp.base.core.ui.theme.BrewKitsError
-import com.kmp.base.core.ui.components.BrewKitsLogo
+import com.kmp.base.core.ui.components.BrandMark
 import com.kmp.base.core.ui.util.subtleNoise
 import com.kmp.base.feature.market.api.model.MarketItem
 import com.kmp.base.feature.market.api.model.WebSocketConnectionState
@@ -70,7 +67,7 @@ fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                BrewKitsLogo(size = 32.dp)
+                BrandMark(size = 32.dp)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(Res.string.market_header_title),
@@ -103,7 +100,7 @@ fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
 
         if (state.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = BrewKitsPrimary)
+                CircularProgressIndicator(color = AppTheme.colors.primary)
             }
         } else {
             LazyColumn(
@@ -210,7 +207,8 @@ private fun MarketItemRow(item: MarketItem) {
             )
 
             val changePct = MoneyFormatter.formatPercent(item.changePercent)
-            val changeColor = if (item.changePercent >= 0) BrewKitsAccent else BrewKitsError
+            val colors = AppTheme.colors
+            val changeColor = if (item.changePercent >= 0) colors.utilityPositive else colors.utilityNegative
 
             Text(
                 changePct,
@@ -225,11 +223,11 @@ private fun MarketItemRow(item: MarketItem) {
 @Composable
 private fun ConnectionStateBadge(state: WebSocketConnectionState) {
     val (dotColor, label) = when (state) {
-        is WebSocketConnectionState.Connected -> BrewKitsAccent to "LIVE"
-        is WebSocketConnectionState.Connecting -> BrewKitsPrimary to "CONNECTING"
-        is WebSocketConnectionState.Reconnecting -> BrewKitsPrimary to "RETRY ${state.attemptNumber}"
-        is WebSocketConnectionState.Error -> BrewKitsError to "ERROR"
-        is WebSocketConnectionState.Disconnected -> BrewKitsError to "OFFLINE"
+        is WebSocketConnectionState.Connected -> AppTheme.colors.utilityPositive to "LIVE"
+        is WebSocketConnectionState.Connecting -> AppTheme.colors.primary to "CONNECTING"
+        is WebSocketConnectionState.Reconnecting -> AppTheme.colors.primary to "RETRY ${state.attemptNumber}"
+        is WebSocketConnectionState.Error -> AppTheme.colors.utilityNegative to "ERROR"
+        is WebSocketConnectionState.Disconnected -> AppTheme.colors.utilityNegative to "OFFLINE"
     }
     val animatedColor by animateColorAsState(
         targetValue = dotColor,

@@ -36,4 +36,11 @@ class ShowcaseFeatureImpl(
         val labels by xray.labels.collectAsState()
         CompositionLocalProvider(LocalXRayLabels provides labels, content = content)
     }
+
+    @Composable
+    override fun selectedBrandId(): String? {
+        if (!tools.isEnabled) return null
+        val id by xray.brandId.collectAsState()
+        return id
+    }
 }

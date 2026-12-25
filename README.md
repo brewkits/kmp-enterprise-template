@@ -57,6 +57,19 @@ shares; it splits to the cent, giving leftover cents to some payers so the share
 up. Demo builds also list *Lucky Coupons*, whose manifest carries a signature nobody made: the
 host refuses to open it.
 
+### White-label brands
+
+Brand colours, name and logo come from one `Brand` (`core/ui/.../theme/Brand.kt`) handed to
+`AppTheme`; screens read `AppTheme.colors` and `AppTheme.brand`, never a hard-coded colour. The
+logo is drawn (`BrandMark`: the brand's gradient and monogram), so a new brand needs no assets.
+Gains stay green and losses red in every brand.
+
+The demo's showcase panel switches between three invented brands (Tessly, Verdant Bank, Ember
+Pay) at runtime. That restyles the app's own screens only: the launcher name and icon, the
+splash screen and iOS's display name come from build resources, so a real white-label build
+picks its brand at build time. `scripts/init_project.sh` renames the default brand along with
+the app.
+
 ### Break it on purpose
 
 The demo build has a floating flask button (bottom right). It opens a **chaos panel** and a

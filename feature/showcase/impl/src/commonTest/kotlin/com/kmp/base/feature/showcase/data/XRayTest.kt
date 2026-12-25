@@ -25,6 +25,8 @@ class XRayTest {
             assertSame(xray.timeline, GlobalMviObserver.timeline)
             xray.setLabels(true)
             assertTrue(xray.labels.value)
+            xray.setBrand("ember")
+            kotlin.test.assertEquals("ember", xray.brandId.value)
         }
     }
 
@@ -37,6 +39,8 @@ class XRayTest {
             assertNull(GlobalMviObserver.timeline)
             xray.setLabels(true)
             assertFalse(xray.labels.value)
+            xray.setBrand("ember")
+            assertNull(xray.brandId.value)
         }
     }
 }

@@ -10,8 +10,7 @@
     <string name="required_password">Bắt buộc nhập mật khẩu</string>
 
     <!-- Login screen -->
-    <string name="login_app_name">Tessly</string>
-    <string name="login_app_tagline">Pha chế Thành công Tài chính</string>
+    <string name="login_app_tagline">Tiền bạc, nhẹ nhàng hơn.</string>
     <string name="login_field_email">Địa chỉ Email</string>
     <string name="login_field_password">Mật khẩu</string>
     <string name="login_button_submit">Vào Dashboard</string>
@@ -118,7 +117,7 @@
     <string name="send_payees_failed">Không tải được danh bạ.</string>
     <string name="bottom_item_apps">Ứng dụng</string>
     <string name="store_title">Ứng dụng</string>
-    <string name="store_subtitle">Mini-app chạy trong sandbox và chỉ thấy những gì Tessly chia sẻ.</string>
+    <string name="store_subtitle">Mini-app chạy trong sandbox và chỉ thấy những gì %1$s chia sẻ.</string>
     <string name="store_open">Mở</string>
     <string name="store_verified">Chữ ký hợp lệ</string>
     <string name="store_unverified">Chữ ký không hợp lệ</string>

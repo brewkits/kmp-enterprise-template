@@ -20,8 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.common.money.MoneyFormatter
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
-import com.kmp.base.core.ui.theme.BrewKitsAccent
 import com.kmp.base.core.ui.util.subtleNoise
 import com.kmp.base.feature.portfolio.api.model.PortfolioAsset
 import org.koin.compose.viewmodel.koinViewModel
@@ -70,7 +68,7 @@ fun PortfolioPage(viewModel: PortfolioViewModel = koinViewModel()) {
 
         if (state.isLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = BrewKitsPrimary)
+                CircularProgressIndicator(color = AppTheme.colors.primary)
             }
         } else {
             LazyColumn(
@@ -208,7 +206,7 @@ private fun AssetRow(asset: PortfolioAsset) {
             Text(asset.totalValue.format(), style = AppTheme.typography.bodyBold, fontWeight = FontWeight.Bold)
             Text(
                 plPct,
-                color = if (asset.profitLossPercent >= 0) BrewKitsAccent else Color.Red,
+                color = if (asset.profitLossPercent >= 0) colors.utilityPositive else colors.utilityNegative,
                 style = AppTheme.typography.footnote
             )
         }

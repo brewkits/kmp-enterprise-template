@@ -1,7 +1,7 @@
 appId: com.kmp.base
 ---
 # Sends money from the Wallet tab: the demo server charges the account once and the receipt
-# appears; the transfer then leads the recent activity.
+# appears. Maestro matches text as a regular expression, hence the escaped "$" and ".".
 - runFlow: common/sign_in.yaml
 - tapOn:
     id: "wallet_send"
@@ -18,5 +18,5 @@ appId: com.kmp.base
 - tapOn:
     id: "send_submit"
 - extendedWaitUntil:
-    visible: "Sent $25.00 to Ava Lindqvist"
+    visible: "Sent \\$25\\.00 to Ava Lindqvist"
     timeout: 10000

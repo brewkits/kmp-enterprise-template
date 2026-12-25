@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,11 +126,13 @@ private fun BalanceCard(
                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = BrewKitsPrimary),
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
-                Text("  " + stringResource(Res.string.wallet_send), fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.wallet_send), fontWeight = FontWeight.Bold)
             }
             OutlinedButton(onClick = onActivity, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.History, contentDescription = null, tint = Color.White)
-                Text("  " + stringResource(Res.string.wallet_activity), color = Color.White)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.wallet_activity), color = Color.White)
             }
         }
     }
@@ -155,8 +158,9 @@ private fun SentBanner(receipt: SentReceipt) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = AppTheme.colors.utilityPositive)
+        Spacer(Modifier.width(10.dp))
         Text(
-            "  " + stringResource(
+            stringResource(
                 Res.string.wallet_sent_receipt,
                 receipt.amount.format(receipt.currency),
                 receipt.payeeName,

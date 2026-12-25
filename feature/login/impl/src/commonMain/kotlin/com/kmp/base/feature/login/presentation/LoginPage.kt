@@ -25,11 +25,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.component.TextFormField
 import com.kmp.base.core.ui.theme.*
-import com.kmp.base.core.ui.components.BrewKitsLogo
+import com.kmp.base.core.ui.components.BrandMark
 import com.kmp.base.core.ui.util.subtleNoise
 import com.kmp.base.core.error.model.ApiError
 import com.kmp.base.core.ui.Res
-import com.kmp.base.core.ui.login_app_name
 import com.kmp.base.core.ui.login_app_tagline
 import com.kmp.base.core.ui.login_biometric_success
 import com.kmp.base.core.ui.msg_generic_error
@@ -95,7 +94,7 @@ fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
                 .fillMaxHeight(0.4f)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(BrewKitsPrimary.copy(alpha = 0.1f), Color.Transparent)
+                        colors = listOf(AppTheme.colors.primary.copy(alpha = 0.1f), Color.Transparent)
                     )
                 )
         )
@@ -109,12 +108,12 @@ fun LoginPage(viewModel: LoginViewModel = koinViewModel()) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            BrewKitsLogo(size = 80.dp)
+            BrandMark(size = 80.dp)
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = stringResource(Res.string.login_app_name),
+                text = AppTheme.brand.name,
                 style = AppTheme.typography.h1,
                 color = colors.textPrimary
             )

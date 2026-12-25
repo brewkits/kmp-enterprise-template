@@ -8,8 +8,7 @@
     <string name="bottom_item_setting">設定</string>
     <string name="please_input_valid_email">正しいメールアドレスを入力してください</string>
     <string name="required_password">パスワードを入力してください</string>
-    <string name="login_app_name">Tessly</string>
-    <string name="login_app_tagline">金融の成功を醸造する</string>
+    <string name="login_app_tagline">お金を、もっと穏やかに。</string>
     <string name="login_field_email">メールアドレス</string>
     <string name="login_field_password">パスワード</string>
     <string name="login_button_submit">ダッシュボードへ</string>
@@ -113,7 +112,7 @@
     <string name="send_payees_failed">連絡先を読み込めませんでした。</string>
     <string name="bottom_item_apps">アプリ</string>
     <string name="store_title">アプリ</string>
-    <string name="store_subtitle">ミニアプリはサンドボックスで動作し、Tessly が共有する情報だけを参照します。</string>
+    <string name="store_subtitle">ミニアプリはサンドボックスで動作し、%1$s が共有する情報だけを参照します。</string>
     <string name="store_open">開く</string>
     <string name="store_verified">署名を検証済み</string>
     <string name="store_unverified">署名を検証できません</string>

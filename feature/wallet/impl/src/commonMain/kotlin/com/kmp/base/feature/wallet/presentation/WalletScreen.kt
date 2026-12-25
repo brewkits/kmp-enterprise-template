@@ -41,8 +41,6 @@ import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.action_retry
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
-import com.kmp.base.core.ui.theme.BrewKitsSecondary
 import com.kmp.base.core.ui.wallet_activity
 import com.kmp.base.core.ui.wallet_investments
 import com.kmp.base.core.ui.wallet_investments_caption
@@ -72,7 +70,7 @@ internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
         item { RecentHeader(onSeeAll = viewModel::openActivity) }
         when {
             state.loading && state.recent.isEmpty() -> {
-                item { Centered { CircularProgressIndicator(color = BrewKitsPrimary) } }
+                item { Centered { CircularProgressIndicator(color = AppTheme.colors.primary) } }
             }
 
             state.loadFailed && state.recent.isEmpty() -> {
@@ -102,7 +100,7 @@ private fun BalanceCard(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
-            .background(Brush.linearGradient(listOf(BrewKitsPrimary, BrewKitsSecondary)))
+            .background(Brush.linearGradient(listOf(AppTheme.colors.primary, AppTheme.brand.secondary)))
             .padding(24.dp),
     ) {
         Text(
@@ -123,7 +121,10 @@ private fun BalanceCard(
             Button(
                 onClick = onSend,
                 modifier = Modifier.weight(1f).testTag("wallet_send"),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = BrewKitsPrimary),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = AppTheme.colors.primary,
+                ),
             ) {
                 Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -201,7 +202,9 @@ private fun RecentHeader(onSeeAll: () -> Unit) {
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onSeeAll) { Text(stringResource(Res.string.wallet_see_all), color = BrewKitsPrimary) }
+        TextButton(onClick = onSeeAll) {
+            Text(stringResource(Res.string.wallet_see_all), color = AppTheme.colors.primary)
+        }
     }
 }
 

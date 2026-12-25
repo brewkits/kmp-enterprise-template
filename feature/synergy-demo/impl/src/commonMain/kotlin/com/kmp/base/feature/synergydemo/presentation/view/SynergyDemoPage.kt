@@ -1,5 +1,6 @@
 package com.kmp.base.feature.synergydemo.presentation.view
 
+import com.kmp.base.core.ui.theme.AppTheme
 import com.kmp.base.core.ui.mvi.collectAsEffect
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.mvi.LocalUiActionHandler
@@ -66,7 +67,7 @@ fun SynergyDemoPage(viewModel: SynergyDemoViewModel) {
                     Button(
                         onClick = { viewModel.simulate401Avalanche() },
                         enabled = !state.isSimulatingAvalanche,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red)
+                        colors = ButtonDefaults.buttonColors(containerColor = AppTheme.colors.utilityNegative)
                     ) {
                         Text(if (state.isSimulatingAvalanche) "Mutex Guarding..." else "Trigger 10x 401 Errors")
                     }

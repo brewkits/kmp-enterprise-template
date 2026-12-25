@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.kmp.base.core.ui.components.XRayFrame
+import com.kmp.base.core.ui.theme.Brands
 import com.kmp.base.feature.wallet.api.WalletActivityRoute
 import com.kmp.base.feature.wallet.api.WalletFeatureApi
 import androidx.compose.runtime.CompositionLocalProvider
@@ -101,6 +102,8 @@ fun App(
     val isLocked by viewModel.isLocked.collectAsState()
     val pendingDeepLink by viewModel.pendingDeepLink.collectAsState()
     val isInitializing by viewModel.isInitializing.collectAsState()
+    // Demo and dev builds can preview other white-label brands from the showcase panel.
+    val brand = Brands.byId(showcaseFeature.selectedBrandId())
 
     AppLifecycleHandler(viewModel)
 
@@ -173,7 +176,7 @@ fun App(
 
     key(appLanguage.code) {
         CompositionLocalProvider(LocalAppLocale provides appLanguage.code) {
-            AppTheme(darkTheme = appTheme == SettingsAppTheme.DARK, languageCode = appLanguage.code) {
+            AppTheme(darkTheme = appTheme == SettingsAppTheme.DARK, languageCode = appLanguage.code, brand = brand) {
                 val snackbarState = rememberAppSnackbarState()
                 val uiActionHandler = rememberUiActionHandler(navigator, snackbarState) { globalError = it }
                 if (isInitializing) {

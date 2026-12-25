@@ -63,6 +63,11 @@ PROJECT_NAME="$PROJECT_NAME" perl -pi -e 's/^rootProject\.name = ".*"/rootProjec
 find androidApp/src -path '*/res/values*/strings.xml' -print | while IFS= read -r file; do
     NEW_NAME="$NEW_NAME" perl -pi -e 's|(<string name="app_name">)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' "$file"
 done
+# The iOS home-screen name, and the in-app name (login screen, logo) of the default brand.
+NEW_NAME="$NEW_NAME" perl -0pi -e 's|(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' iosApp/iosApp/Info.plist
+find . \( "${PRUNE[@]}" \) -prune -o -name Brand.kt -path '*/ui/theme/*' -print | while IFS= read -r file; do
+    NEW_NAME="$NEW_NAME" perl -0pi -e 's|(val Tessly = Brand\(\s*id = "tessly",\s*name = )"[^"]*"|$1"$ENV{NEW_NAME}"|' "$file"
+done
 
 # A google-services.json for the old package would fail the build. A copy of the placeholder is
 # recreated by Gradle; a real one has to be downloaded again for the new package.

@@ -136,6 +136,7 @@ private fun ShowcaseSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             XRaySwitch(on = state.labels, onChange = viewModel::setLabels)
+            BrandPicker(selectedId = state.brandId, onPick = viewModel::setBrand)
             Spacer(Modifier.height(8.dp))
         }
         PrimaryTabRow(selectedTabIndex = selected) {

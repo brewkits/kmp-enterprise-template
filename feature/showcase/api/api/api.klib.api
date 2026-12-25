@@ -26,6 +26,7 @@ abstract fun interface com.kmp.base.feature.showcase.api/SecurityFactsSource { /
 abstract interface com.kmp.base.feature.showcase.api/ShowcaseFeatureApi { // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi|null[0]
     abstract fun ShowcaseOverlay(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.ShowcaseOverlay|ShowcaseOverlay(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
     abstract fun XRayScope(kotlin/Function2<androidx.compose.runtime/Composer, kotlin/Int, kotlin/Unit>, androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.XRayScope|XRayScope(kotlin.Function2<androidx.compose.runtime.Composer,kotlin.Int,kotlin.Unit>;androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun selectedBrandId(androidx.compose.runtime/Composer?, kotlin/Int): kotlin/String? // com.kmp.base.feature.showcase.api/ShowcaseFeatureApi.selectedBrandId|selectedBrandId(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
 }
 
 final class com.kmp.base.feature.showcase.api/SecurityFact { // com.kmp.base.feature.showcase.api/SecurityFact|null[0]

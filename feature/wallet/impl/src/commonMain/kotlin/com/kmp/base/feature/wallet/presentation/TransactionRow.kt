@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
 import com.kmp.base.feature.wallet.data.Transaction
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -52,10 +51,10 @@ internal fun TransactionRow(transaction: Transaction) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(
-            Modifier.size(42.dp).background(BrewKitsPrimary.copy(alpha = 0.10f), CircleShape),
+            Modifier.size(42.dp).background(AppTheme.colors.primary.copy(alpha = 0.10f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(categoryIcon(transaction.category), contentDescription = null, tint = BrewKitsPrimary)
+            Icon(categoryIcon(transaction.category), contentDescription = null, tint = AppTheme.colors.primary)
         }
         Column(Modifier.weight(1f)) {
             Text(

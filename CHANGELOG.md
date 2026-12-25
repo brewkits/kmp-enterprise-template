@@ -27,6 +27,11 @@ All notable changes to this project are documented here. The format follows
   permissions, opened through `MiniAppManager` so the signature check always runs. New
   `:mini_apps:splitbill` mini-app; demo builds also list a tampered one that is refused.
   Mini-apps now register as `single<MiniApp>(named(id))`. `kmpbase://apps` opens the tab.
+- White-label brands: a `Brand` (colours, name, monogram) passed to `AppTheme`, a drawn
+  `BrandMark` logo, and a switcher between three invented brands in the demo's showcase panel
+  (restyles in-app UI only). Screens use theme tokens instead of hard-coded colours, gains and
+  losses keep their meaning in every brand, and each brand has a lighter primary for dark mode.
+  `init_project.sh` now also renames the default brand and iOS's `CFBundleDisplayName`.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

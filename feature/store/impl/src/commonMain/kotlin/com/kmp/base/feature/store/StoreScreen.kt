@@ -40,7 +40,6 @@ import com.kmp.base.core.ui.store_title
 import com.kmp.base.core.ui.store_unverified
 import com.kmp.base.core.ui.store_verified
 import com.kmp.base.core.ui.theme.AppTheme
-import com.kmp.base.core.ui.theme.BrewKitsPrimary
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -55,7 +54,7 @@ internal fun StoreScreen(viewModel: StoreViewModel = koinViewModel()) {
         item {
             Text(stringResource(Res.string.store_title), style = AppTheme.typography.h2, fontWeight = FontWeight.Bold)
             Text(
-                stringResource(Res.string.store_subtitle),
+                stringResource(Res.string.store_subtitle, AppTheme.brand.name),
                 style = AppTheme.typography.body,
                 color = AppTheme.colors.textTertiary,
             )
@@ -93,10 +92,13 @@ private fun StoreCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(BrewKitsPrimary.copy(alpha = 0.12f)),
+                Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Apps, contentDescription = null, tint = BrewKitsPrimary)
+                Icon(Icons.Filled.Apps, contentDescription = null, tint = AppTheme.colors.primary)
             }
             Column(Modifier.weight(1f)) {
                 Text(entry.manifest.name, style = AppTheme.typography.bodyBold)

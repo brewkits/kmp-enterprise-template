@@ -17,4 +17,12 @@ interface ShowcaseFeatureApi {
      */
     @Composable
     fun XRayScope(content: @Composable () -> Unit)
+
+    /**
+     * The brand picked in the panel's white-label switcher, or null to keep the build's own.
+     * Always null outside demo and dev builds. It restyles the in-app UI only: launcher name,
+     * icon and splash come from build resources.
+     */
+    @Composable
+    fun selectedBrandId(): String?
 }

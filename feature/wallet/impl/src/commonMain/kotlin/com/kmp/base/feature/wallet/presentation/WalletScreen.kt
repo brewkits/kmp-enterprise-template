@@ -82,7 +82,7 @@ internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
             }
 
             else -> {
-                items(state.recent, key = { it.id }) { TransactionRow(it) }
+                items(state.recent, key = { it.id }) { TransactionRow(it, Modifier.animateItem()) }
             }
         }
     }
@@ -109,7 +109,7 @@ private fun BalanceCard(
             style = AppTheme.typography.body,
         )
         Text(
-            primary?.let { it.balance.format(it.currency) } ?: "—",
+            primary?.let { animatedMoney(it.balance, it.currency) } ?: "—",
             modifier = Modifier.testTag("wallet_total_balance"),
             color = Color.White,
             style = AppTheme.typography.h1,

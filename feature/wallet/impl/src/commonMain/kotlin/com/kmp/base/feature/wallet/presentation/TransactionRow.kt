@@ -37,13 +37,16 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-internal fun TransactionRow(transaction: Transaction) {
+internal fun TransactionRow(
+    transaction: Transaction,
+    modifier: Modifier = Modifier,
+) {
     val colors = AppTheme.colors
     val amount = signedAmount(transaction)
     val time = transaction.time.toLocalDateTime(TimeZone.currentSystemDefault())
     val clock = "${time.hour.twoDigits()}:${time.minute.twoDigits()}"
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 10.dp)
             .clearAndSetSemantics { contentDescription = "${transaction.title}, $amount, $clock" },

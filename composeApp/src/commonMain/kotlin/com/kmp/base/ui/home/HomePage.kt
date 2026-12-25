@@ -2,6 +2,7 @@ package com.kmp.base.ui.home
 
 import com.kmp.base.core.network.AppFlavor
 import com.kmp.base.core.network.Environment
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -160,34 +161,37 @@ private fun HomeFeatureContent(
     portfolioFeature: PortfolioFeatureApi,
     settingsFeature: SettingsFeatureApi
 ) {
-    when (selectedTab) {
-        HomeTab.WALLET -> {
-            FeatureErrorBoundary("Wallet", onReset = {}, module = ":feature:wallet:impl") {
-                koinInject<WalletFeatureApi>().WalletScreen()
+    // A short crossfade between tabs.
+    Crossfade(targetState = selectedTab, label = "home-tab") { tab ->
+        when (tab) {
+            HomeTab.WALLET -> {
+                FeatureErrorBoundary("Wallet", onReset = {}, module = ":feature:wallet:impl") {
+                    koinInject<WalletFeatureApi>().WalletScreen()
+                }
             }
-        }
 
-        HomeTab.MARKET -> {
-            FeatureErrorBoundary("Market", onReset = {}, module = ":feature:market:impl") {
-                marketFeature.MarketScreen()
+            HomeTab.MARKET -> {
+                FeatureErrorBoundary("Market", onReset = {}, module = ":feature:market:impl") {
+                    marketFeature.MarketScreen()
+                }
             }
-        }
 
-        HomeTab.PORTFOLIO -> {
-            FeatureErrorBoundary("Portfolio", onReset = {}, module = ":feature:portfolio:impl") {
-                portfolioFeature.PortfolioScreen()
+            HomeTab.PORTFOLIO -> {
+                FeatureErrorBoundary("Portfolio", onReset = {}, module = ":feature:portfolio:impl") {
+                    portfolioFeature.PortfolioScreen()
+                }
             }
-        }
 
-        HomeTab.APPS -> {
-            FeatureErrorBoundary("Apps", onReset = {}, module = ":feature:store:impl") {
-                koinInject<StoreFeatureApi>().StoreScreen()
+            HomeTab.APPS -> {
+                FeatureErrorBoundary("Apps", onReset = {}, module = ":feature:store:impl") {
+                    koinInject<StoreFeatureApi>().StoreScreen()
+                }
             }
-        }
 
-        HomeTab.SETTINGS -> {
-            FeatureErrorBoundary("Settings", onReset = {}, module = ":feature:settings:impl") {
-                settingsFeature.SettingsScreen()
+            HomeTab.SETTINGS -> {
+                FeatureErrorBoundary("Settings", onReset = {}, module = ":feature:settings:impl") {
+                    settingsFeature.SettingsScreen()
+                }
             }
         }
     }

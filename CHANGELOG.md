@@ -37,6 +37,10 @@ All notable changes to this project are documented here. The format follows
   once and replays all ten, counted from the network inspector), a server-driven UI tree loaded
   from the demo server, and a 10,000-item JSON decode off the main thread with the frames the
   UI drew meanwhile.
+- Motion: the balance counts to its new value (always ending on the exact amount), list rows
+  animate into place, and Home tabs crossfade.
+- Android home-screen widget with quick actions (Wallet, Apps, Split a bill) through ordinary
+  deep links. It deliberately shows no balance. No new dependency (RemoteViews).
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

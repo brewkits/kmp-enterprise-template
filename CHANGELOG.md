@@ -23,6 +23,10 @@ All notable changes to this project are documented here. The format follows
   activity, a paged transaction history and transfers. Each transfer keeps one idempotency key
   across retries and the demo server answers a repeated key without charging again; offline
   transfers are refused, not queued. `kmpbase://wallet` opens it.
+- Apps tab (`:feature:store`): installed mini-apps with their signature verdict and requested
+  permissions, opened through `MiniAppManager` so the signature check always runs. New
+  `:mini_apps:splitbill` mini-app; demo builds also list a tampered one that is refused.
+  Mini-apps now register as `single<MiniApp>(named(id))`. `kmpbase://apps` opens the tab.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

@@ -11,5 +11,6 @@ enum class HomeTab {
     WALLET,
     MARKET,
     PORTFOLIO,
+    APPS,
     SETTINGS
 }

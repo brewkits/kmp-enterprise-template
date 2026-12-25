@@ -17,6 +17,7 @@ kotlin {
             implementation(project(":core:error"))
             implementation(project(":core:network"))
             implementation(project(":core:ui"))
+            implementation(project(":core:miniapp-api"))
 
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)

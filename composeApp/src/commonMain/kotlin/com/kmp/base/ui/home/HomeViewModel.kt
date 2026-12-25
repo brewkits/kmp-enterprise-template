@@ -41,6 +41,7 @@ class HomeViewModel(
                 "wallet", "home" -> HomeTab.WALLET
                 "market" -> HomeTab.MARKET
                 "portfolio" -> HomeTab.PORTFOLIO
+                "apps", "store" -> HomeTab.APPS
                 "settings", "profile" -> HomeTab.SETTINGS
                 else -> null
             }

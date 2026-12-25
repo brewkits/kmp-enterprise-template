@@ -10,6 +10,8 @@ sealed class DeepLinkRoute {
 
     data object Wallet : DeepLinkRoute()
 
+    data object Apps : DeepLinkRoute()
+
     data object Market : DeepLinkRoute()
 
     data object Portfolio : DeepLinkRoute()

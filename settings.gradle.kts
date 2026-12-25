@@ -76,6 +76,8 @@ include(":feature:onboarding:api")
 include(":feature:onboarding:impl")
 include(":feature:wallet:api")
 include(":feature:wallet:impl")
+include(":feature:store:api")
+include(":feature:store:impl")
 
 include(":feature:di-aggregator")
 include(":feature:showcase:api")
@@ -85,6 +87,7 @@ include(":feature:synergy-demo:impl")
 
 include(":mini_apps:booking:api")
 include(":mini_apps:booking:impl")
+include(":mini_apps:splitbill:impl")
 
 include(":tools:detekt-rules")
 include(":benchmark")

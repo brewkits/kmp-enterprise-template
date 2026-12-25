@@ -10,6 +10,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":feature:wallet:impl"))
+            implementation(project(":feature:store:impl"))
+            implementation(project(":mini_apps:splitbill:impl"))
             api(project(":core:common"))
             api(project(":core:navigation"))
 

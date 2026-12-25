@@ -361,6 +361,7 @@ jobs:
           :composeApp:iosSimulatorArm64Test :core:database:iosSimulatorArm64Test
           :core:network:iosSimulatorArm64Test :core:common:iosSimulatorArm64Test
           :core:storage:iosSimulatorArm64Test :feature:wallet:impl:iosSimulatorArm64Test
+          :feature:store:impl:iosSimulatorArm64Test :mini_apps:splitbill:impl:iosSimulatorArm64Test
 
       # Runs the iosAppTests bundle. Before this existed, the two Swift test files in
       # iosApp/iosAppTests/ had no target and were never compiled — one of them did not even

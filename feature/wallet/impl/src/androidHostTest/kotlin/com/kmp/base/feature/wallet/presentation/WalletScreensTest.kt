@@ -83,7 +83,12 @@ class WalletScreensTest {
 
     @Test
     fun showsBalancesInvestmentsAndRecentActivity() {
-        val viewModel = WalletViewModel(remote, portfolio)
+        val viewModel = WalletViewModel(
+            remote,
+            portfolio,
+            com.kmp.base.feature.wallet.data
+                .InMemoryWalletCache()
+        )
         compose.setContent { WalletScreen(viewModel) }
 
         waitForText("$12,842.50")
@@ -94,7 +99,12 @@ class WalletScreensTest {
 
     @Test
     fun sendingMoneyShowsAReceiptAndTheNewBalance() {
-        val viewModel = WalletViewModel(remote, portfolio)
+        val viewModel = WalletViewModel(
+            remote,
+            portfolio,
+            com.kmp.base.feature.wallet.data
+                .InMemoryWalletCache()
+        )
         compose.setContent { WalletScreen(viewModel) }
         waitForText("$12,842.50")
 
@@ -110,7 +120,12 @@ class WalletScreensTest {
 
     @Test
     fun aBadAmountIsExplainedInTheSheet() {
-        val viewModel = WalletViewModel(remote, portfolio)
+        val viewModel = WalletViewModel(
+            remote,
+            portfolio,
+            com.kmp.base.feature.wallet.data
+                .InMemoryWalletCache()
+        )
         compose.setContent { WalletScreen(viewModel) }
         waitForText("$12,842.50")
 
@@ -126,7 +141,12 @@ class WalletScreensTest {
     @Test
     fun seeAllAsksTheHostToOpenTheHistory() {
         val actions = mutableListOf<UiAction>()
-        val viewModel = WalletViewModel(remote, portfolio)
+        val viewModel = WalletViewModel(
+            remote,
+            portfolio,
+            com.kmp.base.feature.wallet.data
+                .InMemoryWalletCache()
+        )
         compose.setContent {
             CompositionLocalProvider(LocalUiActionHandler provides { actions += it }) {
                 WalletScreen(viewModel)

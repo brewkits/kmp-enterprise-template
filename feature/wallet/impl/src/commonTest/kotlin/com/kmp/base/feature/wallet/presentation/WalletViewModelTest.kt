@@ -27,6 +27,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,6 +57,8 @@ class WalletViewModelTest {
     }
 
     private val chaos = ChaosController()
+    private val cache = com.kmp.base.feature.wallet.data
+        .InMemoryWalletCache()
     private var keys = 0
 
     @BeforeTest
@@ -77,6 +81,7 @@ class WalletViewModelTest {
                 ConfigurableErrorNormalizer(),
             ),
             portfolio = Portfolio,
+            cache = cache,
             newKey = { "key-${++keys}" },
         )
 
@@ -135,5 +140,30 @@ class WalletViewModelTest {
             chaos.setOffline(true)
             vm.submit()
             assertEquals(SendError.OFFLINE, vm.settle { it.send?.error != null }.send?.error)
+        }
+
+    @Test
+    fun aRefreshIsSavedAndOfflineTheSavedCopyIsShown() =
+        runTest {
+            viewModel().settle { !it.loading && it.accounts.isNotEmpty() }
+            val saved = assertNotNull(cache.snapshot)
+            assertEquals(listOf("USD", "EUR"), saved.accounts.map { it.currency })
+
+            chaos.setOffline(true)
+            val offline = viewModel().settle { !it.loading && it.showingSaved }
+
+            assertEquals(saved.accounts, offline.accounts)
+            assertEquals(saved.recent, offline.recent)
+            assertEquals(false, offline.loadFailed)
+        }
+
+    @Test
+    fun offlineWithNothingSavedReportsTheFailure() =
+        runTest {
+            chaos.setOffline(true)
+            val state = viewModel().settle { !it.loading }
+
+            assertTrue(state.loadFailed)
+            assertEquals(false, state.showingSaved)
         }
 }

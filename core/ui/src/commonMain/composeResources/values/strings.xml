@@ -124,4 +124,5 @@
     <string name="store_refused">Blocked: this bundle was not signed by its publisher.</string>
     <string name="store_no_permissions">Needs no permissions</string>
     <string name="store_permissions">Asks for: %1$s</string>
+    <string name="wallet_showing_saved">Offline. Showing your wallet as it was when you were last online.</string>
 </resources>

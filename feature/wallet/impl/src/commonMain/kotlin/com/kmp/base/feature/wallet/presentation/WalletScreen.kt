@@ -48,6 +48,7 @@ import com.kmp.base.core.ui.wallet_load_failed
 import com.kmp.base.core.ui.wallet_no_activity
 import com.kmp.base.core.ui.wallet_recent_activity
 import com.kmp.base.core.ui.wallet_see_all
+import com.kmp.base.core.ui.wallet_showing_saved
 import com.kmp.base.core.ui.wallet_send
 import com.kmp.base.core.ui.wallet_sent_receipt
 import com.kmp.base.core.ui.wallet_total_balance
@@ -65,6 +66,7 @@ internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { BalanceCard(state, onSend = viewModel::openSend, onActivity = viewModel::openActivity) }
+        if (state.showingSaved) item { Note(stringResource(Res.string.wallet_showing_saved)) }
         state.lastSent?.let { receipt -> item { SentBanner(receipt) } }
         state.investments?.let { total -> item { InvestmentsCard(total.format()) } }
         item { RecentHeader(onSeeAll = viewModel::openActivity) }

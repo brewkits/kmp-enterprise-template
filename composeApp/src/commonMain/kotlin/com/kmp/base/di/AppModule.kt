@@ -376,6 +376,8 @@ val appModule = module {
                     val database = get<DatabaseManager>().getDatabase()
                     database.outboxDao().deleteAll()
                     database.cacheMetadataDao().deleteAll()
+                    // The next person to sign in must not see this one's balances offline.
+                    database.walletDao().clear()
                 }
 
                 // Clear cached HTTP clients & reset concurrency guard flag

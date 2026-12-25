@@ -28,6 +28,7 @@ class StoreViewModelTest {
     private class App(
         id: String,
         signature: String,
+        private val failOnCreate: Boolean = false,
     ) : MiniApp {
         override val manifest = MiniAppManifest(
             id = id,
@@ -39,7 +40,9 @@ class StoreViewModelTest {
         override var scope: org.koin.core.scope.Scope? = null
         var started = false
 
-        override fun onCreate() = Unit
+        override fun onCreate() {
+            check(!failOnCreate) { "broken bundle" }
+        }
 
         override fun onStart() {
             started = true
@@ -53,7 +56,8 @@ class StoreViewModelTest {
 
     private val signed = App("signed", "valid_sig_signed")
     private val forged = App("forged", "c2lnbmVkLWJ5LXNvbWVvbmUtZWxzZQ==")
-    private val registry = MiniAppRegistry().apply { registerAll(listOf(signed, forged)) }
+    private val broken = App("broken", "valid_sig_broken", failOnCreate = true)
+    private val registry = MiniAppRegistry().apply { registerAll(listOf(signed, forged, broken)) }
 
     // The production verifier as a debug demo build configures it: demo signatures pass, a
     // forged one still has to verify against a publisher key, and there is none.
@@ -73,7 +77,7 @@ class StoreViewModelTest {
             val state = StoreViewModel(registry, verifier, manager).state.first { !it.loading }
 
             val verdicts = state.entries.associate { it.manifest.id to it.verified }
-            assertEquals(mapOf("forged" to false, "signed" to true), verdicts)
+            assertEquals(mapOf("broken" to true, "forged" to false, "signed" to true), verdicts)
         }
 
     @Test
@@ -102,5 +106,20 @@ class StoreViewModelTest {
             assertEquals("forged", done.refused)
             assertNull(manager.activeApp.value)
             assertEquals(false, forged.started)
+        }
+
+    @Test
+    fun anAppThatCrashesOnLaunchDoesNotLockTheStore() =
+        runTest {
+            val vm = StoreViewModel(registry, verifier, manager)
+            vm.state.first { !it.loading }
+
+            vm.open("broken")
+            vm.state.first { it.opening == null }
+            assertNull(manager.activeApp.value)
+
+            vm.open("signed")
+            vm.state.first { manager.activeApp.value != null }
+            assertEquals(signed, manager.activeApp.value)
         }
 }

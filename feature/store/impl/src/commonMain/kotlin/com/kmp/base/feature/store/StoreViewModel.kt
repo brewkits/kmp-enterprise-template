@@ -52,7 +52,9 @@ class StoreViewModel(
         execute {
             if (state.opening != null) return@execute
             reduce { copy(opening = id, refused = null) }
-            launchEffect {
+            // Any other failure (an app whose onCreate throws, say) must still clear `opening`,
+            // or every Open button stays disabled until the view model is recreated.
+            launchEffect(onFailure = { reduce { copy(opening = null) } }) {
                 val refused = try {
                     manager.launchApp(id)
                     false

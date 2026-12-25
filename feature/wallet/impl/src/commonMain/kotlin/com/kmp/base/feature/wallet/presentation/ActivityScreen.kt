@@ -21,9 +21,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -54,16 +56,17 @@ internal fun ActivityScreen(viewModel: ActivityViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
     CollectUiActions(viewModel)
     val list = rememberLazyListState()
-    // Ask for the next page a few rows before the end.
-    val nearEnd by remember {
-        derivedStateOf {
-            val last = list.layoutInfo.visibleItemsInfo
-                .lastOrNull()
-                ?.index ?: 0
-            last >= list.layoutInfo.totalItemsCount - PREFETCH_ROWS
-        }
+    // Ask for the next page a few rows before the end. Read from one layout pass: with the
+    // footer alone on screen (before the first page) every position is "near the end".
+    LaunchedEffect(list) {
+        snapshotFlow {
+            val info = list.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+            info.totalItemsCount > 1 && last >= info.totalItemsCount - PREFETCH_ROWS
+        }.distinctUntilChanged()
+            .filter { it }
+            .collect { viewModel.loadMore() }
     }
-    LaunchedEffect(nearEnd, state.page.items.size) { if (nearEnd) viewModel.loadMore() }
 
     Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundPrimary).systemBarsPadding()) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +85,9 @@ internal fun ActivityScreen(viewModel: ActivityViewModel = koinViewModel()) {
                 item(key = "day-$day") { DayHeader(day) }
                 items(transactions, key = { it.id }) { TransactionRow(it) }
             }
-            item(key = "footer") { Footer(state, onRetry = viewModel::retry) }
+            // No key: a keyed footer becomes the scroll anchor while pages are inserted above
+            // it, so the list followed it to the bottom and loaded every page on opening.
+            item { Footer(state, onRetry = viewModel::retry) }
         }
     }
 }

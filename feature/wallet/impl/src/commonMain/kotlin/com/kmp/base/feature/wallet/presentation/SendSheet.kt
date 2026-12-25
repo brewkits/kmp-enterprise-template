@@ -37,6 +37,7 @@ import com.kmp.base.core.ui.send_note
 import com.kmp.base.core.ui.send_title
 import com.kmp.base.core.ui.send_to
 import com.kmp.base.core.ui.theme.AppTheme
+import com.kmp.base.core.ui.util.exposeTestTags
 import com.kmp.base.core.ui.wallet_send
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +55,8 @@ internal fun SendSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
+            // The sheet is a window of its own: its test tags need exposing again for Maestro.
+            Modifier.fillMaxWidth().exposeTestTags().padding(start = 20.dp, end = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(stringResource(Res.string.send_title), style = AppTheme.typography.h2, fontWeight = FontWeight.Bold)

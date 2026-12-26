@@ -138,4 +138,10 @@
     <string name="permission_location">vị trí của bạn</string>
     <string name="permission_camera">camera của bạn</string>
     <string name="permission_contacts">danh bạ của bạn</string>
+    <string name="wallet_queued_title">Đang chờ gửi</string>
+    <string name="wallet_queued_send_now">Gửi ngay</string>
+    <string name="wallet_queued_waiting">Sẽ gửi khi có mạng trở lại</string>
+    <string name="wallet_queued_receipt">Không có mạng: lệnh chuyển %1$s cho %2$s đã được lưu và sẽ gửi khi có mạng</string>
+    <string name="wallet_queued_sent">Đã có mạng: đã chuyển %1$s cho %2$s</string>
+    <string name="wallet_queued_declined">Không thể chuyển %1$s cho %2$s: số dư không đủ</string>
 </resources>

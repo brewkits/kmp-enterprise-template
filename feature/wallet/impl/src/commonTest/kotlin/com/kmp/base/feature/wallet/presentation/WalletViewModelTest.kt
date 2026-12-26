@@ -67,25 +67,39 @@ class WalletViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() =
+    private val remote = WalletRemoteDataSource(
+        NetworkClient(
+            environment = Environment.DEMO,
+            tokenProvider = Tokens,
+            authConfig = AuthConfig.commonRestPattern(),
+            json = Json { ignoreUnknownKeys = true },
+            engine = MockNetworkEngine.get(simulatedLatencyMs = 0L, chaos = chaos),
+            connectivityChecker = { !chaos.state.value.offline },
+        ),
+        ConfigurableErrorNormalizer(),
+    )
+
+    private val queue = com.kmp.base.feature.wallet.data
+        .InMemoryTransferQueue(remote)
+
+    private fun viewModel(queued: Boolean = false) =
         WalletViewModel(
-            remote = WalletRemoteDataSource(
-                NetworkClient(
-                    environment = Environment.DEMO,
-                    tokenProvider = Tokens,
-                    authConfig = AuthConfig.commonRestPattern(),
-                    json = Json { ignoreUnknownKeys = true },
-                    engine = MockNetworkEngine.get(simulatedLatencyMs = 0L, chaos = chaos),
-                    connectivityChecker = { !chaos.state.value.offline },
-                ),
-                ConfigurableErrorNormalizer(),
-            ),
+            remote = remote,
             portfolio = Portfolio,
             cache = cache,
             newKey = { "key-${++keys}" },
+            queue = if (queued) queue else com.kmp.base.feature.wallet.data.TransferQueue.Unavailable,
+            // The test sends the queue itself ("Send now"); no timer.
+            drainIntervalMs = Long.MAX_VALUE,
         )
 
     private suspend fun WalletViewModel.settle(check: (WalletState) -> Boolean) = state.first(check)
+
+    /** For effects outside the state (the queue's own record): polled in real time. */
+    private suspend fun waitUntil(condition: () -> Boolean) =
+        kotlinx.coroutines.withContext(Dispatchers.Default) {
+            kotlinx.coroutines.withTimeout(5_000) { while (!condition()) kotlinx.coroutines.delay(10) }
+        }
 
     @Test
     fun loadsBalancesRecentActivityAndThePortfolioTotal() =
@@ -122,6 +136,87 @@ class WalletViewModelTest {
             val fresh = vm.settle { it.send != null }.send!!.idempotencyKey
             vm.setAmount("1")
             assertNotEquals(fresh, vm.settle { it.send?.amountText == "1" }.send?.idempotencyKey)
+        }
+
+    @Test
+    fun anOfflineTransferWaitsInTheOutboxAndIsSentOnceWhenTheNetworkIsBack() =
+        runTest {
+            val vm = viewModel(queued = true)
+            val before = vm
+                .settle { !it.loading && it.accounts.isNotEmpty() }
+                .accounts
+                .first()
+                .balance
+            vm.openSend()
+            vm.settle { it.send?.payees?.isNotEmpty() == true }
+            vm.selectPayee("p-kofi")
+            vm.setAmount("25")
+            val key = vm.settle { it.send?.amountText == "25" && it.send.payeeId == "p-kofi" }.send!!.idempotencyKey
+
+            chaos.setOffline(true)
+            vm.submit()
+            val queued = vm.settle { it.queued.isNotEmpty() && it.send == null }
+            assertNull(queued.send)
+            assertEquals(ReceiptStatus.QUEUED, queued.lastSent?.status)
+            assertEquals(key, queued.queued.single().idempotencyKey)
+
+            // Still offline: "Send now" keeps it waiting.
+            vm.sendQueuedNow()
+            waitUntil { queue.attempts.size == 1 }
+            assertEquals(1, vm.state.value.queued.size)
+
+            chaos.setOffline(false)
+            vm.sendQueuedNow()
+            val sent = vm.settle { it.lastSent?.status == ReceiptStatus.SENT_LATER && it.queued.isEmpty() }
+            assertEquals(SentReceipt("Kofi Mensah", Money(25_00), "USD", ReceiptStatus.SENT_LATER), sent.lastSent)
+            val after = vm
+                .settle { !it.loading && it.accounts.first().balance != before }
+                .accounts
+                .first()
+                .balance
+            assertEquals(before - Money(25_00), after)
+
+            // Replaying the same transfer (say its answer was lost) is answered, not repeated.
+            queue.enqueue(queued.queued.single())
+            vm.sendQueuedNow()
+            vm.settle { it.queued.isEmpty() }
+            vm.load()
+            assertEquals(
+                after,
+                vm
+                    .settle { !it.loading }
+                    .accounts
+                    .first()
+                    .balance
+            )
+        }
+
+    @Test
+    fun withoutAnOutboxAnOfflineTransferIsRefusedAsBefore() =
+        runTest {
+            val vm = viewModel()
+            vm.openSend()
+            vm.selectPayee("p-mei")
+            vm.setAmount("5")
+            vm.settle { it.send?.amountText == "5" && it.send.payeeId == "p-mei" }
+            chaos.setOffline(true)
+            vm.submit()
+            assertEquals(SendError.OFFLINE, vm.settle { it.send?.error != null }.send?.error)
+        }
+
+    @Test
+    fun payeesFetchedOnceStayAvailableOffline() =
+        runTest {
+            val vm = viewModel(queued = true)
+            vm.openSend()
+            val online = vm.settle { it.send?.payees?.isNotEmpty() == true }.send!!.payees
+            vm.dismissSend()
+
+            chaos.setOffline(true)
+            vm.openSend()
+            val offline = vm.settle { it.send?.payeesLoading == false }.send!!
+            assertEquals(false, offline.payeesFailed)
+            assertEquals(online, offline.payees)
         }
 
     @Test

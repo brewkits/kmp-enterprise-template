@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -27,8 +26,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +37,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.Res
+import androidx.compose.ui.semantics.contentDescription
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.action_retry
 import com.kmp.base.core.ui.theme.AppTheme
@@ -50,7 +50,6 @@ import com.kmp.base.core.ui.wallet_recent_activity
 import com.kmp.base.core.ui.wallet_see_all
 import com.kmp.base.core.ui.wallet_showing_saved
 import com.kmp.base.core.ui.wallet_send
-import com.kmp.base.core.ui.wallet_sent_receipt
 import com.kmp.base.core.ui.wallet_total_balance
 import com.kmp.base.feature.wallet.data.Account
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +67,10 @@ internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
         item { BalanceCard(state, onSend = viewModel::openSend, onActivity = viewModel::openActivity) }
         if (state.showingSaved) item { Note(stringResource(Res.string.wallet_showing_saved)) }
         state.lastSent?.let { receipt -> item { SentBanner(receipt) } }
+        if (state.queued.isNotEmpty()) {
+            item { QueuedHeader(onSendNow = viewModel::sendQueuedNow) }
+            items(state.queued, key = { "queued-" + it.idempotencyKey }) { QueuedRow(it, Modifier.animateItem()) }
+        }
         state.investments?.let { total -> item { InvestmentsCard(total.format()) } }
         item { RecentHeader(onSeeAll = viewModel::openActivity) }
         when {
@@ -148,29 +151,6 @@ private fun OtherAccount(account: Account) {
         color = Color.White.copy(alpha = 0.85f),
         style = AppTheme.typography.bodyBold,
     )
-}
-
-@Composable
-private fun SentBanner(receipt: SentReceipt) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(AppTheme.colors.utilityPositiveBackground)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = AppTheme.colors.utilityPositive)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            stringResource(
-                Res.string.wallet_sent_receipt,
-                receipt.amount.format(receipt.currency),
-                receipt.payeeName,
-            ),
-            style = AppTheme.typography.body,
-        )
-    }
 }
 
 @Composable

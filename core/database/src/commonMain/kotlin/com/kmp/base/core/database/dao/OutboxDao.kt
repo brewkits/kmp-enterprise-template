@@ -35,6 +35,17 @@ interface OutboxDao {
     @Query("DELETE FROM outbox WHERE type = :type")
     suspend fun deleteByType(type: String)
 
+    /** Every task of one [type], parked ones included, oldest first: for "waiting to send" UI. */
+    @Query("SELECT * FROM outbox WHERE type = :type ORDER BY createdAt ASC")
+    fun observeByType(type: String): Flow<List<OutboxEntity>>
+
+    /**
+     * Makes every task of [type] due now, with a fresh retry budget: for when the user asks, or
+     * the network is known to be back. Parked tasks of that type become sendable again.
+     */
+    @Query("UPDATE outbox SET nextRetryAt = 0, retryCount = 0 WHERE type = :type")
+    suspend fun makeDue(type: String)
+
     /** Removes tasks after successful remote execution. */
     @Query("DELETE FROM outbox")
     suspend fun deleteAll()

@@ -13,11 +13,15 @@ import com.kmp.base.feature.portfolio.api.repository.PortfolioRepository
 import com.kmp.base.feature.wallet.api.WalletActivityRoute
 import com.kmp.base.feature.wallet.data.Account
 import com.kmp.base.feature.wallet.data.Payee
+import com.kmp.base.feature.wallet.data.QueuedOutcome
+import com.kmp.base.feature.wallet.data.QueuedTransfer
 import com.kmp.base.feature.wallet.data.Transaction
+import com.kmp.base.feature.wallet.data.TransferQueue
 import com.kmp.base.feature.wallet.data.TransferResult
 import com.kmp.base.feature.wallet.data.WalletCache
 import com.kmp.base.feature.wallet.data.WalletRemoteDataSource
 import com.kmp.base.feature.wallet.data.WalletSnapshot
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 
@@ -48,7 +52,21 @@ data class SentReceipt(
     val payeeName: String,
     val amount: Money,
     val currency: String,
+    val status: ReceiptStatus = ReceiptStatus.SENT,
 )
+
+enum class ReceiptStatus {
+    SENT,
+
+    /** Confirmed offline: waiting in the outbox, sent once the network is back. */
+    QUEUED,
+
+    /** Sent from the outbox after the network came back. */
+    SENT_LATER,
+
+    /** Refused by the server when the outbox sent it (insufficient funds). */
+    DECLINED,
+}
 
 @Immutable
 data class WalletState(
@@ -62,6 +80,10 @@ data class WalletState(
     val investments: Money? = null,
     val send: SendState? = null,
     val lastSent: SentReceipt? = null,
+    /** Transfers confirmed offline, waiting in the outbox. */
+    val queued: List<QueuedTransfer> = emptyList(),
+    /** Payees from the last successful fetch, so a transfer can be prepared offline. */
+    val knownPayees: List<Payee> = emptyList(),
 )
 
 sealed interface WalletSideEffect
@@ -74,9 +96,12 @@ class WalletViewModel(
     private val portfolio: PortfolioRepository,
     private val cache: WalletCache,
     private val newKey: () -> String = ::randomUUID,
+    private val queue: TransferQueue = TransferQueue.Unavailable,
+    private val drainIntervalMs: Long = DRAIN_INTERVAL_MS,
 ) : BaseMviViewModel<WalletState, WalletSideEffect>(initialState = WalletState()) {
     init {
         load()
+        if (queue.available) watchQueue()
         launchEffect {
             // Follows the live valuation, so it matches the Portfolio tab to the cent.
             portfolio
@@ -100,6 +125,13 @@ class WalletViewModel(
                 val firstPage = remote.transactions(cursor = null, limit = RECENT_COUNT)
                 val recent = (firstPage as? NetworkResult.Success)?.data?.items
                 if (accounts != null && recent != null) cache.save(WalletSnapshot(accounts, recent))
+                // The server just answered: the network is back for anything still waiting.
+                if (accounts != null && this@WalletViewModel
+                        .state.value.queued
+                        .isNotEmpty()
+                ) {
+                    queue.sendNow()
+                }
                 execute { reduce { afterRefresh(accounts, recent) } }
             }
         }
@@ -119,10 +151,13 @@ class WalletViewModel(
                 reduce { copy(send = send?.copy(payeesLoading = false, payeesFailed = true)) }
             }
             launchEffect(onFailure = failed) {
-                val payees = (remote.payees() as? NetworkResult.Success)?.data
+                val fetched = (remote.payees() as? NetworkResult.Success)?.data
                 execute {
                     reduce {
+                        // Offline, the last list still lets the user prepare a transfer.
+                        val payees = fetched ?: knownPayees.takeIf { it.isNotEmpty() }
                         copy(
+                            knownPayees = fetched ?: knownPayees,
                             send = send?.copy(
                                 payees = payees.orEmpty(),
                                 payeesLoading = false,
@@ -168,12 +203,48 @@ class WalletViewModel(
                     note = form.note.ifBlank { null },
                     idempotencyKey = form.idempotencyKey,
                 )
-                execute { if (applyTransfer(result, form, amount)) load() }
+                if (result == TransferResult.Offline && queue.available) {
+                    queue.enqueue(form.toQueued(amount))
+                    execute { reduce { copy(send = null, lastSent = form.receipt(amount, ReceiptStatus.QUEUED)) } }
+                } else {
+                    execute { if (applyTransfer(result, form, amount)) load() }
+                }
             }
         }
 
+    /** "Send now" on a waiting transfer: try the outbox at once instead of after its backoff. */
+    fun sendQueuedNow() = execute { launchEffect { queue.sendNow() } }
+
+    /**
+     * Mirrors the outbox on screen, reports each queued transfer's outcome, and while anything
+     * is waiting checks every [drainIntervalMs] for transfers whose backoff has run out (30 s,
+     * 2 min, 5 min, ...). A successful refresh, or "Send now", sends them at once. The
+     * platform's background worker drains the same outbox when the app is closed.
+     */
+    private fun watchQueue() {
+        launchEffect { queue.queued.collect { waiting -> reduceState { copy(queued = waiting) } } }
+        launchEffect {
+            queue.outcomes.collect { outcome ->
+                val status = when (outcome) {
+                    is QueuedOutcome.Delivered -> ReceiptStatus.SENT_LATER
+                    is QueuedOutcome.Declined -> ReceiptStatus.DECLINED
+                }
+                val t = outcome.transfer
+                execute { reduce { copy(lastSent = SentReceipt(t.payeeName, t.amount, t.currency, status)) } }
+                if (outcome is QueuedOutcome.Delivered) load()
+            }
+        }
+        launchEffect {
+            while (true) {
+                delay(drainIntervalMs)
+                if (state.value.queued.isNotEmpty()) queue.sendDue()
+            }
+        }
+    }
+
     private companion object {
         const val RECENT_COUNT = 5
+        const val DRAIN_INTERVAL_MS = 5_000L
     }
 }
 
@@ -226,3 +297,21 @@ private fun WalletState.afterRefresh(
         loadFailed = !fresh && this.accounts.isEmpty(),
     )
 }
+
+private fun SendState.payeeName(): String = payees.firstOrNull { it.id == payeeId }?.name.orEmpty()
+
+private fun SendState.receipt(
+    amount: Money,
+    status: ReceiptStatus,
+) = SentReceipt(payeeName(), amount, currency, status)
+
+/** Same key as the attempt that found no network: the server can tell it is one transfer. */
+private fun SendState.toQueued(amount: Money) =
+    QueuedTransfer(
+        payeeId = requireNotNull(payeeId),
+        payeeName = payeeName(),
+        amountMinor = amount.cents,
+        currency = currency,
+        note = note.ifBlank { null },
+        idempotencyKey = idempotencyKey,
+    )

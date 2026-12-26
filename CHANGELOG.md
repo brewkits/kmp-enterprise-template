@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Offline-first payments: a transfer confirmed with no network is kept in the encrypted
+  database's outbox (with its idempotency key), shown under "Waiting to send", and sent once
+  the network is back: on "Send now", on the next successful refresh, or by the outbox's own
+  backoff. It survives the app being killed, is sent exactly once, and is dropped on sign-out
+  with the rest of the outbox. A Maestro flow (`wallet_offline_queue_flow.yaml`) runs it in CI.
 - Showcase layer for DEMO builds: a floating button opens a chaos panel (offline device,
   server outage, expired token, slow network) whose faults are served by the demo backend
   and handled by the production client: connectivity fail-fast, retries with backoff, a

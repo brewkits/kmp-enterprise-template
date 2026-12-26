@@ -39,6 +39,8 @@ All notable changes to this project are documented here. The format follows
   UI drew meanwhile.
 - Motion: the balance counts to its new value (always ending on the exact amount), list rows
   animate into place, and Home tabs crossfade.
+- iOS home-screen widget (WidgetKit extension `QuickActionsWidget`, small and medium) with
+  the same quick actions as Android, through `kmpbase://` links; it shows no balance either.
 - Android home-screen widget with quick actions (Wallet, Apps, Split a bill) through ordinary
   deep links. It deliberately shows no balance. No new dependency (RemoteViews).
 - A landing page in `docs/` (static HTML, real screenshots), ready for GitHub Pages from

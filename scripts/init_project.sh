@@ -64,7 +64,9 @@ find androidApp/src -path '*/res/values*/strings.xml' -print | while IFS= read -
     NEW_NAME="$NEW_NAME" perl -pi -e 's|(<string name="app_name">)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' "$file"
 done
 # The iOS home-screen name, and the in-app name (login screen, logo) of the default brand.
-NEW_NAME="$NEW_NAME" perl -0pi -e 's|(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' iosApp/iosApp/Info.plist
+for plist in iosApp/iosApp/Info.plist iosApp/QuickActionsWidget/Info.plist; do
+    NEW_NAME="$NEW_NAME" perl -0pi -e 's|(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)|$1$ENV{NEW_NAME}$2|' "$plist"
+done
 find . \( "${PRUNE[@]}" \) -prune -o -name Brand.kt -path '*/ui/theme/*' -print | while IFS= read -r file; do
     NEW_NAME="$NEW_NAME" perl -0pi -e 's|(val Tessly = Brand\(\s*id = "tessly",\s*name = )"[^"]*"|$1"$ENV{NEW_NAME}"|' "$file"
 done

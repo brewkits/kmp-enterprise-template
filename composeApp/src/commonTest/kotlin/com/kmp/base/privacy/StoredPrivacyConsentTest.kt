@@ -75,13 +75,13 @@ class StoredPrivacyConsentTest {
             val storage = MapStorage()
             val applied = mutableListOf<ConsentChoices>()
             StoredPrivacyConsent(storage, this) { applied += it }
-                .update(ConsentChoices(analytics = true, crashReports = false))
+                .update(ConsentChoices(analytics = true, crashReports = false, decided = true))
 
             // The next launch reads it back and applies it before anything is sent.
             val relaunched = StoredPrivacyConsent(storage, this) { applied += it }
             advanceUntilIdle()
 
-            assertEquals(ConsentChoices(analytics = true), relaunched.choices.value)
-            assertEquals(ConsentChoices(analytics = true), applied.last())
+            assertEquals(ConsentChoices(analytics = true, decided = true), relaunched.choices.value)
+            assertEquals(ConsentChoices(analytics = true, decided = true), applied.last())
         }
 }

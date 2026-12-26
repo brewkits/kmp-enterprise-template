@@ -46,6 +46,8 @@ All notable changes to this project are documented here. The format follows
 - Offline wallet: balances and recent activity are kept in the encrypted Room database
   (schema v5, migration 4→5 with a test). The Wallet tab shows the saved copy at once, refreshes
   it from the server, and says so when it is showing saved data offline. Sign-out clears it.
+- First-run privacy question: once signed in, Home asks once whether analytics and crash
+  reports may be sent (Allow / No thanks, equally easy); Settings → Privacy changes the answer.
 - Privacy consent: usage analytics and crash reports are off until the user opts in
   (Settings → Privacy). Firebase collection is disabled in the manifest and switched on only
   from the stored choice; revoking analytics also deletes data collected but not yet sent.

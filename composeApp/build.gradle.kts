@@ -126,6 +126,7 @@ kotlin {
             implementation(libs.androidx.test.core)
             implementation(libs.androidx.test.junit)
             implementation(libs.androidx.compose.ui.test.junit4)
+            implementation(libs.androidx.compose.ui.test.manifest)
             implementation(libs.robolectric)
             implementation(libs.roborazzi)
             implementation(libs.roborazzi.compose)

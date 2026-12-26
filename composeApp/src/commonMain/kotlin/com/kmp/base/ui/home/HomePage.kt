@@ -90,6 +90,9 @@ fun HomePage(
 
     val state by viewModel.state.collectAsState()
     val activeMiniApp by miniAppManager.activeApp.collectAsState()
+    // First-run privacy question; draws nothing once answered.
+    com.kmp.base.ui.privacy
+        .ConsentPrompt(koinInject())
 
     CompositionLocalProvider(LocalAppUiType provides state.uiType) {
         Scaffold(

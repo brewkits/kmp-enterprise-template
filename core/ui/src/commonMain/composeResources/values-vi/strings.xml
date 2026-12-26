@@ -130,4 +130,8 @@
     <string name="settings_send_crash_reports">Gửi báo cáo lỗi</string>
     <string name="settings_privacy_note">Cả hai đều tắt cho đến khi bạn bật, và bạn có thể thay đổi bất cứ lúc nào. Tắt chia sẻ dữ liệu sử dụng cũng xóa những gì đã thu thập trên máy nhưng chưa gửi.</string>
     <string name="action_back">Quay lại</string>
+    <string name="consent_title">Giúp cải thiện %1$s?</string>
+    <string name="consent_body">Chúng tôi có thể thu thập dữ liệu sử dụng và báo cáo lỗi không? Không có gì được gửi đi nếu bạn không cho phép, và bạn có thể đổi ý bất cứ lúc nào trong Cài đặt → Quyền riêng tư.</string>
+    <string name="consent_allow">Cho phép</string>
+    <string name="consent_decline">Không, cảm ơn</string>
 </resources>

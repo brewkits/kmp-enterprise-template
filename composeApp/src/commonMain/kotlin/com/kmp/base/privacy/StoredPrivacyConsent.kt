@@ -1,0 +1,49 @@
+package com.kmp.base.privacy
+
+import com.kmp.base.core.common.privacy.ConsentChoices
+import com.kmp.base.core.common.privacy.PrivacyConsent
+import com.kmp.base.core.storage.SecureStorage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * The user's privacy choices, kept in the app's encrypted storage. [applyToSdks] is told about
+ * every change, and once at startup, so third-party SDKs (Firebase) collect only what is allowed.
+ *
+ * Until the stored choice is read, everything is off: an event sent in the first milliseconds
+ * after launch is dropped rather than sent without consent.
+ */
+class StoredPrivacyConsent(
+    private val storage: SecureStorage,
+    scope: CoroutineScope,
+    private val applyToSdks: (ConsentChoices) -> Unit,
+) : PrivacyConsent {
+    private val state = MutableStateFlow(ConsentChoices())
+    override val choices: StateFlow<ConsentChoices> = state.asStateFlow()
+
+    init {
+        scope.launch {
+            val stored = ConsentChoices(
+                analytics = storage.getBoolean(ANALYTICS_KEY) ?: false,
+                crashReports = storage.getBoolean(CRASH_REPORTS_KEY) ?: false,
+            )
+            state.value = stored
+            applyToSdks(stored)
+        }
+    }
+
+    override suspend fun update(choices: ConsentChoices) {
+        storage.saveBoolean(ANALYTICS_KEY, choices.analytics)
+        storage.saveBoolean(CRASH_REPORTS_KEY, choices.crashReports)
+        state.value = choices
+        applyToSdks(choices)
+    }
+
+    private companion object {
+        const val ANALYTICS_KEY = "privacy.consent.analytics"
+        const val CRASH_REPORTS_KEY = "privacy.consent.crash_reports"
+    }
+}

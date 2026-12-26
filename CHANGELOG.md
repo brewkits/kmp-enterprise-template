@@ -46,6 +46,10 @@ All notable changes to this project are documented here. The format follows
 - Offline wallet: balances and recent activity are kept in the encrypted Room database
   (schema v5, migration 4→5 with a test). The Wallet tab shows the saved copy at once, refreshes
   it from the server, and says so when it is showing saved data offline. Sign-out clears it.
+- Privacy consent: usage analytics and crash reports are off until the user opts in
+  (Settings → Privacy). Firebase collection is disabled in the manifest and switched on only
+  from the stored choice; revoking analytics also deletes data collected but not yet sent.
+  Every analytics call goes through a consent gate on both platforms.
 - On-device tests for secure storage (real Keystore, legacy migration) and the app-lock key,
   run in CI on an emulator; `doc/guides/DEVICE_TESTING_GUIDE.md` with the manual release
   checks a device still needs.

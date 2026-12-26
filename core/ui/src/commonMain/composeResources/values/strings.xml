@@ -125,4 +125,8 @@
     <string name="store_no_permissions">Needs no permissions</string>
     <string name="store_permissions">Asks for: %1$s</string>
     <string name="wallet_showing_saved">Offline. Showing your wallet as it was when you were last online.</string>
+    <string name="settings_privacy_section">Privacy</string>
+    <string name="settings_share_analytics">Share usage analytics</string>
+    <string name="settings_send_crash_reports">Send crash reports</string>
+    <string name="settings_privacy_note">Both stay off until you turn them on, and you can change your mind at any time. Turning analytics off also deletes what was collected on this device but not yet sent.</string>
 </resources>

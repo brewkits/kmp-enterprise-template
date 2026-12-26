@@ -120,4 +120,8 @@
     <string name="store_no_permissions">権限は不要です</string>
     <string name="store_permissions">要求する権限：%1$s</string>
     <string name="wallet_showing_saved">オフラインです。最後にオンラインだった時点のウォレットを表示しています。</string>
+    <string name="settings_privacy_section">プライバシー</string>
+    <string name="settings_share_analytics">利用状況データを共有</string>
+    <string name="settings_send_crash_reports">クラッシュレポートを送信</string>
+    <string name="settings_privacy_note">どちらもオンにするまでオフのままです。いつでも変更できます。利用状況データの共有をオフにすると、この端末で収集済みで未送信のデータも削除されます。</string>
 </resources>

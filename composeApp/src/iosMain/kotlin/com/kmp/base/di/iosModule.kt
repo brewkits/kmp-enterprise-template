@@ -65,7 +65,23 @@ val iosModule = module {
     }
 
     // No Firebase SDK on iOS yet, so events are only logged.
-    single<AnalyticsTracker> { LoggingAnalyticsTracker() }
+    // No third-party SDK collects on iOS yet; the choices are still stored and enforced, so an
+    // SDK added later only needs an applyToSdks callback.
+    single<com.kmp.base.core.common.privacy.PrivacyConsent> {
+        com.kmp.base.privacy
+            .StoredPrivacyConsent(
+                storage = get(),
+                scope = get(
+                    org.koin.core.qualifier
+                        .named("app_scope")
+                ),
+                applyToSdks = {}
+            )
+    }
+    single<AnalyticsTracker> {
+        com.kmp.base.core.common.privacy
+            .ConsentGatedAnalyticsTracker(LoggingAnalyticsTracker(), get())
+    }
 
     // Device security checks and attestation
     single { SecurityChecker() }

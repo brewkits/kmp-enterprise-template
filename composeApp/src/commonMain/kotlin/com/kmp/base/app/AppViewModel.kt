@@ -1,5 +1,6 @@
 package com.kmp.base.app
 
+import kotlinx.coroutines.flow.drop
 import com.kmp.base.core.common.util.SessionManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -50,6 +51,12 @@ class AppViewModel(
     private val deepLinkInbox: DeepLinkInbox = DeepLinkInbox(),
     private val sessionManager: SessionManager? = null,
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    /**
+     * Fires when the backend's config changed, for backends that push such signals (Firebase's
+     * real-time updates; the demo server). Each change fetches the config again and re-checks
+     * the minimum app version at once, instead of at the next foreground.
+     */
+    private val configChanges: kotlinx.coroutines.flow.Flow<Any?>? = null,
 ) : ViewModel() {
     /** Debug-only destinations (e.g. the feature-flag screen) must not be reachable by links in release. */
     val allowDebugRoutes: Boolean get() = buildConfiguration.isDebug
@@ -89,6 +96,14 @@ class AppViewModel(
     init {
         // Debug only: it keeps a frame callback running every vsync and logs each slow frame.
         if (buildConfiguration.isDebug) performanceMonitor.start()
+
+        configChanges
+            // The first value is the state at launch, already covered by the launch check.
+            ?.drop(1)
+            // Its own check, not launchUpdateCheck(): a launch check still in flight would absorb
+            // it and fetch the config from before the change.
+            ?.onEach { viewModelScope.launch { checkAppUpdates() } }
+            ?.launchIn(viewModelScope)
 
         viewModelScope.launch {
             try {

@@ -26,6 +26,9 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.GppBad
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Button
@@ -200,12 +203,54 @@ private fun ChaosTab(
                 detail = "The next call gets a 401. The auth plugin refreshes the token once and replays the request.",
                 pending = state.chaos.expireNextToken,
                 onClick = viewModel::expireNextToken,
+                action = "Expire",
+            )
+        }
+        item {
+            ActionRow(
+                icon = Icons.Filled.GppBad,
+                title = "Tamper with the next request",
+                detail = "One byte of the next call changes after it was signed, as a man-in-the-middle " +
+                    "would. The server recomputes the HMAC and answers 403; nothing is retried.",
+                pending = state.chaos.tamperNextRequest,
+                onClick = viewModel::tamperNextRequest,
+                action = "Tamper",
             )
         }
         item { LatencyRow(state.chaos.extraLatencyMs, viewModel::setExtraLatency) }
         item {
+            Text("Remote config", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Values the demo server serves at /v1/config. The app fetches them again as soon as one changes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item {
+            FaultRow(
+                icon = Icons.Filled.Block,
+                title = "Pause transfers (kill switch)",
+                detail = "transfers_enabled = false. The Send button greys out with a notice, and the " +
+                    "server refuses any transfer with 423 whatever the app believes.",
+                checked = state.transfersPaused,
+                onCheckedChange = viewModel::setTransfersPaused,
+                tag = "config_pause_transfers",
+            )
+        }
+        item {
+            FaultRow(
+                icon = Icons.Filled.SystemUpdate,
+                title = "Require a newer app version",
+                detail = "min_app_version_code above this build. The app blocks itself behind a " +
+                    "force-update dialog. Restart the demo to clear it.",
+                checked = state.updateRequired,
+                onCheckedChange = viewModel::setUpdateRequired,
+                tag = "config_force_update",
+            )
+        }
+        item {
             TextButton(onClick = viewModel::resetAll, modifier = Modifier.fillMaxWidth()) {
-                Text("Reset all faults and the circuit breaker")
+                Text("Reset all faults, remote config and the circuit breaker")
             }
         }
     }
@@ -276,6 +321,8 @@ private fun FaultRow(
     }
 }
 
+// Six plain values describe one row; a holder type would only rename them.
+@Suppress("LongParameterList")
 @Composable
 private fun ActionRow(
     icon: ImageVector,
@@ -283,6 +330,7 @@ private fun ActionRow(
     detail: String,
     pending: Boolean,
     onClick: () -> Unit,
+    action: String,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         FaultIcon(icon, active = pending)
@@ -290,7 +338,7 @@ private fun ActionRow(
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        OutlinedButton(onClick = onClick, enabled = !pending) { Text(if (pending) "Armed" else "Expire") }
+        OutlinedButton(onClick = onClick, enabled = !pending) { Text(if (pending) "Armed" else action) }
     }
 }
 

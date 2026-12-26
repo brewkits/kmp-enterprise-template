@@ -27,6 +27,11 @@ data class ChaosState(
      * the server revokes a session: requests already in flight all fail at once.
      */
     val sessionExpired: Boolean = false,
+    /**
+     * The next request is altered on its way to the server, after it was signed, as a
+     * man-in-the-middle would. With request signing on, the server refuses it.
+     */
+    val tamperNextRequest: Boolean = false,
 ) {
     val isCalm: Boolean get() = this == ChaosState()
 }
@@ -44,6 +49,11 @@ class ChaosController {
     fun expireNextToken() = _state.update { it.copy(expireNextToken = true) }
 
     fun expireSession() = _state.update { it.copy(sessionExpired = true) }
+
+    fun tamperNextRequest() = _state.update { it.copy(tamperNextRequest = true) }
+
+    /** Claims the pending tamper, if any: exactly one request is altered. */
+    internal fun takeTamper(): Boolean = _state.getAndUpdate { it.copy(tamperNextRequest = false) }.tamperNextRequest
 
     /** A token refresh reached the server: the session is valid again. */
     internal fun renewSession() = _state.update { it.copy(sessionExpired = false) }

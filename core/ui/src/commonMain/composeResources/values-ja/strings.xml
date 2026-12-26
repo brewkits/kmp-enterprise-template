@@ -139,4 +139,6 @@
     <string name="wallet_queued_receipt">接続がありません：%2$s への %1$s は保存され、オンラインに戻ると送信されます</string>
     <string name="wallet_queued_sent">オンラインに戻りました：%2$s に %1$s を送金しました</string>
     <string name="wallet_queued_declined">%2$s への %1$s を送金できませんでした：残高不足です</string>
+    <string name="send_error_paused">送金は一時停止中です。何も送金されていません。後でもう一度お試しください。</string>
+    <string name="wallet_transfers_paused">メンテナンスのため送金を一時停止しています。残高と履歴に影響はありません。</string>
 </resources>

@@ -151,7 +151,8 @@ val appModule = module {
         val selected = when (AppBuildConfig.appEnv) {
             "dev" -> Environment.DEV
 
-            "demo" -> Environment.DEMO
+            // Signed like production, with a public key the in-process demo server checks.
+            "demo" -> Environment.DEMO.copy(xApiKey = Environment.DEMO_SIGNING_KEY)
 
             // Staging is pinned as well as production: it is the environment most often put
             // behind an intercepting proxy, so leaving it unpinned defeats the point.
@@ -273,7 +274,13 @@ val appModule = module {
         val chaos = showcase.chaos
         // DEMO flavor uses an in-process mock engine, which also serves the injected faults.
         val engine = if (env.flavor == AppFlavor.DEMO) {
-            MockNetworkEngine.get(simulatedLatencyMs = 300L, chaos = chaos)
+            // The demo server checks every request's signature, as a real backend would.
+            MockNetworkEngine.get(
+                simulatedLatencyMs = 300L,
+                chaos = chaos,
+                signingKey = env.xApiKey,
+                serverConfig = showcase.serverConfig,
+            )
         } else {
             null
         }
@@ -412,3 +419,20 @@ val appModule = module {
 }
 
 private const val PUSH_UNREGISTER_TIMEOUT_MS = 5_000L
+
+/**
+ * The demo build fetches remote config from the demo server (edited from the chaos panel);
+ * every other build uses [platformDefault].
+ */
+fun org.koin.core.scope.Scope.demoRemoteConfigOr(
+    platformDefault: () -> com.kmp.base.core.feature.RemoteConfigProvider,
+): com.kmp.base.core.feature.RemoteConfigProvider =
+    if (get<Environment>().flavor == AppFlavor.DEMO) {
+        com.kmp.base.feature.ServerRemoteConfigProvider(
+            networkClient = get(),
+            errorNormalizer = get(),
+            responseTransformer = get(),
+        )
+    } else {
+        platformDefault()
+    }

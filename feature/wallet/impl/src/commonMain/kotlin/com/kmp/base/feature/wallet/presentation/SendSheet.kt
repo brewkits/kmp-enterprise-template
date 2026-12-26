@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.send_error_paused
 import com.kmp.base.core.ui.action_retry
 import com.kmp.base.core.ui.send_payees_failed
 import com.kmp.base.core.ui.send_amount
@@ -160,4 +161,5 @@ private fun SendError.message(): StringResource =
         SendError.OFFLINE -> Res.string.send_error_offline
         SendError.INSUFFICIENT_FUNDS -> Res.string.send_error_funds
         SendError.FAILED -> Res.string.send_error_failed
+        SendError.PAUSED -> Res.string.send_error_paused
     }

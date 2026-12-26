@@ -33,6 +33,14 @@ data class Environment(
 ) {
     companion object {
         /**
+         * The demo app's request-signing key, set by the composition root (AppModule) on the
+         * DEMO environment. Public on purpose: the in-process demo server verifies every request
+         * with it, so the demo shows signing working and refusing a tampered request. It guards
+         * nothing. Real keys come from the build environment, never from source.
+         */
+        const val DEMO_SIGNING_KEY: String = "tessly-demo-signing-key-public-not-a-secret"
+
+        /**
          * ## SSL Certificate Pinning — Rotation Protocol
          *
          * **Always keep at least 2 pins active (current + next).** A single pin means a

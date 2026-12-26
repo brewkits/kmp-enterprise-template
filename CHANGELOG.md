@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Request signing in the demo: the demo app signs every request (HMAC-SHA256 v2) with a
+  public demo key, and the in-process demo server verifies each one as a real backend would:
+  signature, a five-minute timestamp window, and single-use nonces. A new chaos action,
+  "Tamper with the next request", alters one signed request in transit; the server answers
+  403 (not retried, not counted by the circuit breaker). Covered by `DemoRequestVerifierTest`
+  and the Maestro flow `request_tampering_flow.yaml`.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

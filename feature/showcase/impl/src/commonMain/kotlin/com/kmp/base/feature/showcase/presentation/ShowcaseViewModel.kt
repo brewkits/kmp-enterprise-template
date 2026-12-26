@@ -70,6 +70,8 @@ class ShowcaseViewModel(
 
     fun expireNextToken() = tools.chaos?.expireNextToken()
 
+    fun tamperNextRequest() = tools.chaos?.tamperNextRequest()
+
     fun clearLog() = tools.inspector?.clear()
 
     fun clearTimeline() = xray.timeline?.clear()

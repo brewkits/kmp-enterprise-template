@@ -26,6 +26,7 @@ val showcaseModule = module {
             xray = get(),
             securityFacts = get(),
             currentBuild = get<BuildConfiguration>().buildNumber.toLongOrNull() ?: 1L,
+            pushes = getOrNull(),
         )
     }
     single<ShowcaseFeatureApi> { ShowcaseFeatureImpl(tools = get(), xray = get()) }

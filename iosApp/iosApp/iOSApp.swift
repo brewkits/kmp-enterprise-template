@@ -1,11 +1,14 @@
 import SwiftUI
 import ComposeApp
 import Foundation
+import UserNotifications
 // import FirebaseCore // Uncomment after adding Firebase iOS SDK via Swift Package Manager
 
-class AppDelegate: NSObject, UIApplicationDelegate {
+class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   func application(_ application: UIApplication,
                    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+    // Set before launch finishes, so a tap that launched the app is delivered too.
+    UNUserNotificationCenter.current().delegate = self
     // FirebaseApp.configure() // Uncomment after adding Firebase iOS SDK
 
     // BGTaskScheduler requires every launch handler to be registered before the app finishes
@@ -26,6 +29,24 @@ class AppDelegate: NSObject, UIApplicationDelegate {
   func application(_ application: UIApplication,
                    didFailToRegisterForRemoteNotificationsWithError error: Error) {
     NSLog("Remote notification registration failed: %@", error.localizedDescription)
+  }
+
+  // A notification arriving while the app is open is still shown, as a banner.
+  func userNotificationCenter(_ center: UNUserNotificationCenter,
+                              willPresent notification: UNNotification,
+                              withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+    completionHandler([.banner, .sound, .list])
+  }
+
+  // A tap opens what the push points at, through the shared DeepLinkRouter (auth guard and app
+  // lock included), exactly like a kmpbase:// link. Same "deepLink" key as on Android.
+  func userNotificationCenter(_ center: UNUserNotificationCenter,
+                              didReceive response: UNNotificationResponse,
+                              withCompletionHandler completionHandler: @escaping () -> Void) {
+    if let link = response.notification.request.content.userInfo["deepLink"] as? String {
+      MainViewControllerKt.handleDeepLink(uri: link)
+    }
+    completionHandler()
   }
 }
 

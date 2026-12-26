@@ -26,9 +26,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.HourglassBottom
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.GppBad
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.Button
@@ -218,36 +216,7 @@ private fun ChaosTab(
             )
         }
         item { LatencyRow(state.chaos.extraLatencyMs, viewModel::setExtraLatency) }
-        item {
-            Text("Remote config", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-                "Values the demo server serves at /v1/config. The app fetches them again as soon as one changes.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        item {
-            FaultRow(
-                icon = Icons.Filled.Block,
-                title = "Pause transfers (kill switch)",
-                detail = "transfers_enabled = false. The Send button greys out with a notice, and the " +
-                    "server refuses any transfer with 423 whatever the app believes.",
-                checked = state.transfersPaused,
-                onCheckedChange = viewModel::setTransfersPaused,
-                tag = "config_pause_transfers",
-            )
-        }
-        item {
-            FaultRow(
-                icon = Icons.Filled.SystemUpdate,
-                title = "Require a newer app version",
-                detail = "min_app_version_code above this build. The app blocks itself behind a " +
-                    "force-update dialog. Restart the demo to clear it.",
-                checked = state.updateRequired,
-                onCheckedChange = viewModel::setUpdateRequired,
-                tag = "config_force_update",
-            )
-        }
+        backendSection(state, viewModel)
         item {
             TextButton(onClick = viewModel::resetAll, modifier = Modifier.fillMaxWidth()) {
                 Text("Reset all faults, remote config and the circuit breaker")
@@ -297,7 +266,7 @@ private fun ProbeCard(
 // Six plain values describe one row; a holder type would only rename them.
 @Suppress("LongParameterList")
 @Composable
-private fun FaultRow(
+internal fun FaultRow(
     icon: ImageVector,
     title: String,
     detail: String,
@@ -324,7 +293,7 @@ private fun FaultRow(
 // Six plain values describe one row; a holder type would only rename them.
 @Suppress("LongParameterList")
 @Composable
-private fun ActionRow(
+internal fun ActionRow(
     icon: ImageVector,
     title: String,
     detail: String,

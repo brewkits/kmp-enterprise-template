@@ -31,6 +31,9 @@ data class ShowcaseState(
     val readingFacts: Boolean = false,
     /** The demo backend's remote config, as served at /v1/config. */
     val serverConfig: Map<String, String> = emptyMap(),
+    val pushPending: Boolean = false,
+    /** Null until a test push was sent; false when no handler took it (signed out). */
+    val lastPushDelivered: Boolean? = null,
 ) {
     val transfersPaused: Boolean get() = serverConfig[TRANSFERS_ENABLED] == "false"
 
@@ -40,6 +43,8 @@ data class ShowcaseState(
 /** Remote config keys; must match core:feature-toggles' Feature keys. */
 internal const val TRANSFERS_ENABLED = "transfers_enabled"
 internal const val MIN_APP_VERSION = "min_app_version_code"
+private const val PUSH_DELAY_MS = 3_000L
+private const val RADIX = 36
 
 /** The panel has nothing to report back to the screen: every outcome lives in the state. */
 sealed interface ShowcaseSideEffect
@@ -57,6 +62,8 @@ class ShowcaseViewModel(
     private val xray: XRay,
     /** This build's version code: "require a newer version" asks for one more. */
     private val currentBuild: Long = 1L,
+    /** Where a real push lands (FCM / APNs hand theirs to it); null where none is set up. */
+    private val pushes: com.kmp.base.core.common.notification.PushNotificationDispatcher? = null,
     private val securityFacts: SecurityFactsSource,
 ) : BaseMviViewModel<ShowcaseState, ShowcaseSideEffect>(
         initialState = ShowcaseState(chaosAvailable = tools.chaos != null),
@@ -138,4 +145,30 @@ class ShowcaseViewModel(
         val minimum = if (required) (currentBuild + 1).toString() else null
         tools.serverConfig?.set(MIN_APP_VERSION, minimum)
     }
+
+    /**
+     * What the backend sends when money arrives, delivered a few seconds later (time to leave
+     * the app) through the same dispatcher as a real push: the system tray on Android, a local
+     * notification on iOS. Tapping it opens the Wallet through the deep-link router.
+     */
+    fun sendTestPush() =
+        execute {
+            val dispatcher = pushes ?: return@execute
+            reduce { copy(pushPending = true) }
+            launchEffect {
+                kotlinx.coroutines.delay(PUSH_DELAY_MS)
+                val delivered = dispatcher.dispatch(
+                    com.kmp.base.core.common.notification.PushPayload(
+                        id = "demo-push-" + kotlin.random.Random
+                            .nextLong()
+                            .toString(RADIX),
+                        title = "Money received",
+                        body = "Ava Lindqvist sent you $25.00",
+                        deepLink = "kmpbase://wallet",
+                        type = com.kmp.base.core.common.notification.PushType.DEEP_LINK,
+                    ),
+                )
+                execute { reduce { copy(pushPending = false, lastPushDelivered = delivered) } }
+            }
+        }
 }

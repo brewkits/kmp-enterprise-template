@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- Push notifications on iOS: `LocalNotificationPushHandler` shows the pushes the app must
+  display itself, and a `UNUserNotificationCenter` delegate shows banners in the foreground and
+  sends a tap's `deepLink` through the shared router, as Android's tray handler does.
+- Chaos panel: "Send a test push" delivers "Money received" through the same dispatcher a real
+  push uses; tapping it opens the Wallet. Dropped while signed out.
 - Remote config in the demo: the demo server serves `/v1/config` (signed and fetched through
   the app's own client, via the new `ServerRemoteConfigProvider`), and the chaos panel edits
   it. Two switches show what it is for: a **kill switch** for transfers (`transfers_enabled`;

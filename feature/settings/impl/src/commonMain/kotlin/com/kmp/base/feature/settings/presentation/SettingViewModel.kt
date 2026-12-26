@@ -156,6 +156,13 @@ class SettingViewModel(
 
     private fun updateConsent(change: ConsentChoices.() -> ConsentChoices) =
         launchEffect {
-            consentLock.withLock { privacyConsent.update(privacyConsent.choices.value.change()) }
+            // A switch in Settings is an answer too: the first-run prompt is not shown again.
+            consentLock.withLock {
+                privacyConsent.update(
+                    privacyConsent.choices.value
+                        .change()
+                        .copy(decided = true)
+                )
+            }
         }
 }

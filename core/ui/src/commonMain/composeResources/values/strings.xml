@@ -130,4 +130,8 @@
     <string name="settings_send_crash_reports">Send crash reports</string>
     <string name="settings_privacy_note">Both stay off until you turn them on, and you can change your mind at any time. Turning analytics off also deletes what was collected on this device but not yet sent.</string>
     <string name="action_back">Back</string>
+    <string name="consent_title">Help improve %1$s?</string>
+    <string name="consent_body">May we collect usage analytics and crash reports? Nothing is sent unless you allow it, and you can change your answer at any time in Settings → Privacy.</string>
+    <string name="consent_allow">Allow</string>
+    <string name="consent_decline">No thanks</string>
 </resources>

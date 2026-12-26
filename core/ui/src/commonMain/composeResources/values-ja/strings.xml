@@ -125,4 +125,8 @@
     <string name="settings_send_crash_reports">クラッシュレポートを送信</string>
     <string name="settings_privacy_note">どちらもオンにするまでオフのままです。いつでも変更できます。利用状況データの共有をオフにすると、この端末で収集済みで未送信のデータも削除されます。</string>
     <string name="action_back">戻る</string>
+    <string name="consent_title">%1$s の改善にご協力いただけますか？</string>
+    <string name="consent_body">利用状況データとクラッシュレポートを収集してもよろしいですか？許可しない限り何も送信されません。設定 → プライバシーでいつでも変更できます。</string>
+    <string name="consent_allow">許可する</string>
+    <string name="consent_decline">許可しない</string>
 </resources>

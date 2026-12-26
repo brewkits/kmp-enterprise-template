@@ -13,6 +13,11 @@ appId: com.kmp.base
 - hideKeyboard
 - tapOn:
     id: "login_button"
+# A fresh install asks once about analytics; every flow declines.
+- extendedWaitUntil:
+    visible: "No thanks"
+    timeout: 20000
+- tapOn: "No thanks"
 - extendedWaitUntil:
     visible:
       id: "wallet_total_balance"

@@ -12,11 +12,16 @@ import kotlinx.coroutines.flow.asStateFlow
 data class ConsentChoices(
     val analytics: Boolean = false,
     val crashReports: Boolean = false,
+    /** The user has answered at least once (the first-run prompt or Settings). */
+    val decided: Boolean = false,
 )
 
 /** The user's privacy choices, read by everything that sends optional data. */
 interface PrivacyConsent {
     val choices: StateFlow<ConsentChoices>
+
+    /** False until the stored choice has been read: nothing should ask the user before that. */
+    val loaded: StateFlow<Boolean>
 
     suspend fun update(choices: ConsentChoices)
 }
@@ -27,6 +32,7 @@ class InMemoryPrivacyConsent(
 ) : PrivacyConsent {
     private val state = MutableStateFlow(initial)
     override val choices: StateFlow<ConsentChoices> = state.asStateFlow()
+    override val loaded: StateFlow<Boolean> = MutableStateFlow(true).asStateFlow()
 
     override suspend fun update(choices: ConsentChoices) {
         state.value = choices

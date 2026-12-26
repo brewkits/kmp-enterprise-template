@@ -23,14 +23,18 @@ class StoredPrivacyConsent(
 ) : PrivacyConsent {
     private val state = MutableStateFlow(ConsentChoices())
     override val choices: StateFlow<ConsentChoices> = state.asStateFlow()
+    private val readDone = MutableStateFlow(false)
+    override val loaded: StateFlow<Boolean> = readDone.asStateFlow()
 
     init {
         scope.launch {
             val stored = ConsentChoices(
                 analytics = storage.getBoolean(ANALYTICS_KEY) ?: false,
                 crashReports = storage.getBoolean(CRASH_REPORTS_KEY) ?: false,
+                decided = storage.getBoolean(DECIDED_KEY) ?: false,
             )
             state.value = stored
+            readDone.value = true
             applyToSdks(stored)
         }
     }
@@ -38,6 +42,7 @@ class StoredPrivacyConsent(
     override suspend fun update(choices: ConsentChoices) {
         storage.saveBoolean(ANALYTICS_KEY, choices.analytics)
         storage.saveBoolean(CRASH_REPORTS_KEY, choices.crashReports)
+        storage.saveBoolean(DECIDED_KEY, choices.decided)
         state.value = choices
         applyToSdks(choices)
     }
@@ -45,5 +50,6 @@ class StoredPrivacyConsent(
     private companion object {
         const val ANALYTICS_KEY = "privacy.consent.analytics"
         const val CRASH_REPORTS_KEY = "privacy.consent.crash_reports"
+        const val DECIDED_KEY = "privacy.consent.decided"
     }
 }

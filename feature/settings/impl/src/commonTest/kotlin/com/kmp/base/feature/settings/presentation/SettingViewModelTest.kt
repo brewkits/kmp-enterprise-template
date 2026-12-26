@@ -164,7 +164,7 @@ internal class SettingViewModelTest {
             advanceUntilIdle()
             assertEquals(
                 com.kmp.base.core.common.privacy
-                    .ConsentChoices(analytics = false, crashReports = true),
+                    .ConsentChoices(analytics = false, crashReports = true, decided = true),
                 consent.choices.value
             )
         }

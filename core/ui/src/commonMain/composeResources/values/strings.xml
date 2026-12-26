@@ -129,4 +129,5 @@
     <string name="settings_share_analytics">Share usage analytics</string>
     <string name="settings_send_crash_reports">Send crash reports</string>
     <string name="settings_privacy_note">Both stay off until you turn them on, and you can change your mind at any time. Turning analytics off also deletes what was collected on this device but not yet sent.</string>
+    <string name="action_back">Back</string>
 </resources>

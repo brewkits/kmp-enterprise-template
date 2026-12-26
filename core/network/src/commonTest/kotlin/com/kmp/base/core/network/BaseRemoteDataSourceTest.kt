@@ -221,7 +221,16 @@ class BaseRemoteDataSourceTest {
             // Launch 10 concurrent callers — all should share the same in-flight Deferred
             val jobs = (1..10).map { async { dataSource.fetchDeduped("GET /test") } }
 
-            // Release the gate so the single HTTP call can complete
+            // Opening the gate before every caller had joined let the first request finish (and
+            // leave the in-flight map) while later callers were still on their way, so they made
+            // a second call: a race only a loaded CI runner lost. Run the callers up to their
+            // await, and wait for the single request to reach the engine, before releasing it.
+            testScheduler.runCurrent()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                kotlinx.coroutines.withTimeout(5_000) {
+                    while (callCount.load() < 1) kotlinx.coroutines.delay(5)
+                }
+            }
             gate.unlock()
 
             val results = jobs.awaitAll()

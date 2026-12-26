@@ -27,10 +27,15 @@ class SystemTrayPushHandler(
             payload.id.hashCode()
         }
         // The app's launcher activity, resolved at run time: this library cannot name the
-        // application module's MainActivity.
-        val intent = (context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent())
-            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra("deepLink", payload.deepLink)
+        // application module's MainActivity. Never fall back to an empty Intent: wrapped in a
+        // PendingIntent, an implicit intent can be claimed by any other app (CodeQL
+        // java/android/implicit-pendingintents). setPackage keeps it inside this app even if
+        // the launcher entry changes.
+        val intent = context.packageManager
+            .getLaunchIntentForPackage(context.packageName)
+            ?.setPackage(context.packageName)
+            ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            ?.putExtra("deepLink", payload.deepLink)
         NotificationChannelManager.showNotification(
             context = context,
             id = id,
@@ -41,12 +46,14 @@ class SystemTrayPushHandler(
             },
             title = title,
             body = payload.body.orEmpty(),
-            contentIntent = PendingIntent.getActivity(
-                context,
-                id,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            contentIntent = intent?.let {
+                PendingIntent.getActivity(
+                    context,
+                    id,
+                    it,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
         )
         return true
     }

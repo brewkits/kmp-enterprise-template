@@ -1,0 +1,28 @@
+appId: com.kmp.base
+---
+# Request signing: every call carries an HMAC the demo server recomputes. The chaos panel
+# alters one request after it was signed (a man-in-the-middle edit); the server answers 403,
+# and the next request goes through again. Maestro matches text as a regular expression.
+- runFlow: common/sign_in.yaml
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element: "Tamper"
+    direction: DOWN
+- tapOn: "Tamper"
+- assertVisible: "Armed"
+- scrollUntilVisible:
+    element:
+      id: "showcase_probe"
+    direction: UP
+- tapOn:
+    id: "showcase_probe"
+- extendedWaitUntil:
+    visible: ".*Failed \\(403\\).*"
+    timeout: 10000
+# One request only: the next is genuine.
+- tapOn:
+    id: "showcase_probe"
+- extendedWaitUntil:
+    visible: ".*200 OK.*"
+    timeout: 10000

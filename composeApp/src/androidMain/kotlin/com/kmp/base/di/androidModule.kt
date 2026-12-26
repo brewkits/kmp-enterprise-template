@@ -144,7 +144,8 @@ val androidModule = module {
     }
 
     // Remote Config — Firebase implementation for Android
-    single<RemoteConfigProvider> { FirebaseRemoteConfigProvider() }
+    // The demo reads its backend's own config endpoint; other builds use Firebase.
+    single<RemoteConfigProvider> { demoRemoteConfigOr { FirebaseRemoteConfigProvider() } }
 
     // A/B exposure logging: Connect RemoteFeatureToggleService.exposureLogger with
     // an AnalyticsTracker when a Firebase Analytics adapter is available.

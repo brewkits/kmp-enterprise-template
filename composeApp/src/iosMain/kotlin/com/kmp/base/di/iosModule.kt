@@ -25,6 +25,21 @@ import com.kmp.base.core.common.analytics.LoggingAnalyticsTracker
  * Provides platform-specific implementations
  */
 val iosModule = module {
+    // Shows pushes the app must display itself (data-only pushes, the demo's test push).
+    single<com.kmp.base.core.common.notification.PushNotificationHandler> {
+        val koin = getKoin()
+        com.kmp.base.push.LocalNotificationPushHandler(
+            isSignedIn = { koin.get<com.kmp.base.core.common.util.SessionManager>().isLoggedIn },
+        )
+    }
+    // The demo reads its backend's own config endpoint; other builds keep the static default
+    // until a Remote Config backend is wired for iOS.
+    single<com.kmp.base.core.feature.RemoteConfigProvider> {
+        demoRemoteConfigOr {
+            com.kmp.base.core.feature
+                .StaticRemoteConfigProvider()
+        }
+    }
     // Language Management
     single<LanguageManager> {
         IosLanguageManager()

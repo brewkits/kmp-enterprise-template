@@ -144,4 +144,6 @@
     <string name="wallet_queued_receipt">No connection: %1$s to %2$s is saved and will be sent once you are back online</string>
     <string name="wallet_queued_sent">Back online: sent %1$s to %2$s</string>
     <string name="wallet_queued_declined">Could not send %1$s to %2$s: not enough funds</string>
+    <string name="send_error_paused">Transfers are paused for now. Nothing was sent; try again later.</string>
+    <string name="wallet_transfers_paused">Transfers are paused for maintenance. Your balance and history are unaffected.</string>
 </resources>

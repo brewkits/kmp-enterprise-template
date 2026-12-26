@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Push notifications on iOS: `LocalNotificationPushHandler` shows the pushes the app must
+  display itself, and a `UNUserNotificationCenter` delegate shows banners in the foreground and
+  sends a tap's `deepLink` through the shared router, as Android's tray handler does.
+- Chaos panel: "Send a test push" delivers "Money received" through the same dispatcher a real
+  push uses; tapping it opens the Wallet. Dropped while signed out.
+- Remote config in the demo: the demo server serves `/v1/config` (signed and fetched through
+  the app's own client, via the new `ServerRemoteConfigProvider`), and the chaos panel edits
+  it. Two switches show what it is for: a **kill switch** for transfers (`transfers_enabled`;
+  the Send button greys out with a notice, and the server refuses transfers with 423 either
+  way) and a **force update** (`min_app_version_code` above this build). The app fetches again
+  as soon as a value changes. Maestro flow `remote_config_kill_switch_flow.yaml`.
+- `FeatureToggleService.revision`: a StateFlow bumped on every refresh, so UI that gates on a
+  flag recomposes when it changes.
+- Request signing in the demo: the demo app signs every request (HMAC-SHA256 v2) with a
+  public demo key, and the in-process demo server verifies each one as a real backend would:
+  signature, a five-minute timestamp window, and single-use nonces. A new chaos action,
+  "Tamper with the next request", alters one signed request in transit; the server answers
+  403 (not retried, not counted by the circuit breaker). Covered by `DemoRequestVerifierTest`
+  and the Maestro flow `request_tampering_flow.yaml`.
+
+### Fixed
+- Android: the common `StaticRemoteConfigProvider` silently replaced the Firebase one, so
+  Firebase Remote Config never applied. `androidModule` was loaded before the common modules;
+  it now loads after them, as on iOS.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

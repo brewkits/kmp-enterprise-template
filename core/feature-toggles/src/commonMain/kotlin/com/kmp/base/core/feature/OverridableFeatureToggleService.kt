@@ -48,6 +48,10 @@ class OverridableFeatureToggleService(
 
     override suspend fun refresh(): Boolean = delegate.refresh()
 
+    // Remote changes come from the delegate; local overrides apply on the next app start
+    // (loadOverrides), which recomposes everything anyway.
+    override val revision: kotlinx.coroutines.flow.StateFlow<Long> get() = delegate.revision
+
     // ── Startup ───────────────────────────────────────────────────────────────
 
     /** Load all persisted debug overrides into memory. Call once at app startup. */

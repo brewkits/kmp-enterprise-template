@@ -34,6 +34,8 @@ class WalletRemoteDataSourceTest {
     }
 
     private val chaos = ChaosController()
+    private val serverConfig = com.kmp.base.core.network.showcase
+        .DemoServerConfig()
     private val inspector = NetworkInspector()
     private val wallet = WalletRemoteDataSource(
         NetworkClient(
@@ -41,7 +43,7 @@ class WalletRemoteDataSourceTest {
             tokenProvider = Tokens,
             authConfig = AuthConfig.commonRestPattern(),
             json = Json { ignoreUnknownKeys = true },
-            engine = MockNetworkEngine.get(simulatedLatencyMs = 0L, chaos = chaos),
+            engine = MockNetworkEngine.get(simulatedLatencyMs = 0L, chaos = chaos, serverConfig = serverConfig),
             connectivityChecker = { !chaos.state.value.offline },
             networkInspector = inspector,
         ),
@@ -73,6 +75,20 @@ class WalletRemoteDataSourceTest {
             val newest = wallet.transactions(null, 1)
             val first = assertIs<NetworkResult.Success<TransactionPage>>(newest).data!!.items.single()
             assertEquals(sent.transaction.id, first.id)
+        }
+
+    @Test
+    fun theBackendsKillSwitchRefusesATransferAndChargesNothing() =
+        runTest {
+            val before = usd()
+            serverConfig.set("transfers_enabled", "false")
+
+            assertEquals(TransferResult.Paused, send(10_00, key = "paused-1"))
+            assertEquals(before, usd())
+
+            serverConfig.set("transfers_enabled", null)
+            assertIs<TransferResult.Sent>(send(10_00, key = "paused-1"))
+            assertEquals(before - Money(10_00), usd())
         }
 
     @Test

@@ -73,6 +73,55 @@ class ShowcaseViewModelTest {
     private fun viewModel() = ShowcaseViewModel(tools, probe, XRay.install(tools)) { listOf(fact) }
 
     @Test
+    fun aTestPushGoesThroughTheRealDispatcherAndIsDroppedWhenSignedOut() =
+        runTest {
+            val shown = mutableListOf<com.kmp.base.core.common.notification.PushPayload>()
+            var signedIn = true
+            val dispatcher = com.kmp.base.core.common.notification.PushNotificationDispatcher(
+                listOf(
+                    object : com.kmp.base.core.common.notification.PushNotificationHandler {
+                        override fun handle(payload: com.kmp.base.core.common.notification.PushPayload): Boolean {
+                            if (signedIn) shown += payload
+                            return signedIn
+                        }
+                    },
+                ),
+            )
+            val vm = ShowcaseViewModel(tools, probe, XRay.install(tools), pushes = dispatcher) { listOf(fact) }
+
+            vm.sendTestPush()
+            assertEquals(true, vm.state.first { it.lastPushDelivered != null }.lastPushDelivered)
+            assertEquals("kmpbase://wallet", shown.single().deepLink)
+
+            signedIn = false
+            vm.sendTestPush()
+            assertEquals(false, vm.state.first { it.lastPushDelivered == false }.lastPushDelivered)
+            assertEquals(1, shown.size)
+        }
+
+    @Test
+    fun remoteConfigSwitchesEditTheServersValuesAndResetClearsThem() =
+        runTest {
+            val vm = ShowcaseViewModel(tools, probe, XRay.install(tools), currentBuild = 7L) { listOf(fact) }
+            val config = tools.serverConfig!!
+
+            vm.setTransfersPaused(true)
+            vm.setUpdateRequired(true)
+            val state = vm.state.first { it.transfersPaused && it.updateRequired }
+            assertEquals(mapOf("transfers_enabled" to "false", "min_app_version_code" to "8"), config.values.value)
+            assertEquals(config.values.value, state.serverConfig)
+
+            vm.resetAll()
+            assertTrue(
+                vm.state
+                    .first { !it.transfersPaused && !it.updateRequired }
+                    .serverConfig
+                    .isEmpty()
+            )
+            assertTrue(config.values.value.isEmpty())
+        }
+
+    @Test
     fun aProbeIsRecordedAndShowsUpInTheNetworkLog() =
         runTest {
             val vm = viewModel()

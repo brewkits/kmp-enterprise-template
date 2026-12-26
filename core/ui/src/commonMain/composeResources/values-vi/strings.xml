@@ -144,4 +144,6 @@
     <string name="wallet_queued_receipt">Không có mạng: lệnh chuyển %1$s cho %2$s đã được lưu và sẽ gửi khi có mạng</string>
     <string name="wallet_queued_sent">Đã có mạng: đã chuyển %1$s cho %2$s</string>
     <string name="wallet_queued_declined">Không thể chuyển %1$s cho %2$s: số dư không đủ</string>
+    <string name="send_error_paused">Chuyển tiền đang tạm dừng. Chưa có gì được chuyển; hãy thử lại sau.</string>
+    <string name="wallet_transfers_paused">Chuyển tiền đang tạm dừng để bảo trì. Số dư và lịch sử không bị ảnh hưởng.</string>
 </resources>

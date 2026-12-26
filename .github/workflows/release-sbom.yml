@@ -7,14 +7,17 @@ on:
   release:
     types: [ published ]
 
-permissions:
-  contents: write
+# Nothing by default; the one job below asks for exactly what it needs.
+permissions: {}
 
 jobs:
   sbom:
     name: Attach SBOM
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write # upload release assets
+      id-token: write # keyless signing (Sigstore OIDC)
     steps:
       - name: Export the dependency graph as SPDX
         env:
@@ -25,9 +28,19 @@ jobs:
           gh api "repos/$REPO/dependency-graph/sbom" --jq '.sbom' > sbom.spdx.json
           jq -e '.packages | length > 0' sbom.spdx.json > /dev/null
 
+      # Keyless: the signature is bound to this workflow's identity through Sigstore, so anyone
+      # can check the SBOM came from this repository's release workflow:
+      #   cosign verify-blob sbom.spdx.json --bundle sbom.spdx.json.sigstore.json \
+      #     --certificate-identity-regexp 'https://github.com/<owner>/<repo>/\.github/workflows/release-sbom\.yml@.*' \
+      #     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the SBOM
+        run: cosign sign-blob sbom.spdx.json --bundle sbom.spdx.json.sigstore.json --yes
+
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" sbom.spdx.json --repo "$REPO" --clobber
+        run: gh release upload "$TAG" sbom.spdx.json sbom.spdx.json.sigstore.json --repo "$REPO" --clobber

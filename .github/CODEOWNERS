@@ -1,0 +1,13 @@
+# Review routing. In a fork or an app built from this template, replace the handle with your
+# own team (for example @acme/mobile-platform) and add narrower owners below.
+
+*                               @vietnguyentuan2019
+
+# Security-sensitive areas: changes here deserve a second, careful look.
+/core/storage/                  @vietnguyentuan2019
+/core/database/                 @vietnguyentuan2019
+/core/network/                  @vietnguyentuan2019
+/core/miniapp-runtime/          @vietnguyentuan2019
+/.github/                       @vietnguyentuan2019
+/build-logic/                   @vietnguyentuan2019
+/SECURITY.md                    @vietnguyentuan2019

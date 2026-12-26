@@ -177,8 +177,9 @@ biometric sign-in (biometric *unlock* does work), image resizing, the circuit br
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). The architecture and build gates are documented in
-the project guides under `doc/` and in the Gradle build configuration.
+[Code of Conduct](CODE_OF_CONDUCT.md). The decisions behind the architecture are recorded in
+[doc/architecture/adr](doc/architecture/adr/README.md); the build gates are documented in the
+project guides under `doc/` and in the Gradle build configuration.
 
 ## License
 

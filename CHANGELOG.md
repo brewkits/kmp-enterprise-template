@@ -69,6 +69,17 @@ All notable changes to this project are documented here. The format follows
   cannot read the AGP 9 Android target, so the old JVM dumps were no longer checked.
 
 ### Fixed
+- Demo review: the Wallet's "Investments" card and the Portfolio tab showed different totals
+  (reference prices vs live ones). Both now read `LivePortfolioRepository`, which values the
+  holdings at live prices once.
+- The "KMP Compose / Native UI" switch at the top of Home is gone: its native side was a
+  placeholder card, and production builds showed a lone, inert "KMP Compose" pill. Demo and
+  dev builds get a labelled "Stress lab" entry instead; production has no top bar.
+- The showcase bubble sat over every list's amount column; it now sits at the top end.
+- The mini-app store names permissions in words ("your location") instead of
+  `ACCESS_FINE_LOCATION`.
+- iOS: screens run edge to edge, as on Android. SwiftUI's safe area was applied on top of
+  Compose's own insets, leaving white bands above and below every screen.
 - The transaction history's back button had no content description, so screen readers
   announced an unlabeled button. Found by the new accessibility check.
 - `core:ui` did not apply the kotlinx.serialization plugin, so `@Serializable` `SduiComponent`

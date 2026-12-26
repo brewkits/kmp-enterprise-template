@@ -77,7 +77,7 @@ class StoreScreenTest {
         waitFor("Tickets")
         waitFor("Signature verified")
         waitFor("Signature does not verify")
-        waitFor("Asks for: CAMERA")
+        waitFor("Asks for: your camera")
         waitFor("Needs no permissions")
     }
 

@@ -27,24 +27,10 @@ import org.jetbrains.compose.resources.stringResource
 import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.*
 
-import com.kmp.base.core.common.model.AppUiType
-import com.kmp.base.core.ui.components.NativeFeaturePlaceholder
-
-import com.kmp.base.core.common.model.LocalAppUiType
-
 @Composable
 fun PortfolioPage(viewModel: PortfolioViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    val uiType = LocalAppUiType.current
 
-    if (uiType == AppUiType.NATIVE) {
-        NativeFeaturePlaceholder(
-            featureName = "Portfolio Details",
-            dataSummary = "Balance: ${state.portfolio?.totalBalance?.format() ?: "$0.00"}",
-            uiType = uiType
-        )
-        return
-    }
     val colors = AppTheme.colors
 
     Column(

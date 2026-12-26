@@ -10,8 +10,7 @@ import com.kmp.base.feature.portfolio.api.model.PortfolioInfo
 import com.kmp.base.feature.portfolio.api.repository.PortfolioRepository
 import com.kmp.base.feature.user.api.User
 import com.kmp.base.feature.user.api.UserRepository
-import com.kmp.base.core.common.money.Money
-import kotlinx.collections.immutable.toImmutableList
+import com.kmp.base.feature.portfolio.data.repository.valuedAt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.sample
@@ -82,38 +81,13 @@ class PortfolioViewModel(
                     }
 
                     is DataResult.Success -> {
-                        val basePortfolio = portfolioResult.data
-                        // One lookup table per tick instead of a linear search per asset.
-                        val pricesBySymbol = marketItems.associateBy { it.symbol }
-                        val updatedAssets = basePortfolio.assets.map { asset ->
-                            // Merge live market price (Double) → Money at boundary
-                            val livePrice = pricesBySymbol[asset.symbol]
-                                ?.currentPrice
-                                ?.let { Money.fromDollars(it) }
-                                ?: asset.currentPrice
-
-                            asset.copy(
-                                currentPrice = livePrice,
-                                totalValue = livePrice.timesDouble(asset.quantity),
-                                profitLoss = (livePrice - asset.averagePrice).timesDouble(asset.quantity),
-                                profitLossPercent = if (asset.averagePrice.cents != 0L) {
-                                    ((livePrice.cents - asset.averagePrice.cents).toDouble() / asset.averagePrice.cents) * 100
-                                } else {
-                                    0.0
-                                }
-                            )
-                        }
-
-                        val newTotalValue = updatedAssets.fold(Money.ZERO) { acc, a -> acc + a.totalValue }
-
+                        // Idempotent when the repository already applied the same prices.
+                        val valued = portfolioResult.data.valuedAt(marketItems)
                         reduceState {
                             copy(
                                 isLoading = false,
                                 username = user?.name ?: "Guest",
-                                portfolio = basePortfolio.copy(
-                                    assets = updatedAssets.toImmutableList(),
-                                    totalBalance = newTotalValue + basePortfolio.availableCash
-                                )
+                                portfolio = valued,
                             )
                         }
                     }

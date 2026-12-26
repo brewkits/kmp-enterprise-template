@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -95,16 +95,18 @@ fun BoxScope.ShowcaseOverlayContent(viewModel: ShowcaseViewModel) {
         contentColor = Color.White,
         shape = CircleShape,
         modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .navigationBarsPadding()
-            .padding(end = 16.dp, bottom = 96.dp)
+            // Top end, beside Home's showcase bar: at the bottom end it sat over every list's
+            // amount column. Still draggable anywhere.
+            .align(Alignment.TopEnd)
+            .statusBarsPadding()
+            .padding(end = 12.dp, top = 4.dp)
             .offset { drag }
             .pointerInput(Unit) {
                 detectDragGestures { change, amount ->
                     change.consume()
                     drag += IntOffset(amount.x.roundToInt(), amount.y.roundToInt())
                 }
-            }.size(52.dp)
+            }.size(44.dp)
             .testTag("showcase_bubble")
             .semantics { contentDescription = "Open the chaos panel and network inspector" },
     ) {

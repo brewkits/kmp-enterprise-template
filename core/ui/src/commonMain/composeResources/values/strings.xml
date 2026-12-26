@@ -134,4 +134,8 @@
     <string name="consent_body">May we collect usage analytics and crash reports? Nothing is sent unless you allow it, and you can change your answer at any time in Settings → Privacy.</string>
     <string name="consent_allow">Allow</string>
     <string name="consent_decline">No thanks</string>
+    <string name="stress_lab_open">Stress lab</string>
+    <string name="permission_location">your location</string>
+    <string name="permission_camera">your camera</string>
+    <string name="permission_contacts">your contacts</string>
 </resources>

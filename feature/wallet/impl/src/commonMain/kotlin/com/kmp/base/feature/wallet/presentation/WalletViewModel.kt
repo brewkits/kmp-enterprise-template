@@ -18,7 +18,8 @@ import com.kmp.base.feature.wallet.data.TransferResult
 import com.kmp.base.feature.wallet.data.WalletCache
 import com.kmp.base.feature.wallet.data.WalletRemoteDataSource
 import com.kmp.base.feature.wallet.data.WalletSnapshot
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.mapNotNull
 
 enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED }
 
@@ -67,6 +68,7 @@ sealed interface WalletSideEffect
 
 // One public function per user intent (load, open, edit four fields, send), as MVI asks.
 @Suppress("TooManyFunctions")
+@OptIn(com.kmp.base.core.common.mvi.UnsafeMviApi::class)
 class WalletViewModel(
     private val remote: WalletRemoteDataSource,
     private val portfolio: PortfolioRepository,
@@ -76,8 +78,13 @@ class WalletViewModel(
     init {
         load()
         launchEffect {
-            val total = portfolio.getPortfolio().first { it !is DataResult.Loading }
-            if (total is DataResult.Success) execute { reduce { copy(investments = total.data.totalBalance) } }
+            // Follows the live valuation, so it matches the Portfolio tab to the cent.
+            portfolio
+                .getPortfolio()
+                .mapNotNull { (it as? DataResult.Success)?.data?.totalBalance }
+                .distinctUntilChanged()
+                // A price tick is not a user intent: straight to state, outside the intent queue.
+                .collect { total -> reduceState { copy(investments = total) } }
         }
     }
 

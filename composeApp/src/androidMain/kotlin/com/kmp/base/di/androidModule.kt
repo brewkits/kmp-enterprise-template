@@ -85,13 +85,31 @@ val androidModule = module {
         AndroidBiometricAuthManager(androidContext())
     }
 
-    // Analytics: only the production backend reports to Firebase.
+    // Privacy choices, applied to Firebase on every change and once at startup.
+    single<com.kmp.base.core.common.privacy.PrivacyConsent> {
+        val context = androidContext()
+        com.kmp.base.privacy.StoredPrivacyConsent(
+            storage = get(),
+            scope = get(
+                org.koin.core.qualifier
+                    .named("app_scope")
+            ),
+            applyToSdks = { choices ->
+                com.kmp.base.privacy
+                    .applyFirebaseCollection(context, choices)
+            },
+        )
+    }
+
+    // Analytics: only the production backend reports to Firebase, and only with consent.
     single<AnalyticsTracker> {
-        if (get<Environment>().flavor == AppFlavor.PRODUCTION) {
+        val tracker = if (get<Environment>().flavor == AppFlavor.PRODUCTION) {
             FirebaseAnalyticsTracker(androidContext())
         } else {
             LoggingAnalyticsTracker()
         }
+        com.kmp.base.core.common.privacy
+            .ConsentGatedAnalyticsTracker(tracker, get())
     }
 
     single<PushNotificationHandler> {

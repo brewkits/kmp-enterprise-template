@@ -2,6 +2,9 @@ package com.kmp.base.feature.settings.presentation
 
 import androidx.compose.runtime.Immutable
 import com.kmp.base.core.common.mvi.BaseMviViewModel
+import com.kmp.base.core.common.privacy.ConsentChoices
+import com.kmp.base.core.common.privacy.PrivacyConsent
+import kotlinx.coroutines.sync.withLock
 import com.kmp.base.core.common.util.SessionManager
 import com.kmp.base.core.storage.AesCrypto
 import com.kmp.base.feature.settings.data.model.AppLanguage
@@ -16,7 +19,9 @@ data class SettingState(
     val currentLanguage: AppLanguage = AppLanguage.ENGLISH,
     val secureMemo: String = "This is a highly sensitive demo memo.",
     val decryptedMemo: String = "",
-    val isMemoVisible: Boolean = false
+    val isMemoVisible: Boolean = false,
+    /** What the user agreed to share; both off until they opt in. */
+    val consent: ConsentChoices = ConsentChoices(),
 )
 
 sealed class SettingSideEffect {
@@ -42,12 +47,16 @@ class SettingViewModel(
     private val sessionManager: SessionManager,
     private val settingRepository: SettingRepository,
     private val aesCrypto: AesCrypto,
+    private val privacyConsent: PrivacyConsent,
     backgroundDispatcher: kotlinx.coroutines.CoroutineDispatcher = kotlinx.coroutines.Dispatchers.Default
 ) : BaseMviViewModel<SettingState, SettingSideEffect>(
         initialState = SettingState(),
         backgroundDispatcher = backgroundDispatcher
     ) {
     init {
+        launchEffect {
+            privacyConsent.choices.collect { choices -> reduceState { copy(consent = choices) } }
+        }
         // Use launchEffect so these collectors run on the shared viewModelScope (KMP-safe)
         // instead of importing platform-specific viewModelScope directly.
         launchEffect {
@@ -135,5 +144,18 @@ class SettingViewModel(
                 AppTheme.DARK -> AppTheme.LIGHT
             }
             settingRepository.changeTheme(newTheme)
+        }
+
+    fun setAnalyticsConsent(allowed: Boolean) = updateConsent { copy(analytics = allowed) }
+
+    fun setCrashReportConsent(allowed: Boolean) = updateConsent { copy(crashReports = allowed) }
+
+    // Each change reads the stored choice and writes the result under one lock: two quick
+    // taps must not both start from the same old value and undo each other.
+    private val consentLock = kotlinx.coroutines.sync.Mutex()
+
+    private fun updateConsent(change: ConsentChoices.() -> ConsentChoices) =
+        launchEffect {
+            consentLock.withLock { privacyConsent.update(privacyConsent.choices.value.change()) }
         }
 }

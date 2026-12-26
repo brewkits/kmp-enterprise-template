@@ -1,5 +1,13 @@
 package com.kmp.base.feature.settings.presentation
 
+import com.kmp.base.core.ui.settings_privacy_note
+import com.kmp.base.core.ui.settings_send_crash_reports
+import com.kmp.base.core.ui.settings_share_analytics
+import com.kmp.base.core.ui.settings_privacy_section
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Insights
+import com.kmp.base.core.common.privacy.ConsentChoices
 import com.kmp.base.core.ui.settings_app_section
 import com.kmp.base.core.ui.settings_language
 import com.kmp.base.core.ui.settings_dark_mode
@@ -138,6 +146,14 @@ fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
 
             HorizontalDivider(color = colors.utilityUiBorder)
 
+            PrivacySection(
+                consent = state.consent,
+                onAnalytics = viewModel::setAnalyticsConsent,
+                onCrashReports = viewModel::setCrashReportConsent,
+            )
+
+            HorizontalDivider(color = colors.utilityUiBorder)
+
             // The memo is a demo of the encryption layer with sample text, not a user feature.
             if (showDemoSections) {
                 SecureMemoSection(state, viewModel)
@@ -217,6 +233,44 @@ private fun AboutSection() {
                 style = MaterialTheme.typography.bodySmall
             )
         }
+    }
+}
+
+@Composable
+private fun PrivacySection(
+    consent: ConsentChoices,
+    onAnalytics: (Boolean) -> Unit,
+    onCrashReports: (Boolean) -> Unit,
+) {
+    SettingSection(title = stringResource(Res.string.settings_privacy_section)) {
+        SettingItem(
+            icon = Icons.Default.Insights,
+            title = stringResource(Res.string.settings_share_analytics),
+            trailing = {
+                Switch(
+                    checked = consent.analytics,
+                    onCheckedChange = onAnalytics,
+                    modifier = Modifier.testTag("consent_analytics"),
+                )
+            },
+        )
+        SettingItem(
+            icon = Icons.Default.BugReport,
+            title = stringResource(Res.string.settings_send_crash_reports),
+            trailing = {
+                Switch(
+                    checked = consent.crashReports,
+                    onCheckedChange = onCrashReports,
+                    modifier = Modifier.testTag("consent_crash"),
+                )
+            },
+        )
+        Text(
+            text = stringResource(Res.string.settings_privacy_note),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = AppTheme.colors.textTertiary,
+        )
     }
 }
 

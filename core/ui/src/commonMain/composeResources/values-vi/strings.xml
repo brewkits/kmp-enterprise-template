@@ -125,4 +125,8 @@
     <string name="store_no_permissions">Không cần quyền nào</string>
     <string name="store_permissions">Yêu cầu: %1$s</string>
     <string name="wallet_showing_saved">Đang ngoại tuyến. Đang hiển thị ví như lần cuối bạn trực tuyến.</string>
+    <string name="settings_privacy_section">Quyền riêng tư</string>
+    <string name="settings_share_analytics">Chia sẻ dữ liệu sử dụng</string>
+    <string name="settings_send_crash_reports">Gửi báo cáo lỗi</string>
+    <string name="settings_privacy_note">Cả hai đều tắt cho đến khi bạn bật, và bạn có thể thay đổi bất cứ lúc nào. Tắt chia sẻ dữ liệu sử dụng cũng xóa những gì đã thu thập trên máy nhưng chưa gửi.</string>
 </resources>

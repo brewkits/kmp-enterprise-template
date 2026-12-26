@@ -58,6 +58,8 @@ internal class SettingViewModelTest {
     private lateinit var settingRepository: FakeSettingRepository
     private lateinit var aesCrypto: FakeAesCrypto
     private lateinit var viewModel: SettingViewModel
+    private val consent = com.kmp.base.core.common.privacy
+        .InMemoryPrivacyConsent()
 
     @BeforeTest
     internal fun setup() {
@@ -65,7 +67,7 @@ internal class SettingViewModelTest {
         sessionManager = FakeSessionManager()
         settingRepository = FakeSettingRepository()
         aesCrypto = FakeAesCrypto()
-        viewModel = SettingViewModel(sessionManager, settingRepository, aesCrypto, testDispatcher)
+        viewModel = SettingViewModel(sessionManager, settingRepository, aesCrypto, consent, testDispatcher)
     }
 
     @AfterTest
@@ -139,5 +141,31 @@ internal class SettingViewModelTest {
             advanceUntilIdle()
 
             assertEquals(false, viewModel.state.value.isLoading)
+        }
+
+    @Test
+    internal fun `privacy choices start off and each switch changes only its own choice`() =
+        runTest(testDispatcher) {
+            advanceUntilIdle()
+            assertEquals(
+                com.kmp.base.core.common.privacy
+                    .ConsentChoices(),
+                viewModel.state.value.consent
+            )
+
+            viewModel.setAnalyticsConsent(true)
+            advanceUntilIdle()
+            assertEquals(true, consent.choices.value.analytics)
+            assertEquals(false, consent.choices.value.crashReports)
+            assertEquals(true, viewModel.state.value.consent.analytics)
+
+            viewModel.setCrashReportConsent(true)
+            viewModel.setAnalyticsConsent(false)
+            advanceUntilIdle()
+            assertEquals(
+                com.kmp.base.core.common.privacy
+                    .ConsentChoices(analytics = false, crashReports = true),
+                consent.choices.value
+            )
         }
 }

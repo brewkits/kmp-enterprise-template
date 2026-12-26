@@ -18,8 +18,8 @@ Read [What is real and what is not](#what-is-real-and-what-is-not) before buildi
 | AGP / Gradle | 9.5.3 / 9.6.1 (KMP library plugin; the app is `:androidApp`) |
 | Android | minSdk 26, compileSdk 36 |
 
-A one-page overview with screenshots lives in [`docs/index.html`](docs/index.html); to publish
-it, enable GitHub Pages for `main` → `/docs` in the repository settings.
+**Overview with screenshots: [brewkits.dev/kmp-enterprise-template](https://brewkits.dev/kmp-enterprise-template/)**
+(served by GitHub Pages from [`docs/`](docs/index.html)).
 
 ## Quick start
 

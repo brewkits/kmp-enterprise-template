@@ -18,6 +18,9 @@ sealed interface TransferResult {
 
     data object InsufficientFunds : TransferResult
 
+    /** The backend has paused transfers (its kill switch): nothing was sent. */
+    data object Paused : TransferResult
+
     /** Anything else. Retrying with the same key cannot charge twice. */
     data class Failed(
         val httpStatus: Int?,
@@ -82,6 +85,7 @@ class WalletRemoteDataSource(
                 when {
                     result.exception is NoConnectivityException -> TransferResult.Offline
                     result.code == UNPROCESSABLE -> TransferResult.InsufficientFunds
+                    result.code == LOCKED -> TransferResult.Paused
                     else -> TransferResult.Failed(result.code)
                 }
             }
@@ -107,5 +111,6 @@ class WalletRemoteDataSource(
         const val TRANSFERS = "/v1/wallet/transfers"
         const val IDEMPOTENCY_HEADER = "X-Idempotency-Key"
         const val UNPROCESSABLE = 422
+        const val LOCKED = 423
     }
 }

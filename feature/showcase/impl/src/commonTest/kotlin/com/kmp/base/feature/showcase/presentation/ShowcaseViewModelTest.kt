@@ -73,6 +73,28 @@ class ShowcaseViewModelTest {
     private fun viewModel() = ShowcaseViewModel(tools, probe, XRay.install(tools)) { listOf(fact) }
 
     @Test
+    fun remoteConfigSwitchesEditTheServersValuesAndResetClearsThem() =
+        runTest {
+            val vm = ShowcaseViewModel(tools, probe, XRay.install(tools), currentBuild = 7L) { listOf(fact) }
+            val config = tools.serverConfig!!
+
+            vm.setTransfersPaused(true)
+            vm.setUpdateRequired(true)
+            val state = vm.state.first { it.transfersPaused && it.updateRequired }
+            assertEquals(mapOf("transfers_enabled" to "false", "min_app_version_code" to "8"), config.values.value)
+            assertEquals(config.values.value, state.serverConfig)
+
+            vm.resetAll()
+            assertTrue(
+                vm.state
+                    .first { !it.transfersPaused && !it.updateRequired }
+                    .serverConfig
+                    .isEmpty()
+            )
+            assertTrue(config.values.value.isEmpty())
+        }
+
+    @Test
     fun aProbeIsRecordedAndShowsUpInTheNetworkLog() =
         runTest {
             val vm = viewModel()

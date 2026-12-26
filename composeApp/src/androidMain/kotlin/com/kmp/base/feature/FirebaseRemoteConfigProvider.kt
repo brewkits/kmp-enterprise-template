@@ -15,7 +15,7 @@ import kotlin.coroutines.resume
  * Falls back to cached values when offline. The cache TTL is 1 hour in production;
  * set to 0 for debug builds to always fetch fresh values.
  *
- * To activate: swap [StaticRemoteConfigProvider] for this in [androidModule].
+ * Bound in [androidModule] for every build but the demo (which reads its own backend).
  * Requires a valid `google-services.json` in `composeApp/`.
  */
 class FirebaseRemoteConfigProvider : RemoteConfigProvider {

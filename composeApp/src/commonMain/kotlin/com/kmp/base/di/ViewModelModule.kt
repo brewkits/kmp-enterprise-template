@@ -31,7 +31,8 @@ val viewModelModule = module {
             buildConfiguration = get(),
             inAppUpdateManager = getOrNull(),
             deepLinkInbox = get(),
-            sessionManager = get()
+            sessionManager = get(),
+            configChanges = get<com.kmp.base.core.network.showcase.ShowcaseTools>().serverConfig?.values,
         )
     }
 

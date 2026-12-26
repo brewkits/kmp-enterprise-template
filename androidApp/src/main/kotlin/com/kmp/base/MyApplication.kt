@@ -48,9 +48,11 @@ class MyApplication : Application() {
         com.kmp.base.core.notifications.NotificationChannelManager
             .setupChannels(this)
 
-        initKoin {
+        // androidModule goes in additionalModules, loaded after the common ones, as on iOS. Loaded
+        // from this block it came first, so any common default with the same type replaced the
+        // Android binding: the common StaticRemoteConfigProvider silently won over Firebase's.
+        initKoin(additionalModules = listOf(androidModule)) {
             androidContext(this@MyApplication)
-            modules(listOf(androidModule))
         }
 
         // Initialize Background Work Manager.

@@ -25,6 +25,14 @@ import com.kmp.base.core.common.analytics.LoggingAnalyticsTracker
  * Provides platform-specific implementations
  */
 val iosModule = module {
+    // The demo reads its backend's own config endpoint; other builds keep the static default
+    // until a Remote Config backend is wired for iOS.
+    single<com.kmp.base.core.feature.RemoteConfigProvider> {
+        demoRemoteConfigOr {
+            com.kmp.base.core.feature
+                .StaticRemoteConfigProvider()
+        }
+    }
     // Language Management
     single<LanguageManager> {
         IosLanguageManager()

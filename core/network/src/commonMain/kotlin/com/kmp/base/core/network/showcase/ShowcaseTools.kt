@@ -11,6 +11,8 @@ import com.kmp.base.core.network.Environment
 class ShowcaseTools(
     val chaos: ChaosController?,
     val inspector: NetworkInspector?,
+    /** The demo backend's remote config (DEMO only). */
+    val serverConfig: DemoServerConfig? = null,
 ) {
     val isEnabled: Boolean get() = inspector != null
 
@@ -19,7 +21,7 @@ class ShowcaseTools(
 
         fun forEnvironment(environment: Environment): ShowcaseTools =
             when (environment.flavor) {
-                AppFlavor.DEMO -> ShowcaseTools(ChaosController(), NetworkInspector())
+                AppFlavor.DEMO -> ShowcaseTools(ChaosController(), NetworkInspector(), DemoServerConfig())
                 AppFlavor.DEV -> ShowcaseTools(chaos = null, inspector = NetworkInspector())
                 AppFlavor.STAGING, AppFlavor.PRODUCTION -> DISABLED
             }

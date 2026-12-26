@@ -8,6 +8,7 @@ import org.koin.core.qualifier.named
 import com.kmp.base.feature.showcase.impl.ShowcaseFeatureImpl
 import com.kmp.base.feature.showcase.presentation.ShowcaseViewModel
 import org.koin.core.module.dsl.viewModel
+import com.kmp.base.core.logger.BuildConfiguration
 import org.koin.dsl.module
 
 val showcaseModule = module {
@@ -18,6 +19,14 @@ val showcaseModule = module {
     single(createdAtStart = true) { XRay.install(tools = get()) }
     // Demo builds list a tampered mini-app in the store, so its refusal can be tried.
     single(named("tampered_miniapp"), createdAtStart = true) { TamperedMiniApp.registerFor(get(), get()) }
-    viewModel { ShowcaseViewModel(tools = get(), probe = get(), xray = get(), securityFacts = get()) }
+    viewModel {
+        ShowcaseViewModel(
+            tools = get(),
+            probe = get(),
+            xray = get(),
+            securityFacts = get(),
+            currentBuild = get<BuildConfiguration>().buildNumber.toLongOrNull() ?: 1L,
+        )
+    }
     single<ShowcaseFeatureApi> { ShowcaseFeatureImpl(tools = get(), xray = get()) }
 }

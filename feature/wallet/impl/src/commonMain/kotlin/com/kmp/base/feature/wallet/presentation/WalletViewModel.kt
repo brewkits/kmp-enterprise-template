@@ -25,7 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 
-enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED }
+enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED, PAUSED }
 
 /**
  * The send sheet. [idempotencyKey] names one logical transfer: it is kept while the user
@@ -260,6 +260,7 @@ private suspend fun WalletScope.applyTransfer(
         is TransferResult.Sent -> null
         TransferResult.Offline -> SendError.OFFLINE
         TransferResult.InsufficientFunds -> SendError.INSUFFICIENT_FUNDS
+        TransferResult.Paused -> SendError.PAUSED
         is TransferResult.Failed -> SendError.FAILED
     }
     if (error != null) {

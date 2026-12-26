@@ -37,6 +37,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.Res
+import com.kmp.base.core.feature.FeatureToggleService
+import com.kmp.base.core.feature.Feature
+import androidx.compose.runtime.remember
+import com.kmp.base.core.ui.wallet_transfers_paused
 import androidx.compose.ui.semantics.contentDescription
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.action_retry
@@ -56,7 +60,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
+internal fun WalletScreen(
+    viewModel: WalletViewModel = koinViewModel(),
+    transfersEnabled: Boolean = rememberTransfersEnabled(),
+) {
     val state by viewModel.state.collectAsState()
     CollectUiActions(viewModel)
     LazyColumn(
@@ -64,7 +71,15 @@ internal fun WalletScreen(viewModel: WalletViewModel = koinViewModel()) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { BalanceCard(state, onSend = viewModel::openSend, onActivity = viewModel::openActivity) }
+        item {
+            BalanceCard(
+                state = state,
+                onSend = viewModel::openSend,
+                onActivity = viewModel::openActivity,
+                canSend = transfersEnabled,
+            )
+        }
+        if (!transfersEnabled) item { Note(stringResource(Res.string.wallet_transfers_paused)) }
         if (state.showingSaved) item { Note(stringResource(Res.string.wallet_showing_saved)) }
         state.lastSent?.let { receipt -> item { SentBanner(receipt) } }
         if (state.queued.isNotEmpty()) {
@@ -99,6 +114,7 @@ private fun BalanceCard(
     state: WalletState,
     onSend: () -> Unit,
     onActivity: () -> Unit,
+    canSend: Boolean,
 ) {
     val primary = state.accounts.firstOrNull()
     Column(
@@ -125,6 +141,7 @@ private fun BalanceCard(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = onSend,
+                enabled = canSend,
                 modifier = Modifier.weight(1f).testTag("wallet_send"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
@@ -211,4 +228,21 @@ internal fun Note(text: String) {
 @Composable
 internal fun Centered(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { content() }
+}
+
+/**
+ * The transfers kill switch as the app last fetched it, re-read whenever the config changes.
+ * It only hides the button: the backend refuses a transfer itself while paused. True where no
+ * toggle service is set up (previews, UI tests).
+ */
+@Composable
+private fun rememberTransfersEnabled(): Boolean {
+    val toggles = remember {
+        org.koin.mp.KoinPlatformTools
+            .defaultContext()
+            .getOrNull()
+            ?.getOrNull<FeatureToggleService>()
+    } ?: return true
+    val revision by toggles.revision.collectAsState()
+    return remember(revision) { toggles.isEnabled(Feature.TRANSFERS_ENABLED) }
 }

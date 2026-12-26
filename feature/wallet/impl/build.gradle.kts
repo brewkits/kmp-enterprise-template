@@ -15,6 +15,7 @@ kotlin {
             implementation(project(":feature:wallet:api"))
             implementation(project(":feature:portfolio:api"))
             implementation(project(":core:common"))
+            implementation(project(":core:feature-toggles"))
             implementation(project(":core:error"))
             implementation(project(":core:network"))
             implementation(project(":core:database"))

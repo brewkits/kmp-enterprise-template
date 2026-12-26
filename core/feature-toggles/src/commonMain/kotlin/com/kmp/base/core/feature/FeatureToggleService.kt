@@ -26,6 +26,13 @@ interface FeatureToggleService {
     /** Fetches the latest flag values from the remote source. No-op for local/static implementations. */
     suspend fun refresh(): Boolean = false
 
+    /**
+     * Bumped whenever any value may have changed (a refresh, an override). UI that gates on a
+     * flag collects it to re-read the flag; the values themselves are read with [isEnabled] etc.
+     */
+    val revision: kotlinx.coroutines.flow.StateFlow<Long>
+        get() = UNCHANGING
+
     /** Loads persisted debug overrides into memory. No-op except on [OverridableFeatureToggleService]. */
     suspend fun loadOverrides() {}
 }
@@ -36,6 +43,8 @@ interface FeatureToggleService {
  * [defaultBool] / [defaultString] / [defaultLong] are the fallback values used when no
  * remote or local override is present. Keep defaults conservative (new features off by default).
  */
+private val UNCHANGING: kotlinx.coroutines.flow.StateFlow<Long> = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
 enum class Feature(
     val key: String,
     val defaultBool: Boolean = false,
@@ -48,6 +57,9 @@ enum class Feature(
     PROMO_BANNER_COLOR("variant_promo_color", defaultString = "blue"),
     MAX_RETRY_COUNT("config_max_retry", defaultLong = 3L),
     MIN_APP_VERSION("min_app_version_code", defaultLong = 0L), // Used for Force Update mechanism
+
+    /** Kill switch: off pauses outgoing transfers without a release (incident, maintenance). */
+    TRANSFERS_ENABLED("transfers_enabled", defaultBool = true),
 }
 
 /**

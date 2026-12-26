@@ -160,6 +160,9 @@ suspend fun WalletRemoteDataSource.deliver(transfer: QueuedTransfer): QueuedOutc
         )
     ) {
         is TransferResult.Sent -> QueuedOutcome.Delivered(transfer)
+
         TransferResult.InsufficientFunds -> QueuedOutcome.Declined(transfer)
-        TransferResult.Offline, is TransferResult.Failed -> null
+
+        // Still offline, paused by the backend, or a server failure: kept for later.
+        TransferResult.Offline, TransferResult.Paused, is TransferResult.Failed -> null
     }

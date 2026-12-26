@@ -64,9 +64,13 @@ class RemoteFeatureToggleService(
             cachedBool = newBool
             cachedString = newString
             cachedLong = newLong
+            revisions.value += 1
         }
         return ok
     }
+
+    private val revisions = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    override val revision: kotlinx.coroutines.flow.StateFlow<Long> = revisions
 
     // ── Override support (for QA / DebugFeatureToggleService) ─────────────────
 

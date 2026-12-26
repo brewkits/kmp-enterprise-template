@@ -7,7 +7,7 @@ agp = "9.5.3"
 android-compileSdk = "36"
 android-minSdk = "26"
 android-targetSdk = "36"
-kotlin = "2.3.20"
+kotlin = "2.5.0"
 composeMultiplatform = "1.11.1"
 # Material3 is versioned on its own line, not with Compose Multiplatform.
 composeMaterial3 = "1.9.0"

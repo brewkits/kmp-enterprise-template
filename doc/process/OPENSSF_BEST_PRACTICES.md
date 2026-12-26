@@ -17,7 +17,7 @@ Re-check an item if the linked file has changed since.
 | floss_license / floss_license_osi | Met | Apache-2.0, [LICENSE](../../LICENSE) |
 | license_location | Met | `LICENSE` at the repository root |
 | documentation_basics | Met | README (quick start, make it yours), `doc/guides/` |
-| documentation_interface | Met | Public API of every `api` module is checked by klib dumps (`*/api/*.klib.api`); KDoc on public types |
+| documentation_interface | Met | Public API of every `api` module is checked by klib dumps (`*/api/*.klib.api`) and documented with KDoc where it is not self-explanatory; guides under `doc/` |
 | sites_https | Met | GitHub and the GitHub Pages site are HTTPS-only |
 | discussion | Met | GitHub issues and pull requests are public and searchable |
 | english | Met | All documentation and code comments are in English |
@@ -32,7 +32,7 @@ Re-check an item if the linked file has changed since.
 | version_semver | Met | SemVer, see [CHANGELOG.md](../../CHANGELOG.md) |
 | version_tags | Met | Git tags per release |
 | release_notes | Met | [CHANGELOG.md](../../CHANGELOG.md) (Keep a Changelog) and GitHub release notes |
-| release_notes_vulns | Met | Security fixes are listed under *Security*/*Fixed* in the changelog and published as GitHub Security Advisories ([SECURITY.md](../../SECURITY.md)) |
+| release_notes_vulns | Met | Security fixes are listed under *Security*/*Fixed* in the changelog. [SECURITY.md](../../SECURITY.md) commits to a GitHub Security Advisory for each reported vulnerability (none so far) |
 
 ## Reporting
 

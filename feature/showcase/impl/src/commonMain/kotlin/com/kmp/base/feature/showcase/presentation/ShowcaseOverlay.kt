@@ -57,6 +57,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import com.kmp.base.core.ui.util.exposeTestTags
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -130,7 +133,8 @@ private fun ShowcaseSheet(
         val xrayTabs = listOf("Network", "MVI", "Security")
         val tabs = if (state.chaosAvailable) listOf("Chaos") + xrayTabs else xrayTabs
         var selected by remember { mutableIntStateOf(0) }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        // A sheet is its own window: its tags must be exposed again for UI tests.
+        Column(Modifier.fillMaxWidth().exposeTestTags().padding(horizontal = 20.dp)) {
             Text("Under the hood", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(
                 "Every reaction below is the production code path handling a real response.",
@@ -163,7 +167,7 @@ private fun ChaosTab(
     viewModel: ShowcaseViewModel,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        modifier = Modifier.fillMaxWidth().exposeTestTags().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Spacer(Modifier.height(4.dp)) }
@@ -176,6 +180,7 @@ private fun ChaosTab(
                     "waits 1.5 s for a network handoff; a write fails at once. Neither is retried.",
                 checked = state.chaos.offline,
                 onCheckedChange = viewModel::setOffline,
+                tag = "chaos_offline",
             )
         }
         item {
@@ -244,6 +249,8 @@ private fun ProbeCard(
     }
 }
 
+// Six plain values describe one row; a holder type would only rename them.
+@Suppress("LongParameterList")
 @Composable
 private fun FaultRow(
     icon: ImageVector,
@@ -251,14 +258,21 @@ private fun FaultRow(
     detail: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    tag: String? = null,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // The whole row toggles (one target, read as "title, switch, on/off"); the Switch only shows it.
+    Row(
+        modifier = Modifier
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         FaultIcon(icon, active = checked)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

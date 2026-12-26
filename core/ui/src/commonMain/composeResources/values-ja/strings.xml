@@ -133,4 +133,10 @@
     <string name="permission_location">位置情報</string>
     <string name="permission_camera">カメラ</string>
     <string name="permission_contacts">連絡先</string>
+    <string name="wallet_queued_title">送信待ち</string>
+    <string name="wallet_queued_send_now">今すぐ送信</string>
+    <string name="wallet_queued_waiting">オンラインに戻ると送信されます</string>
+    <string name="wallet_queued_receipt">接続がありません：%2$s への %1$s は保存され、オンラインに戻ると送信されます</string>
+    <string name="wallet_queued_sent">オンラインに戻りました：%2$s に %1$s を送金しました</string>
+    <string name="wallet_queued_declined">%2$s への %1$s を送金できませんでした：残高不足です</string>
 </resources>

@@ -138,4 +138,10 @@
     <string name="permission_location">your location</string>
     <string name="permission_camera">your camera</string>
     <string name="permission_contacts">your contacts</string>
+    <string name="wallet_queued_title">Waiting to send</string>
+    <string name="wallet_queued_send_now">Send now</string>
+    <string name="wallet_queued_waiting">Sends when you are back online</string>
+    <string name="wallet_queued_receipt">No connection: %1$s to %2$s is saved and will be sent once you are back online</string>
+    <string name="wallet_queued_sent">Back online: sent %1$s to %2$s</string>
+    <string name="wallet_queued_declined">Could not send %1$s to %2$s: not enough funds</string>
 </resources>

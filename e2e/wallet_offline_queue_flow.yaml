@@ -1,0 +1,58 @@
+appId: com.kmp.base
+---
+# Offline-first payments: a transfer confirmed with no network waits in the encrypted outbox
+# and is sent, once, when the network is back. "Device offline" is the chaos panel's switch;
+# the app runs its real fail-fast path. Maestro matches text as a regular expression.
+- runFlow: common/sign_in.yaml
+# Payees are fetched online once, so a transfer can be prepared offline.
+- tapOn:
+    id: "wallet_send"
+- extendedWaitUntil:
+    visible:
+      id: "payee_p-ava"
+    timeout: 5000
+- back
+- tapOn:
+    id: "showcase_bubble"
+# The switch is further down the panel's list.
+- scrollUntilVisible:
+    element:
+      id: "chaos_offline"
+    direction: DOWN
+- tapOn:
+    id: "chaos_offline"
+- back
+- tapOn:
+    id: "wallet_send"
+- extendedWaitUntil:
+    visible:
+      id: "payee_p-ava"
+    timeout: 5000
+- tapOn:
+    id: "payee_p-ava"
+- tapOn:
+    id: "send_amount"
+- inputText: "25"
+- hideKeyboard
+- tapOn:
+    id: "send_submit"
+- extendedWaitUntil:
+    visible: "Waiting to send"
+    timeout: 10000
+- assertVisible: "No connection: \\$25\\.00 to Ava Lindqvist is saved.*"
+# Back online.
+- tapOn:
+    id: "showcase_bubble"
+# The switch is further down the panel's list.
+- scrollUntilVisible:
+    element:
+      id: "chaos_offline"
+    direction: DOWN
+- tapOn:
+    id: "chaos_offline"
+- back
+- tapOn: "Send now"
+- extendedWaitUntil:
+    visible: "Back online: sent \\$25\\.00 to Ava Lindqvist"
+    timeout: 15000
+- assertNotVisible: "Waiting to send"

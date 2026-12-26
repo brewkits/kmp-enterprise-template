@@ -16,6 +16,9 @@ class InMemoryTransferQueue(
     override val queued: Flow<List<QueuedTransfer>> = waiting
     override val outcomes: SharedFlow<QueuedOutcome> = results.asSharedFlow()
 
+    // The tests send the queue themselves ("Send now"); no timer.
+    override val checkIntervalMs: Long = Long.MAX_VALUE
+
     /** Every delivery attempt, to show a transfer is never sent twice. */
     val attempts = mutableListOf<String>()
 

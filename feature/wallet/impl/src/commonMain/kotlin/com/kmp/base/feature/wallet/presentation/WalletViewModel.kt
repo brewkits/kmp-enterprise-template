@@ -16,6 +16,8 @@ import com.kmp.base.feature.wallet.data.Payee
 import com.kmp.base.feature.wallet.data.QueuedOutcome
 import com.kmp.base.feature.wallet.data.QueuedTransfer
 import com.kmp.base.feature.wallet.data.Transaction
+import com.kmp.base.feature.wallet.data.Authorization
+import com.kmp.base.feature.wallet.data.TransferAuthorizer
 import com.kmp.base.feature.wallet.data.TransferQueue
 import com.kmp.base.feature.wallet.data.TransferResult
 import com.kmp.base.feature.wallet.data.WalletCache
@@ -25,7 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 
-enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED }
+enum class SendError { INVALID_AMOUNT, OFFLINE, INSUFFICIENT_FUNDS, FAILED, NOT_AUTHORIZED }
 
 /**
  * The send sheet. [idempotencyKey] names one logical transfer: it is kept while the user
@@ -43,8 +45,12 @@ data class SendState(
     val submitting: Boolean = false,
     val error: SendError? = null,
     val idempotencyKey: String,
+    /** The amount being confirmed: set while the review step is shown, null while editing. */
+    val reviewing: Money? = null,
 ) {
     val canSubmit: Boolean get() = payeeId != null && amountText.isNotBlank() && !submitting
+
+    val payeeName: String get() = payees.firstOrNull { it.id == payeeId }?.name.orEmpty()
 }
 
 @Immutable
@@ -97,7 +103,7 @@ class WalletViewModel(
     private val cache: WalletCache,
     private val newKey: () -> String = ::randomUUID,
     private val queue: TransferQueue = TransferQueue.Unavailable,
-    private val drainIntervalMs: Long = DRAIN_INTERVAL_MS,
+    private val authorizer: TransferAuthorizer = TransferAuthorizer.None,
 ) : BaseMviViewModel<WalletState, WalletSideEffect>(initialState = WalletState()) {
     init {
         load()
@@ -194,8 +200,28 @@ class WalletViewModel(
                 reduce { copy(send = form.copy(error = SendError.INVALID_AMOUNT)) }
                 return@execute
             }
+            // Nothing leaves yet: the user sees exactly what will be sent and confirms it.
+            reduce { copy(send = form.copy(reviewing = amount, error = null)) }
+        }
+
+    /** Back from the review step to the form, keeping what was typed (and its key). */
+    fun editTransfer() = execute { reduce { copy(send = send?.copy(reviewing = null, error = null)) } }
+
+    /**
+     * The confirmed transfer: a step-up check first (biometrics or the device PIN, where the
+     * device has one), then the same send as before. Declining sends nothing.
+     */
+    fun confirmSend() =
+        execute {
+            val form = state.send ?: return@execute
+            val amount = form.reviewing ?: return@execute
+            if (form.submitting) return@execute
             reduce { copy(send = form.copy(submitting = true, error = null)) }
             launchEffect(onFailure = { finishSend(SendError.FAILED) }) {
+                if (authorizer.authorize(form.payeeName, amount, form.currency) == Authorization.DECLINED) {
+                    execute { finishSend(SendError.NOT_AUTHORIZED) }
+                    return@launchEffect
+                }
                 val result = remote.transfer(
                     payeeId = requireNotNull(form.payeeId),
                     amount = amount,
@@ -217,7 +243,7 @@ class WalletViewModel(
 
     /**
      * Mirrors the outbox on screen, reports each queued transfer's outcome, and while anything
-     * is waiting checks every [drainIntervalMs] for transfers whose backoff has run out (30 s,
+     * is waiting checks every [TransferQueue.checkIntervalMs] for transfers whose backoff has run out (30 s,
      * 2 min, 5 min, ...). A successful refresh, or "Send now", sends them at once. The
      * platform's background worker drains the same outbox when the app is closed.
      */
@@ -236,7 +262,7 @@ class WalletViewModel(
         }
         launchEffect {
             while (true) {
-                delay(drainIntervalMs)
+                delay(queue.checkIntervalMs)
                 if (state.value.queued.isNotEmpty()) queue.sendDue()
             }
         }
@@ -244,7 +270,6 @@ class WalletViewModel(
 
     private companion object {
         const val RECENT_COUNT = 5
-        const val DRAIN_INTERVAL_MS = 5_000L
     }
 }
 
@@ -298,18 +323,16 @@ private fun WalletState.afterRefresh(
     )
 }
 
-private fun SendState.payeeName(): String = payees.firstOrNull { it.id == payeeId }?.name.orEmpty()
-
 private fun SendState.receipt(
     amount: Money,
     status: ReceiptStatus,
-) = SentReceipt(payeeName(), amount, currency, status)
+) = SentReceipt(payeeName, amount, currency, status)
 
 /** Same key as the attempt that found no network: the server can tell it is one transfer. */
 private fun SendState.toQueued(amount: Money) =
     QueuedTransfer(
         payeeId = requireNotNull(payeeId),
-        payeeName = payeeName(),
+        payeeName = payeeName,
         amountMinor = amount.cents,
         currency = currency,
         note = note.ifBlank { null },

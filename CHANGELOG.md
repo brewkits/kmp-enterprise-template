@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Transfers are reviewed and confirmed: Send shows exactly what will leave (amount, payee,
+  note), and Confirm asks the platform's own prompt (biometrics or the device PIN, where the
+  device has one) worded with that transfer. Cancelling sends nothing; Edit goes back with the
+  form and its idempotency key intact. Queued offline transfers are confirmed before queueing.
+
+### Fixed
+- Android: `BiometricAuthManager` threw "Must be called from main thread of fragment host"
+  when called from a background coroutine; the prompt now always runs on the main thread.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

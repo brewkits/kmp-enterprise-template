@@ -36,6 +36,13 @@ appId: com.kmp.base
 - hideKeyboard
 - tapOn:
     id: "send_submit"
+# Review step: confirm what will be sent (no step-up prompt on an emulator without a lock).
+- extendedWaitUntil:
+    visible:
+      id: "send_confirm"
+    timeout: 5000
+- tapOn:
+    id: "send_confirm"
 - extendedWaitUntil:
     visible: "Waiting to send"
     timeout: 10000

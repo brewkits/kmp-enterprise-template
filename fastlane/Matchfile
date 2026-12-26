@@ -2,3 +2,8 @@
 git_url(ENV["MATCH_GIT_URL"])
 storage_mode("git")
 type("appstore")
+
+# The app and every extension it embeds each need an App Store profile; match fetches them all.
+# Must match PRODUCT_BUNDLE_IDENTIFIER of the iosApp and QuickActionsWidget targets.
+app_bundle_id = ENV.fetch("IOS_BUNDLE_ID", "com.kmp.base.KmpBase")
+app_identifier([app_bundle_id, "#{app_bundle_id}.QuickActionsWidget"])

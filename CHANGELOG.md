@@ -65,6 +65,8 @@ All notable changes to this project are documented here. The format follows
   cannot read the AGP 9 Android target, so the old JVM dumps were no longer checked.
 
 ### Fixed
+- The transaction history's back button had no content description, so screen readers
+  announced an unlabeled button. Found by the new accessibility check.
 - `core:ui` did not apply the kotlinx.serialization plugin, so `@Serializable` `SduiComponent`
   had no serializer: a server-driven UI tree from the network could never be decoded.
 - E2E flows retry the clean launch when the emulator kills the freshly started app.

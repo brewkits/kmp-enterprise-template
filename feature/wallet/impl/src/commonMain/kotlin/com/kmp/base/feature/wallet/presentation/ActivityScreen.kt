@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.action_back
 import com.kmp.base.core.ui.mvi.CollectUiActions
 import com.kmp.base.core.ui.action_retry
 import com.kmp.base.core.ui.activity_end
@@ -70,7 +71,7 @@ internal fun ActivityScreen(viewModel: ActivityViewModel = koinViewModel()) {
     Column(Modifier.fillMaxSize().background(AppTheme.colors.backgroundPrimary).systemBarsPadding()) {
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = viewModel::back) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.action_back))
             }
             Text(
                 stringResource(Res.string.wallet_activity),

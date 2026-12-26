@@ -57,6 +57,9 @@ interface TransferQueue {
     val queued: Flow<List<QueuedTransfer>>
     val outcomes: SharedFlow<QueuedOutcome>
 
+    /** How often a screen showing waiting transfers checks for ones whose backoff ran out. */
+    val checkIntervalMs: Long get() = DEFAULT_CHECK_INTERVAL_MS
+
     /** False where there is no queue: an offline transfer then fails as before. */
     val available: Boolean get() = true
 
@@ -67,6 +70,10 @@ interface TransferQueue {
 
     /** Tries only the transfers whose backoff has run out: for a periodic check. */
     suspend fun sendDue()
+
+    companion object {
+        const val DEFAULT_CHECK_INTERVAL_MS = 5_000L
+    }
 
     /** No queue: offline transfers are refused, as before this existed. */
     object Unavailable : TransferQueue {

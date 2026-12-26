@@ -82,18 +82,27 @@ class WalletViewModelTest {
     private val queue = com.kmp.base.feature.wallet.data
         .InMemoryTransferQueue(remote)
 
-    private fun viewModel(queued: Boolean = false) =
-        WalletViewModel(
-            remote = remote,
-            portfolio = Portfolio,
-            cache = cache,
-            newKey = { "key-${++keys}" },
-            queue = if (queued) queue else com.kmp.base.feature.wallet.data.TransferQueue.Unavailable,
-            // The test sends the queue itself ("Send now"); no timer.
-            drainIntervalMs = Long.MAX_VALUE,
-        )
+    private fun viewModel(
+        queued: Boolean = false,
+        authorizer: com.kmp.base.feature.wallet.data.TransferAuthorizer =
+            com.kmp.base.feature.wallet.data.TransferAuthorizer.None,
+    ) = WalletViewModel(
+        remote = remote,
+        portfolio = Portfolio,
+        cache = cache,
+        newKey = { "key-${++keys}" },
+        queue = if (queued) queue else com.kmp.base.feature.wallet.data.TransferQueue.Unavailable,
+        authorizer = authorizer,
+    )
 
     private suspend fun WalletViewModel.settle(check: (WalletState) -> Boolean) = state.first(check)
+
+    /** Send, then confirm on the review step: the user's two taps. */
+    private suspend fun WalletViewModel.submitAndConfirm() {
+        submit()
+        settle { it.send?.reviewing != null }
+        confirmSend()
+    }
 
     /** For effects outside the state (the queue's own record): polled in real time. */
     private suspend fun waitUntil(condition: () -> Boolean) =
@@ -121,13 +130,13 @@ class WalletViewModelTest {
             val key = vm.settle { it.send?.amountText == "12.50" && it.send.payeeId == "p-kofi" }.send!!.idempotencyKey
 
             chaos.setServerErrors(true)
-            vm.submit()
+            vm.submitAndConfirm()
             val failed = vm.settle { it.send?.error != null }.send!!
             assertEquals(SendError.FAILED, failed.error)
             assertEquals(key, failed.idempotencyKey)
 
             chaos.setServerErrors(false)
-            vm.submit()
+            vm.submitAndConfirm()
             val done = vm.settle { it.lastSent != null }
             assertNull(done.send)
             assertEquals(SentReceipt("Kofi Mensah", Money(1_250), "USD"), done.lastSent)
@@ -154,7 +163,7 @@ class WalletViewModelTest {
             val key = vm.settle { it.send?.amountText == "25" && it.send.payeeId == "p-kofi" }.send!!.idempotencyKey
 
             chaos.setOffline(true)
-            vm.submit()
+            vm.submitAndConfirm()
             val queued = vm.settle { it.queued.isNotEmpty() && it.send == null }
             assertNull(queued.send)
             assertEquals(ReceiptStatus.QUEUED, queued.lastSent?.status)
@@ -200,7 +209,7 @@ class WalletViewModelTest {
             vm.setAmount("5")
             vm.settle { it.send?.amountText == "5" && it.send.payeeId == "p-mei" }
             chaos.setOffline(true)
-            vm.submit()
+            vm.submitAndConfirm()
             assertEquals(SendError.OFFLINE, vm.settle { it.send?.error != null }.send?.error)
         }
 
@@ -220,6 +229,78 @@ class WalletViewModelTest {
         }
 
     @Test
+    fun nothingIsSentUntilTheReviewIsConfirmedAndTheUserProvesItIsThem() =
+        runTest {
+            val asked = mutableListOf<String>()
+            val vm = viewModel(
+                authorizer = { payee, amount, currency ->
+                    asked += "$payee ${amount.format(currency)}"
+                    com.kmp.base.feature.wallet.data.Authorization.APPROVED
+                },
+            )
+            val before = vm
+                .settle { !it.loading && it.accounts.isNotEmpty() }
+                .accounts
+                .first()
+                .balance
+            vm.openSend()
+            vm.selectPayee("p-kofi")
+            vm.setAmount("40")
+            vm.settle { it.send?.amountText == "40" && it.send.payeeId == "p-kofi" }
+
+            vm.submit()
+            val review = vm.settle { it.send?.reviewing != null }.send!!
+            assertEquals(Money(40_00), review.reviewing)
+            vm.load()
+            assertEquals(
+                before,
+                vm
+                    .settle { !it.loading }
+                    .accounts
+                    .first()
+                    .balance
+            )
+            assertEquals(emptyList(), asked)
+
+            // "Edit" goes back with the form intact.
+            vm.editTransfer()
+            assertEquals("40", vm.settle { it.send?.reviewing == null }.send?.amountText)
+
+            vm.submitAndConfirm()
+            vm.settle { it.lastSent != null }
+            assertEquals(listOf("Kofi Mensah " + Money(40_00).format("USD")), asked)
+        }
+
+    @Test
+    fun decliningTheCheckSendsNothing() =
+        runTest {
+            val vm = viewModel(authorizer = { _, _, _ -> com.kmp.base.feature.wallet.data.Authorization.DECLINED })
+            val before = vm
+                .settle { !it.loading && it.accounts.isNotEmpty() }
+                .accounts
+                .first()
+                .balance
+            vm.openSend()
+            vm.selectPayee("p-mei")
+            vm.setAmount("10")
+            vm.settle { it.send?.amountText == "10" && it.send.payeeId == "p-mei" }
+
+            vm.submitAndConfirm()
+            val declined = vm.settle { it.send?.error != null }.send!!
+            assertEquals(SendError.NOT_AUTHORIZED, declined.error)
+            assertEquals(Money(10_00), declined.reviewing)
+            vm.load()
+            assertEquals(
+                before,
+                vm
+                    .settle { !it.loading }
+                    .accounts
+                    .first()
+                    .balance
+            )
+        }
+
+    @Test
     fun offlineAndBadAmountsAreExplained() =
         runTest {
             val vm = viewModel()
@@ -233,7 +314,7 @@ class WalletViewModelTest {
             vm.setAmount("5")
             vm.settle { it.send?.amountText == "5" }
             chaos.setOffline(true)
-            vm.submit()
+            vm.submitAndConfirm()
             assertEquals(SendError.OFFLINE, vm.settle { it.send?.error != null }.send?.error)
         }
 

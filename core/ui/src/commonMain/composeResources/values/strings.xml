@@ -144,4 +144,12 @@
     <string name="wallet_queued_receipt">No connection: %1$s to %2$s is saved and will be sent once you are back online</string>
     <string name="wallet_queued_sent">Back online: sent %1$s to %2$s</string>
     <string name="wallet_queued_declined">Could not send %1$s to %2$s: not enough funds</string>
+    <string name="send_review_title">Check and confirm</string>
+    <string name="send_review_to">To %1$s</string>
+    <string name="send_review_hint">You will be asked to confirm it is you before the money leaves your account.</string>
+    <string name="send_confirm">Confirm and send</string>
+    <string name="send_edit">Edit</string>
+    <string name="send_auth_title">Confirm transfer</string>
+    <string name="send_auth_subtitle">Send %1$s to %2$s</string>
+    <string name="send_error_not_authorized">Not confirmed: nothing was sent.</string>
 </resources>

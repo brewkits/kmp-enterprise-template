@@ -10,7 +10,9 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.kmp.base.core.common.util.ActivityHolder
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import javax.crypto.Cipher
 import kotlin.coroutines.resume
 import com.kmp.base.core.logger.AppLogger
@@ -97,6 +99,17 @@ class AndroidBiometricAuthManager(
         title: String,
         subtitle: String,
         cryptoObject: BiometricPrompt.CryptoObject? = null
+    ): PromptOutcome =
+        // BiometricPrompt must be created and shown on the main thread ("Must be called from main
+        // thread of fragment host"). Callers are suspend functions on any dispatcher: the app lock
+        // happened to call from Main, a transfer confirmation from a background effect did not.
+        withContext(Dispatchers.Main) { prompt(activity, title, subtitle, cryptoObject) }
+
+    private suspend fun prompt(
+        activity: FragmentActivity,
+        title: String,
+        subtitle: String,
+        cryptoObject: BiometricPrompt.CryptoObject?,
     ): PromptOutcome =
         suspendCancellableCoroutine { cont ->
             val executor = ContextCompat.getMainExecutor(activity)

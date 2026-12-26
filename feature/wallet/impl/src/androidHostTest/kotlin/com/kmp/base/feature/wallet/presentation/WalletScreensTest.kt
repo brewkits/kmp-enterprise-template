@@ -113,6 +113,9 @@ class WalletScreensTest {
         compose.onNodeWithText("Ava Lindqvist").performClick()
         compose.onNodeWithTag("send_amount").performTextInput("25")
         compose.onNodeWithTag("send_submit").performClick()
+        // The review step: what will be sent, then Confirm.
+        waitForText("To Ava Lindqvist")
+        compose.onNodeWithTag("send_confirm").performClick()
 
         waitForText("Sent $25.00 to Ava Lindqvist")
         waitForText("$12,817.50")

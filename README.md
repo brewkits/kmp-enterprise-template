@@ -1,10 +1,25 @@
-# KMP Base
+<div align="center">
 
-[![CI](https://github.com/brewkits/kmp-enterprise-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brewkits/kmp-enterprise-template/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/brewkits/kmp-enterprise-template/badge)](https://scorecard.dev/viewer/?uri=github.com/brewkits/kmp-enterprise-template)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+# KMP Enterprise Template
 
-A Kotlin Multiplatform application template for Android and iOS, with a shared Compose UI.
+**Modular Kotlin Multiplatform starter architecture for Android & iOS with shared Compose UI**
+
+*Enforced `api` / `impl` feature boundaries · Sequential MVI · Hardened Ktor · SQLCipher & hardware-backed biometric app lock · Chaos & X-ray diagnostics*
+
+[![CI](https://img.shields.io/github/actions/workflow/status/brewkits/kmp-enterprise-template/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/brewkits/kmp-enterprise-template/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/brewkits/kmp-enterprise-template?style=flat-square&label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/brewkits/kmp-enterprise-template)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.3.20-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+[![Compose Multiplatform](https://img.shields.io/badge/Compose_Multiplatform-1.11.1-4F46E5?style=flat-square)](https://www.jetbrains.com/compose-multiplatform/)
+[![Platforms](https://img.shields.io/badge/Platforms-Android%20%7C%20iOS-1F2937?style=flat-square)](https://kotlinlang.org/docs/multiplatform.html)
+[![License](https://img.shields.io/badge/License-Apache%202.0-2563EB?style=flat-square)](LICENSE)
+
+[Quick Start](#quick-start) &nbsp;·&nbsp; [Chaos Panel](#break-it-on-purpose) &nbsp;·&nbsp; [X-Ray Inspector](#x-ray) &nbsp;·&nbsp; [Scaffolding](#make-it-yours) &nbsp;·&nbsp; [Architecture](#what-is-in-it) &nbsp;·&nbsp; [Boundaries & Scope](#what-is-real-and-what-is-not)
+
+</div>
+
+---
+
+A Kotlin Multiplatform application template for Android and iOS, built on a shared Compose Multiplatform UI.
 
 It is a **starting point, not a finished product**: the architecture, build gates and security
 building blocks are here and tested; several product features are demos, and there is no backend.
@@ -184,3 +199,11 @@ project guides under `doc/` and in the Gradle build configuration.
 ## License
 
 [Apache-2.0](LICENSE). Third-party notices are in [NOTICE](NOTICE).
+
+---
+
+<div align="center">
+
+**[BrewKits](https://brewkits.dev)** &nbsp;·&nbsp; [Open-Source Libraries](https://brewkits.dev/libraries) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Issues](https://github.com/brewkits/kmp-enterprise-template/issues)
+
+</div>

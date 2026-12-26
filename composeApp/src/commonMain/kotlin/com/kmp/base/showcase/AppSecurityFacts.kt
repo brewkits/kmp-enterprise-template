@@ -85,7 +85,19 @@ internal class AppSecurityFacts(
             ),
             SecurityFact(
                 title = "Request signing",
-                value = if (signing) "HMAC-SHA256 on every request" else "Off: no API key in this build",
+                value = when {
+                    !signing -> {
+                        "Off: no API key in this build"
+                    }
+
+                    environment.flavor == AppFlavor.DEMO -> {
+                        "HMAC-SHA256 on every request, checked by the demo server (public demo key)"
+                    }
+
+                    else -> {
+                        "HMAC-SHA256 on every request"
+                    }
+                },
                 source = "Environment.xApiKey (the HMAC plugin is installed only when set)",
                 status = if (signing) SecurityStatus.ACTIVE else offStatus,
             ),

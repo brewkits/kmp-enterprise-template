@@ -9,6 +9,7 @@ import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import com.kmp.base.core.network.showcase.ChaosController
 import com.kmp.base.core.network.showcase.ChaosState
+import com.kmp.base.core.network.showcase.DemoRequestVerifier
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
@@ -34,14 +35,30 @@ object MockNetworkEngine {
     /** A small server-driven UI tree (see core:ui's SduiRenderer). */
     const val SDUI_HOME_PATH = "/v1/sdui/home"
 
-    /** [chaos]: faults to serve (DEMO's chaos panel); null serves none. */
+    /**
+     * [chaos]: faults to serve (DEMO's chaos panel); null serves none. [signingKey]: verify every
+     * request's HMAC signature with it, as a real backend would, and answer 403 when it does not
+     * hold; null accepts unsigned requests (tests).
+     */
     fun get(
         simulatedLatencyMs: Long = 500L,
-        chaos: ChaosController? = null
+        chaos: ChaosController? = null,
+        signingKey: String? = null,
     ): MockEngine {
         // One wallet per engine: its balances and history last as long as the app's client.
         val wallet = DemoWalletServer()
-        return MockEngine { request -> serve(request, wallet, simulatedLatencyMs, chaos) }
+        val verifier = signingKey?.takeIf { it.isNotBlank() }?.let { DemoRequestVerifier(it) }
+        return MockEngine { request ->
+            val tampered = chaos?.takeTamper() == true
+            // Without signing, an altered request cannot be told apart: it goes through.
+            val refusal = verifier?.reject(request, tampered)
+            if (refusal != null) {
+                delay(simulatedLatencyMs)
+                forbidden(refusal)
+            } else {
+                serve(request, wallet, simulatedLatencyMs, chaos)
+            }
+        }
     }
 
     private suspend fun MockRequestHandleScope.serve(
@@ -479,3 +496,11 @@ private fun MockRequestHandleScope.sduiRoute(
         headers = headersOf("Content-Type", ContentType.Application.Json.toString())
     )
 }
+
+/** 403, not 401: a bad signature is not an expired session, and must not trigger a refresh. */
+private fun MockRequestHandleScope.forbidden(reason: String): HttpResponseData =
+    respond(
+        content = ByteReadChannel("""{"error": {"code": "$reason", "message": "Request signature rejected"}}"""),
+        status = HttpStatusCode.Forbidden,
+        headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
+    )

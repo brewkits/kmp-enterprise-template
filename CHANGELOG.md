@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
 ### Added
 - Offline-first payments: a transfer confirmed with no network is kept in the encrypted
   database's outbox (with its idempotency key), shown under "Waiting to send", and sent once
@@ -147,5 +149,6 @@ First public release of the Kotlin Multiplatform template for Android and iOS.
   emulator and iOS tests. Actions pinned to commit SHAs.
 - Release lanes for Google Play and TestFlight (fastlane).
 
-[Unreleased]: https://github.com/brewkits/kmp-enterprise-template/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/brewkits/kmp-enterprise-template/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/brewkits/kmp-enterprise-template/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.0

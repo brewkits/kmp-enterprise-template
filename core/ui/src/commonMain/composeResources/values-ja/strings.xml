@@ -129,4 +129,8 @@
     <string name="consent_body">利用状況データとクラッシュレポートを収集してもよろしいですか？許可しない限り何も送信されません。設定 → プライバシーでいつでも変更できます。</string>
     <string name="consent_allow">許可する</string>
     <string name="consent_decline">許可しない</string>
+    <string name="stress_lab_open">ストレスラボ</string>
+    <string name="permission_location">位置情報</string>
+    <string name="permission_camera">カメラ</string>
+    <string name="permission_contacts">連絡先</string>
 </resources>

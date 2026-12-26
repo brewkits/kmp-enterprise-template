@@ -33,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.store_no_permissions
 import com.kmp.base.core.ui.store_open
+import com.kmp.base.core.ui.permission_camera
+import com.kmp.base.core.ui.permission_contacts
+import com.kmp.base.core.ui.permission_location
 import com.kmp.base.core.ui.store_permissions
 import com.kmp.base.core.ui.store_refused
 import com.kmp.base.core.ui.store_subtitle
@@ -146,5 +149,15 @@ private fun permissionsText(permissions: List<String>): String =
     if (permissions.isEmpty()) {
         stringResource(Res.string.store_no_permissions)
     } else {
-        stringResource(Res.string.store_permissions, permissions.joinToString { it.substringAfterLast('.') })
+        stringResource(Res.string.store_permissions, permissions.map { permissionLabel(it) }.joinToString())
+    }
+
+/** What a permission means to the person granting it; an unknown one keeps its own name. */
+@Composable
+private fun permissionLabel(permission: String): String =
+    when (permission.substringAfterLast('.')) {
+        "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION" -> stringResource(Res.string.permission_location)
+        "CAMERA" -> stringResource(Res.string.permission_camera)
+        "READ_CONTACTS" -> stringResource(Res.string.permission_contacts)
+        else -> permission.substringAfterLast('.')
     }

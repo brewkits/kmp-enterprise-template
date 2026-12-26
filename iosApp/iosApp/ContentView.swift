@@ -36,7 +36,10 @@ struct ContentView: View {
 
     private var content: some View {
         ComposeView()
-            .ignoresSafeArea(.keyboard) // Ignore only keyboard, or let Compose handle safe areas correctly
+            // Edge to edge, as on Android: the Compose screens pad for the status bar, home
+            // indicator and keyboard themselves (WindowInsets). Respecting the safe area here
+            // as well left white bands above and below every screen.
+            .ignoresSafeArea()
             // kmpbase:// links (registered in Info.plist CFBundleURLTypes). Nothing called
             // handleDeepLink before, so deep links never reached the shared router on iOS.
             .onOpenURL { url in

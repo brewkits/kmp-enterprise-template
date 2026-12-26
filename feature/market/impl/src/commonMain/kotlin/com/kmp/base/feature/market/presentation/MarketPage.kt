@@ -31,24 +31,10 @@ import org.jetbrains.compose.resources.stringResource
 import com.kmp.base.core.ui.Res
 import com.kmp.base.core.ui.*
 
-import com.kmp.base.core.common.model.AppUiType
-import com.kmp.base.core.ui.components.NativeFeaturePlaceholder
-
-import com.kmp.base.core.common.model.LocalAppUiType
-
 @Composable
 fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    val uiType = LocalAppUiType.current
 
-    if (uiType == AppUiType.NATIVE) {
-        NativeFeaturePlaceholder(
-            featureName = "Market Data",
-            dataSummary = "Monitoring ${state.items.size} assets",
-            uiType = uiType
-        )
-        return
-    }
     val colors = AppTheme.colors
 
     Column(

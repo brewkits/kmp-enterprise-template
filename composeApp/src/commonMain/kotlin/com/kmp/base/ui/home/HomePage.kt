@@ -16,7 +16,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,9 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kmp.base.core.common.model.AppUiType
-import com.kmp.base.core.common.model.LocalAppUiType
 import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.stress_lab_open
 import com.kmp.base.core.ui.bottom_item_market
 import com.kmp.base.core.ui.bottom_item_portfolio
 import com.kmp.base.core.ui.bottom_item_setting
@@ -61,6 +60,7 @@ fun HomePage(
     portfolioFeature: PortfolioFeatureApi = koinInject(),
     settingsFeature: SettingsFeatureApi = koinInject(),
     miniAppManager: MiniAppManager = koinInject(),
+    environment: Environment = koinInject(),
     initialTabName: String? = null
 ) {
     LaunchedEffect(initialTabName) {
@@ -94,14 +94,12 @@ fun HomePage(
     com.kmp.base.ui.privacy
         .ConsentPrompt(koinInject())
 
-    CompositionLocalProvider(LocalAppUiType provides state.uiType) {
+    val showcaseEnabled = environment.flavor == AppFlavor.DEMO || environment.flavor == AppFlavor.DEV
+    run {
         Scaffold(
             topBar = {
                 if (activeMiniApp == null) {
-                    HomeTopBar(
-                        selectedType = state.uiType,
-                        onTypeSelected = { viewModel.toggleUiType(it) }
-                    )
+                    if (showcaseEnabled) ShowcaseTopBar()
                 } else {
                     // Mini-App Top Bar with back button to close
                     MiniAppTopBar(
@@ -200,90 +198,28 @@ private fun HomeFeatureContent(
     }
 }
 
+/**
+ * Demo and dev builds only: the way into the stress lab. Production builds have no top bar.
+ * (A "KMP Compose / Native UI" switch lived here; its native side was a placeholder card, so
+ * it was removed rather than shown off.)
+ */
 @Composable
-private fun HomeTopBar(
-    selectedType: AppUiType,
-    onTypeSelected: (AppUiType) -> Unit,
-    navigator: com.kmp.base.core.navigation.Navigator = koinInject(),
-    environment: Environment = koinInject()
-) {
-    val isShowcaseEnabled = environment.flavor == AppFlavor.DEMO || environment.flavor == AppFlavor.DEV
-    val colors = AppTheme.colors
+private fun ShowcaseTopBar(navigator: com.kmp.base.core.navigation.Navigator = koinInject()) {
     Surface(
-        color = colors.backgroundPrimary.copy(alpha = 0.9f),
-        modifier = Modifier.statusBarsPadding()
+        color = AppTheme.colors.backgroundPrimary.copy(alpha = 0.9f),
+        modifier = Modifier.statusBarsPadding(),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            // Start: the chaos-panel bubble sits at the top end of every screen.
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Start,
         ) {
-            // Spacer to balance the star button
-            Spacer(Modifier.width(48.dp))
-
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .background(colors.backgroundSecondary)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                UiTypeButton(
-                    label = "KMP Compose",
-                    selected = selectedType == AppUiType.KMP_COMPOSE,
-                    onClick = { onTypeSelected(AppUiType.KMP_COMPOSE) }
-                )
-                // A placeholder for the architecture showcase, not a product feature.
-                if (isShowcaseEnabled) {
-                    UiTypeButton(
-                        label = "Native UI",
-                        selected = selectedType == AppUiType.NATIVE,
-                        onClick = { onTypeSelected(AppUiType.NATIVE) }
-                    )
-                }
-            }
-
-            // Developer showcase, kept out of staging and production.
-            if (isShowcaseEnabled) {
-                IconButton(onClick = { navigator.navigateTo(com.kmp.base.core.navigation.NavRoute.SynergyDemo) }) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = "Showcase",
-                        tint = colors.primary
-                    )
-                }
+            TextButton(onClick = { navigator.navigateTo(com.kmp.base.core.navigation.NavRoute.SynergyDemo) }) {
+                Icon(Icons.Filled.Speed, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.stress_lab_open))
             }
         }
-    }
-}
-
-@Composable
-private fun UiTypeButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = AppTheme.colors
-    val backgroundColor = if (selected) colors.primary else Color.Transparent
-    val contentColor = if (selected) Color.White else colors.textSecondary
-
-    Box(
-        modifier = Modifier
-            // At least 48dp to touch, and announced as a selectable tab: it was a bare clickable
-            // about 32dp tall with no role or selected state for screen readers.
-            .minimumInteractiveComponentSize()
-            .clip(CircleShape)
-            .background(backgroundColor)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            style = AppTheme.typography.footnote,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = contentColor
-        )
     }
 }
 

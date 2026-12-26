@@ -70,22 +70,8 @@ import com.kmp.base.core.ui.bottom_item_setting
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-import com.kmp.base.core.common.model.AppUiType
-import com.kmp.base.core.ui.components.NativeFeaturePlaceholder
-
-import com.kmp.base.core.common.model.LocalAppUiType
-
 @Composable
 fun SettingPage(viewModel: SettingViewModel = koinViewModel()) {
-    val uiType = LocalAppUiType.current
-    if (uiType == AppUiType.NATIVE) {
-        NativeFeaturePlaceholder(
-            featureName = "Settings & Security",
-            uiType = uiType
-        )
-        return
-    }
-
     val handleUiAction = LocalUiActionHandler.current
     CollectUiActions(viewModel)
     val flavor = koinInject<Environment>().flavor

@@ -7,13 +7,10 @@ import com.kmp.base.core.ui.model.HomeTab
 
 import kotlinx.serialization.Serializable
 
-import com.kmp.base.core.common.model.AppUiType
-
 @Immutable
 @Serializable
 data class HomeState(
     val selectedTab: HomeTab = HomeTab.WALLET,
-    val uiType: AppUiType = AppUiType.KMP_COMPOSE,
     val unreadMessagesCount: Int = 0,
     val userId: String? = null
 )
@@ -48,10 +45,5 @@ class HomeViewModel(
             if (tab != null) {
                 reduce { copy(selectedTab = tab) }
             }
-        }
-
-    fun toggleUiType(type: AppUiType) =
-        execute {
-            reduce { copy(uiType = type) }
         }
 }

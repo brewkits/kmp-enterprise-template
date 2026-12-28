@@ -1,0 +1,80 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.portfolio:api>
+abstract interface com.kmp.base.feature.portfolio.api.repository/PortfolioRepository { // com.kmp.base.feature.portfolio.api.repository/PortfolioRepository|null[0]
+    abstract fun getPortfolio(): kotlinx.coroutines.flow/Flow<com.kmp.base.core.common.model/DataResult<com.kmp.base.feature.portfolio.api.model/PortfolioInfo>> // com.kmp.base.feature.portfolio.api.repository/PortfolioRepository.getPortfolio|getPortfolio(){}[0]
+}
+
+abstract interface com.kmp.base.feature.portfolio.api/PortfolioFeatureApi { // com.kmp.base.feature.portfolio.api/PortfolioFeatureApi|null[0]
+    abstract fun PortfolioScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.portfolio.api/PortfolioFeatureApi.PortfolioScreen|PortfolioScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final class com.kmp.base.feature.portfolio.api.model/PortfolioAsset { // com.kmp.base.feature.portfolio.api.model/PortfolioAsset|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Double, com.kmp.base.core.common.money/Money, com.kmp.base.core.common.money/Money, com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., kotlin/Double = ...) // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.<init>|<init>(kotlin.String;kotlin.String;kotlin.Double;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;kotlin.Double){}[0]
+
+    final val averagePrice // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.averagePrice|{}averagePrice[0]
+        final fun <get-averagePrice>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.averagePrice.<get-averagePrice>|<get-averagePrice>(){}[0]
+    final val currentPrice // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.currentPrice|{}currentPrice[0]
+        final fun <get-currentPrice>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.currentPrice.<get-currentPrice>|<get-currentPrice>(){}[0]
+    final val name // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.name.<get-name>|<get-name>(){}[0]
+    final val profitLoss // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.profitLoss|{}profitLoss[0]
+        final fun <get-profitLoss>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.profitLoss.<get-profitLoss>|<get-profitLoss>(){}[0]
+    final val profitLossPercent // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.profitLossPercent|{}profitLossPercent[0]
+        final fun <get-profitLossPercent>(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.profitLossPercent.<get-profitLossPercent>|<get-profitLossPercent>(){}[0]
+    final val quantity // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.quantity|{}quantity[0]
+        final fun <get-quantity>(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.quantity.<get-quantity>|<get-quantity>(){}[0]
+    final val symbol // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.symbol|{}symbol[0]
+        final fun <get-symbol>(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.symbol.<get-symbol>|<get-symbol>(){}[0]
+    final val totalValue // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.totalValue|{}totalValue[0]
+        final fun <get-totalValue>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.totalValue.<get-totalValue>|<get-totalValue>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component3|component3(){}[0]
+    final fun component4(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component4|component4(){}[0]
+    final fun component5(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component5|component5(){}[0]
+    final fun component6(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component6|component6(){}[0]
+    final fun component7(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component7|component7(){}[0]
+    final fun component8(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.component8|component8(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Double = ..., com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., kotlin/Double = ...): com.kmp.base.feature.portfolio.api.model/PortfolioAsset // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.copy|copy(kotlin.String;kotlin.String;kotlin.Double;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioAsset.toString|toString(){}[0]
+}
+
+final class com.kmp.base.feature.portfolio.api.model/PortfolioInfo { // com.kmp.base.feature.portfolio.api.model/PortfolioInfo|null[0]
+    constructor <init>(com.kmp.base.core.common.money/Money, com.kmp.base.core.common.money/Money, com.kmp.base.core.common.money/Money, kotlin/Double, kotlinx.collections.immutable/ImmutableList<com.kmp.base.feature.portfolio.api.model/PortfolioAsset>) // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.<init>|<init>(com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;kotlin.Double;kotlinx.collections.immutable.ImmutableList<com.kmp.base.feature.portfolio.api.model.PortfolioAsset>){}[0]
+
+    final val assets // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.assets|{}assets[0]
+        final fun <get-assets>(): kotlinx.collections.immutable/ImmutableList<com.kmp.base.feature.portfolio.api.model/PortfolioAsset> // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.assets.<get-assets>|<get-assets>(){}[0]
+    final val availableCash // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.availableCash|{}availableCash[0]
+        final fun <get-availableCash>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.availableCash.<get-availableCash>|<get-availableCash>(){}[0]
+    final val dailyChange // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.dailyChange|{}dailyChange[0]
+        final fun <get-dailyChange>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.dailyChange.<get-dailyChange>|<get-dailyChange>(){}[0]
+    final val dailyChangePercent // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.dailyChangePercent|{}dailyChangePercent[0]
+        final fun <get-dailyChangePercent>(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.dailyChangePercent.<get-dailyChangePercent>|<get-dailyChangePercent>(){}[0]
+    final val totalBalance // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.totalBalance|{}totalBalance[0]
+        final fun <get-totalBalance>(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.totalBalance.<get-totalBalance>|<get-totalBalance>(){}[0]
+
+    final fun component1(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.component1|component1(){}[0]
+    final fun component2(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.component2|component2(){}[0]
+    final fun component3(): com.kmp.base.core.common.money/Money // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.component4|component4(){}[0]
+    final fun component5(): kotlinx.collections.immutable/ImmutableList<com.kmp.base.feature.portfolio.api.model/PortfolioAsset> // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.component5|component5(){}[0]
+    final fun copy(com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., com.kmp.base.core.common.money/Money = ..., kotlin/Double = ..., kotlinx.collections.immutable/ImmutableList<com.kmp.base.feature.portfolio.api.model/PortfolioAsset> = ...): com.kmp.base.feature.portfolio.api.model/PortfolioInfo // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.copy|copy(com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;com.kmp.base.core.common.money.Money;kotlin.Double;kotlinx.collections.immutable.ImmutableList<com.kmp.base.feature.portfolio.api.model.PortfolioAsset>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.portfolio.api.model/PortfolioInfo.toString|toString(){}[0]
+}
+
+final val com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop // com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop|#static{}com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop[0]
+final val com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop // com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop|#static{}com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop[0]
+
+final fun com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop_getter(): kotlin/Int // com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop_getter|com_kmp_base_feature_portfolio_api_model_PortfolioAsset$stableprop_getter(){}[0]
+final fun com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop_getter(): kotlin/Int // com.kmp.base.feature.portfolio.api.model/com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop_getter|com_kmp_base_feature_portfolio_api_model_PortfolioInfo$stableprop_getter(){}[0]

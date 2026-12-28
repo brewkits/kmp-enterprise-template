@@ -1,0 +1,55 @@
+public abstract interface class com/kmp/base/feature/portfolio/api/PortfolioFeatureApi {
+	public abstract fun PortfolioScreen (Landroidx/compose/runtime/Composer;I)V
+}
+
+public final class com/kmp/base/feature/portfolio/api/model/PortfolioAsset {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;DLcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;D)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;DLcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()D
+	public final fun component4 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component5 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component6 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component7 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component8 ()D
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;DLcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;D)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
+	public static synthetic fun copy$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;Ljava/lang/String;Ljava/lang/String;DLcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;DILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioAsset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAveragePrice ()Lcom/kmp/base/core/common/money/Money;
+	public final fun getCurrentPrice ()Lcom/kmp/base/core/common/money/Money;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getProfitLoss ()Lcom/kmp/base/core/common/money/Money;
+	public final fun getProfitLossPercent ()D
+	public final fun getQuantity ()D
+	public final fun getSymbol ()Ljava/lang/String;
+	public final fun getTotalValue ()Lcom/kmp/base/core/common/money/Money;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/kmp/base/feature/portfolio/api/model/PortfolioInfo {
+	public static final field $stable I
+	public fun <init> (Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;DLkotlinx/collections/immutable/ImmutableList;)V
+	public final fun component1 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component2 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component3 ()Lcom/kmp/base/core/common/money/Money;
+	public final fun component4 ()D
+	public final fun component5 ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun copy (Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;DLkotlinx/collections/immutable/ImmutableList;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
+	public static synthetic fun copy$default (Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;Lcom/kmp/base/core/common/money/Money;DLkotlinx/collections/immutable/ImmutableList;ILjava/lang/Object;)Lcom/kmp/base/feature/portfolio/api/model/PortfolioInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAssets ()Lkotlinx/collections/immutable/ImmutableList;
+	public final fun getAvailableCash ()Lcom/kmp/base/core/common/money/Money;
+	public final fun getDailyChange ()Lcom/kmp/base/core/common/money/Money;
+	public final fun getDailyChangePercent ()D
+	public final fun getTotalBalance ()Lcom/kmp/base/core/common/money/Money;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/kmp/base/feature/portfolio/api/repository/PortfolioRepository {
+	public abstract fun getPortfolio ()Lkotlinx/coroutines/flow/Flow;
+}
+

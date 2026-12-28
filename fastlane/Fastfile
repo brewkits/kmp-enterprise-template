@@ -1,0 +1,73 @@
+default_platform(:ios)
+
+# The one place the marketing version is written; see the note there.
+def app_version
+  properties = File.read(File.expand_path("../gradle.properties", __dir__))
+  properties[/^app\.version=(\d+\.\d+\.\d+)$/, 1] || UI.user_error!("app.version (x.y.z) is missing from gradle.properties")
+end
+
+# A value that must be present and not blank: an unset GitHub secret arrives as "", which
+# ENV.fetch accepts.
+def required_env(name)
+  value = ENV.fetch(name, "").strip
+  value.empty? ? UI.user_error!("#{name} is not set") : value
+end
+
+platform :ios do
+  desc "Push a new beta build to TestFlight"
+  lane :beta do
+    # Increment build number (optional, requires project setup)
+    # increment_build_number(xcodeproj: "iosApp/iosApp.xcodeproj")
+    
+    # Reads the APP_STORE_CONNECT_API_KEY_* environment variables.
+    app_store_connect_api_key
+
+    # Fail the lane instead of shipping the demo backend, unpinned TLS or unsigned requests.
+    required_env("X_API_KEY") # read by Gradle, which Xcode runs to build the shared framework
+    required_env("PRIVACY_POLICY_URL") # likewise
+    build_settings = {
+      "APP_ENV" => required_env("APP_ENV"),
+      "DEVELOPMENT_TEAM" => required_env("APPLE_TEAM_ID"),
+      "SSL_PIN_1" => required_env("SSL_PIN_1"),
+      "SSL_PIN_2" => required_env("SSL_PIN_2"),
+      "MARKETING_VERSION" => app_version,
+      "CURRENT_PROJECT_VERSION" => required_env("BUILD_NUMBER"),
+      "APP_STORE_ID" => required_env("APPLE_APP_ID")
+    }
+
+    build_app(
+      project: "iosApp/iosApp.xcodeproj",
+      scheme: "iosApp",
+      export_method: "app-store",
+      xcargs: build_settings.map { |key, value| "#{key}=#{value.shellescape}" }.join(" ")
+    )
+    
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true
+    )
+  end
+end
+
+platform :android do
+  desc "Submit a new Beta Build to Play Store"
+  lane :beta do
+    # versionName comes from app.version in gradle.properties, versionCode from BUILD_NUMBER.
+    %w[APP_ENV SSL_PIN_1 SSL_PIN_2 X_API_KEY PRIVACY_POLICY_URL BUILD_NUMBER].each { |name| required_env(name) }
+    gradle(task: "clean bundleRelease")
+    
+    upload_to_play_store(
+      track: "internal",
+      aab: "androidApp/build/outputs/bundle/release/androidApp-release.aab"
+    )
+  end
+
+  desc "Submit to Firebase App Distribution"
+  lane :distribute do
+    required_env("APP_ENV") # release builds have no default backend
+    gradle(task: "clean assembleRelease")
+    firebase_app_distribution(
+      app: ENV["FIREBASE_APP_ID"],
+      groups: "testers"
+    )
+  end
+end

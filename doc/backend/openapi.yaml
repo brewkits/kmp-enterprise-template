@@ -1,0 +1,349 @@
+openapi: 3.1.0
+info:
+  title: KMP Base backend
+  version: 1.0.0
+  description: |
+    Every endpoint the app calls. OpenApiContractTest runs the app's real clients against the demo
+    server and checks each request and each answer against this file, so the three cannot drift.
+
+    The rules a schema cannot express are in WALLET_API.md (idempotency), SESSION_AND_CONFIG.md
+    (revocation, config keys) and REQUEST_SIGNING.md (the X-Signature headers).
+servers:
+  - url: https://api.example.com
+security:
+  - bearer: []
+paths:
+  /v1/auth/login:
+    post:
+      summary: Sign in
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses:
+        '200': { description: A new session, content: { application/json: { schema: { $ref: '#/components/schemas/SessionAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+  /v1/auth/token/refresh:
+    post:
+      summary: Exchange a refresh token for a new pair
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/RefreshRequest' } } } }
+      responses:
+        '200': { description: New tokens, content: { application/json: { schema: { $ref: '#/components/schemas/TokensAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/auth/logout:
+    post:
+      summary: Revoke the session the refresh token belongs to
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LogoutRequest' } } } }
+      responses:
+        '204': { description: Revoked, or never known }
+  /v1/account:
+    delete:
+      summary: Delete the signed-in user's account and end every session
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /v1/config:
+    get:
+      summary: Remote config; called signed out as well
+      security: []
+      parameters:
+        - { name: platform, in: query, schema: { type: string, enum: [android, ios] } }
+      responses:
+        '200': { description: Flat map of strings, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigAnswer' } } } }
+  /v1/diagnostics/crashes:
+    post:
+      summary: One crash report from iOS; deduplicate by id
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CrashReport' } } } }
+      responses:
+        '200': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/AcceptedAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+  /v1/devices:
+    post:
+      summary: Register a push token
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PushDevice' } } } }
+      responses:
+        '200': { description: Accepted, content: { application/json: { schema: { $ref: '#/components/schemas/AcceptedAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/device/attestation/challenge:
+    get:
+      summary: A single-use nonce for the next attestation
+      responses:
+        '200': { description: The nonce, content: { application/json: { schema: { $ref: '#/components/schemas/ChallengeAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/device/attestation:
+    post:
+      summary: Verify an attestation token with Google or Apple
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Attestation' } } } }
+      responses:
+        '200': { description: The verdict, content: { application/json: { schema: { $ref: '#/components/schemas/AcceptedAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/cs/customer_users/{id}:
+    get:
+      summary: A user's profile
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: The profile, content: { application/json: { schema: { $ref: '#/components/schemas/UserAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/portfolio:
+    get:
+      summary: The user's holdings, all in one currency
+      responses:
+        '200': { description: The holdings, content: { application/json: { schema: { $ref: '#/components/schemas/PortfolioAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/wallet:
+    get:
+      summary: Accounts and balances; the first is the main one
+      responses:
+        '200': { description: The accounts, content: { application/json: { schema: { $ref: '#/components/schemas/WalletAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/wallet/payees:
+    get:
+      summary: People a transfer can go to
+      responses:
+        '200': { description: The payees, content: { application/json: { schema: { $ref: '#/components/schemas/PayeesAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/wallet/transactions:
+    get:
+      summary: History, newest first
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: One page, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionsAnswer' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /v1/wallet/transfers:
+    post:
+      summary: Send money, at most once per idempotency key
+      parameters:
+        - { name: X-Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 1 } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TransferRequest' } } } }
+      responses:
+        '201': { description: The transaction; the same one again for a repeated key, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionAnswer' } } } }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '423': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  responses:
+    Error:
+      description: Refused; `error.code` says why
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    # Requests are closed (additionalProperties: false): the app sends nothing undocumented.
+    # Answers are open: a backend may add fields, and the app ignores those it does not know.
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email: { type: string, minLength: 1 }
+        password: { type: string, minLength: 1 }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      additionalProperties: false
+      properties:
+        refresh_token: { type: string, minLength: 1 }
+        user_type: { type: string }
+    LogoutRequest:
+      type: object
+      required: [refresh_token]
+      additionalProperties: false
+      properties:
+        refresh_token: { type: string, minLength: 1 }
+    CrashReport:
+      type: object
+      required: [id, kind, platform, appVersion, buildNumber, osVersion, occurredAtMillis, message, stackTrace]
+      additionalProperties: false
+      properties:
+        id: { type: string, minLength: 1 }
+        kind: { enum: [kotlin, native, nonfatal] }
+        platform: { enum: [ios, android] }
+        appVersion: { type: string }
+        buildNumber: { type: string }
+        osVersion: { type: string }
+        occurredAtMillis: { type: integer }
+        message: { type: string }
+        stackTrace: { type: string }
+    PushDevice:
+      type: object
+      required: [token, platform]
+      additionalProperties: false
+      properties:
+        token: { type: string, minLength: 1 }
+        platform: { enum: [ios, android] }
+    Attestation:
+      type: object
+      required: [nonce, token, platform]
+      additionalProperties: false
+      properties:
+        nonce: { type: string, minLength: 1 }
+        token: { type: string, minLength: 1 }
+        keyId: { type: [string, 'null'], description: iOS App Attest key }
+        platform: { enum: [ios, android] }
+    TransferRequest:
+      type: object
+      required: [payeeId, amountMinor, currency]
+      additionalProperties: false
+      properties:
+        payeeId: { type: string, minLength: 1 }
+        amountMinor: { $ref: '#/components/schemas/PositiveMinor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        note: { type: [string, 'null'], maxLength: 140 }
+
+    SessionAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, accessToken, refreshToken]
+          properties:
+            id: { type: string }
+            accessToken: { type: string, minLength: 1 }
+            refreshToken: { type: string, minLength: 1 }
+            expiresIn: { type: integer, description: Seconds }
+    TokensAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accessToken]
+          properties:
+            accessToken: { type: string, minLength: 1 }
+            refreshToken: { type: string, minLength: 1, description: Present when the server rotates it }
+    ConfigAnswer:
+      type: object
+      required: [data]
+      properties:
+        data: { type: object, additionalProperties: { type: string } }
+    AcceptedAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accepted]
+          properties:
+            accepted: { type: boolean }
+    ChallengeAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [nonce]
+          properties:
+            nonce: { type: string, minLength: 1 }
+    UserAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, email, name]
+          properties:
+            id: { type: string }
+            email: { type: string }
+            name: { type: string }
+            avatar: { type: [string, 'null'] }
+            phone: { type: [string, 'null'] }
+    PortfolioAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [currency, cashMinor, dailyChangeMinor, dailyChangePercent, holdings]
+          properties:
+            currency: { $ref: '#/components/schemas/Currency' }
+            cashMinor: { $ref: '#/components/schemas/Minor' }
+            dailyChangeMinor: { $ref: '#/components/schemas/Minor' }
+            dailyChangePercent: { type: number }
+            holdings:
+              type: array
+              items:
+                type: object
+                required: [symbol, name, quantity, averagePriceMinor, priceMinor]
+                properties:
+                  symbol: { type: string }
+                  name: { type: string }
+                  quantity: { type: number, minimum: 0 }
+                  averagePriceMinor: { $ref: '#/components/schemas/Minor' }
+                  priceMinor: { $ref: '#/components/schemas/Minor' }
+    WalletAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accounts]
+          properties:
+            accounts:
+              type: array
+              items:
+                type: object
+                required: [currency, balanceMinor]
+                properties:
+                  currency: { $ref: '#/components/schemas/Currency' }
+                  balanceMinor: { $ref: '#/components/schemas/Minor' }
+    PayeesAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, handle]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              handle: { type: string }
+    TransactionsAnswer:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [items, nextCursor]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+            nextCursor: { type: [string, 'null'], description: Null on the last page }
+    TransactionAnswer:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Transaction' }
+    Transaction:
+      type: object
+      required: [id, title, category, amountMinor, currency, timestampMillis]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        category: { type: string, description: 'INCOME, TRANSFER, GROCERIES, ...; an unknown one is shown as other' }
+        amountMinor: { $ref: '#/components/schemas/Minor' }
+        currency: { $ref: '#/components/schemas/Currency' }
+        timestampMillis: { type: integer }
+        note: { type: [string, 'null'] }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code: { type: string, minLength: 1 }
+            message: { type: string }
+    Currency: { type: string, pattern: '^[A-Z]{3}$', description: ISO 4217 }
+    Minor: { type: integer, description: Integer minor units, never a decimal }
+    PositiveMinor: { type: integer, minimum: 1, description: Integer minor units, never a decimal }

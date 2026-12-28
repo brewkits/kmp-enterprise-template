@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nothing leaves the device: not in cloud backups, not in device-to-device transfers.
+  Everything this app stores is either encrypted with an Android Keystore key (the SQLCipher
+  database, the wrapped database key, KVault) or derived from such data, and Keystore keys never
+  leave the device. Copied to another phone it can only be undecryptable, which triggers the
+  recovery paths that discard it.
+
+  android:allowBackup="false" alone is not enough on Android 12+: on some manufacturers' devices
+  it still allows device-to-device transfers. These rules are what applies there.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

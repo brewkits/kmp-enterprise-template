@@ -1,0 +1,2 @@
+/* Localised Info.plist values. Keys must match Info.plist. */
+"NSFaceIDUsageDescription" = "バックグラウンドから戻ったときに、Face ID でアプリのロックを解除します。";

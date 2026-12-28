@@ -1,0 +1,239 @@
+package com.kmp.base.feature.market.presentation
+
+import com.kmp.base.core.ui.component.SideBySide
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.sizeIn
+import com.kmp.base.core.ui.market_subtitle
+import com.kmp.base.core.ui.market_active
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.kmp.base.core.common.money.Currency
+import com.kmp.base.core.common.money.Money
+import com.kmp.base.core.common.money.MoneyFormatter
+import com.kmp.base.core.ui.theme.AppTheme
+import com.kmp.base.core.ui.components.BrandMark
+import com.kmp.base.core.ui.util.subtleNoise
+import com.kmp.base.feature.market.api.model.MarketItem
+import com.kmp.base.feature.market.api.model.WebSocketConnectionState
+import org.koin.compose.viewmodel.koinViewModel
+import org.jetbrains.compose.resources.stringResource
+import com.kmp.base.core.ui.Res
+import com.kmp.base.core.ui.*
+
+@Composable
+fun MarketPage(viewModel: MarketViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsState()
+
+    val colors = AppTheme.colors
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.backgroundPrimary)
+            .subtleNoise()
+    ) {
+        // Glassmorphism Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BrandMark(size = 32.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(Res.string.market_header_title),
+                        style = AppTheme.typography.h2,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = stringResource(Res.string.market_subtitle),
+                        style = AppTheme.typography.caption,
+                        color = colors.primary
+                    )
+                }
+                ConnectionStateBadge(state.connectionState)
+            }
+        }
+
+        // Quick Stats Row
+        MarketStatsRow(state)
+
+        // Asset List Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(stringResource(Res.string.market_asset_pair), style = AppTheme.typography.footnote)
+            Text(stringResource(Res.string.market_price_change), style = AppTheme.typography.footnote)
+        }
+
+        if (state.isLoading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = AppTheme.colors.primary)
+            }
+        } else {
+            LazyColumn(
+                // Stable handle for UI automation (:benchmark scroll benchmark).
+                modifier = Modifier.testTag("market_list"),
+                contentPadding = PaddingValues(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                items(state.items, key = { it.id }) { item ->
+                    MarketItemRow(item)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarketStatsRow(state: MarketState) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        StatCard(stringResource(Res.string.market_active), "${state.items.size}", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun StatCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = AppTheme.colors
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = colors.backgroundPrimarySurface),
+        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Text(label, style = AppTheme.typography.caption, color = colors.textTertiary)
+            Text(value, style = AppTheme.typography.bodyBold, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun MarketItemRow(item: MarketItem) {
+    val colors = AppTheme.colors
+
+    // Animate background color on price change
+    val backgroundColor by animateColorAsState(
+        targetValue = (if (item.isTrendingUp) colors.primary else colors.utilityNegative).copy(alpha = 0.05f),
+        animationSpec = tween(durationMillis = 300)
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(backgroundColor)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            // One stop for a screen reader, which reads the texts in order.
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Icon
+        Box(
+            modifier = Modifier
+                .sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+                .clearAndSetSemantics {} // an ornament: the symbol is read below
+                .clip(RoundedCornerShape(12.dp))
+                .background(colors.primary.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                item.symbol.take(1),
+                fontWeight = FontWeight.Bold,
+                color = colors.primary
+            )
+        }
+
+        Spacer(Modifier.width(16.dp))
+
+        // Name & Symbol
+        SideBySide(
+            modifier = Modifier.weight(1f),
+            start = {
+                Text(item.symbol, style = AppTheme.typography.bodyBold, fontWeight = FontWeight.Bold)
+                Text(item.name, style = AppTheme.typography.caption, color = colors.textTertiary)
+            },
+            end = {
+                Text(
+                    Money.ofMajor(item.currentPrice, Currency.USD).format(),
+                    style = AppTheme.typography.bodyBold,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                val changePct = MoneyFormatter.formatPercent(item.changePercent)
+                val colors = AppTheme.colors
+                val changeColor = if (item.changePercent >= 0) colors.utilityPositive else colors.utilityNegative
+
+                Text(
+                    changePct,
+                    style = AppTheme.typography.footnote,
+                    color = changeColor,
+                    fontWeight = FontWeight.Medium
+                )
+            },
+        )
+    }
+}
+
+@Composable
+private fun ConnectionStateBadge(state: WebSocketConnectionState) {
+    val (dotColor, label) = when (state) {
+        is WebSocketConnectionState.Connected -> AppTheme.colors.utilityPositive to "LIVE"
+        is WebSocketConnectionState.Connecting -> AppTheme.colors.primary to "CONNECTING"
+        is WebSocketConnectionState.Reconnecting -> AppTheme.colors.primary to "RETRY ${state.attemptNumber}"
+        is WebSocketConnectionState.Error -> AppTheme.colors.utilityNegative to "ERROR"
+        is WebSocketConnectionState.Disconnected -> AppTheme.colors.utilityNegative to "OFFLINE"
+    }
+    val animatedColor by animateColorAsState(
+        targetValue = dotColor,
+        animationSpec = tween(durationMillis = 400),
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(animatedColor),
+        )
+        Text(
+            text = label,
+            style = AppTheme.typography.footnote,
+            color = animatedColor,
+            fontWeight = FontWeight.Bold,
+        )
+    }
+}

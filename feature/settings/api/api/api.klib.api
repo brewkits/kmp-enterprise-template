@@ -1,0 +1,71 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.settings:api>
+final enum class com.kmp.base.feature.settings.data.model/AppLanguage : kotlin/Enum<com.kmp.base.feature.settings.data.model/AppLanguage> { // com.kmp.base.feature.settings.data.model/AppLanguage|null[0]
+    enum entry ENGLISH // com.kmp.base.feature.settings.data.model/AppLanguage.ENGLISH|null[0]
+    enum entry JAPANESE // com.kmp.base.feature.settings.data.model/AppLanguage.JAPANESE|null[0]
+    enum entry VIETNAMESE // com.kmp.base.feature.settings.data.model/AppLanguage.VIETNAMESE|null[0]
+
+    final val code // com.kmp.base.feature.settings.data.model/AppLanguage.code|{}code[0]
+        final fun <get-code>(): kotlin/String // com.kmp.base.feature.settings.data.model/AppLanguage.code.<get-code>|<get-code>(){}[0]
+    final val entries // com.kmp.base.feature.settings.data.model/AppLanguage.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.kmp.base.feature.settings.data.model/AppLanguage> // com.kmp.base.feature.settings.data.model/AppLanguage.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.kmp.base.feature.settings.data.model/AppLanguage // com.kmp.base.feature.settings.data.model/AppLanguage.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.kmp.base.feature.settings.data.model/AppLanguage> // com.kmp.base.feature.settings.data.model/AppLanguage.values|values#static(){}[0]
+
+    final object Companion { // com.kmp.base.feature.settings.data.model/AppLanguage.Companion|null[0]
+        final fun fromCode(kotlin/String?): com.kmp.base.feature.settings.data.model/AppLanguage // com.kmp.base.feature.settings.data.model/AppLanguage.Companion.fromCode|fromCode(kotlin.String?){}[0]
+        final fun fromName(kotlin/String?): com.kmp.base.feature.settings.data.model/AppLanguage? // com.kmp.base.feature.settings.data.model/AppLanguage.Companion.fromName|fromName(kotlin.String?){}[0]
+    }
+}
+
+final enum class com.kmp.base.feature.settings.data.model/AppTheme : kotlin/Enum<com.kmp.base.feature.settings.data.model/AppTheme> { // com.kmp.base.feature.settings.data.model/AppTheme|null[0]
+    enum entry DARK // com.kmp.base.feature.settings.data.model/AppTheme.DARK|null[0]
+    enum entry LIGHT // com.kmp.base.feature.settings.data.model/AppTheme.LIGHT|null[0]
+
+    final val entries // com.kmp.base.feature.settings.data.model/AppTheme.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.kmp.base.feature.settings.data.model/AppTheme> // com.kmp.base.feature.settings.data.model/AppTheme.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.kmp.base.feature.settings.data.model/AppTheme // com.kmp.base.feature.settings.data.model/AppTheme.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.kmp.base.feature.settings.data.model/AppTheme> // com.kmp.base.feature.settings.data.model/AppTheme.values|values#static(){}[0]
+
+    final object Companion { // com.kmp.base.feature.settings.data.model/AppTheme.Companion|null[0]
+        final fun fromName(kotlin/String?): com.kmp.base.feature.settings.data.model/AppTheme? // com.kmp.base.feature.settings.data.model/AppTheme.Companion.fromName|fromName(kotlin.String?){}[0]
+    }
+}
+
+abstract interface com.kmp.base.feature.settings.api/SettingsFeatureApi { // com.kmp.base.feature.settings.api/SettingsFeatureApi|null[0]
+    abstract fun SettingsScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.settings.api/SettingsFeatureApi.SettingsScreen|SettingsScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+abstract interface com.kmp.base.feature.settings.data.repository/SettingRepository { // com.kmp.base.feature.settings.data.repository/SettingRepository|null[0]
+    abstract val appLanguage // com.kmp.base.feature.settings.data.repository/SettingRepository.appLanguage|{}appLanguage[0]
+        abstract fun <get-appLanguage>(): kotlinx.coroutines.flow/StateFlow<com.kmp.base.feature.settings.data.model/AppLanguage> // com.kmp.base.feature.settings.data.repository/SettingRepository.appLanguage.<get-appLanguage>|<get-appLanguage>(){}[0]
+    abstract val appTheme // com.kmp.base.feature.settings.data.repository/SettingRepository.appTheme|{}appTheme[0]
+        abstract fun <get-appTheme>(): kotlinx.coroutines.flow/StateFlow<com.kmp.base.feature.settings.data.model/AppTheme> // com.kmp.base.feature.settings.data.repository/SettingRepository.appTheme.<get-appTheme>|<get-appTheme>(){}[0]
+
+    abstract suspend fun changeLanguage(com.kmp.base.feature.settings.data.model/AppLanguage) // com.kmp.base.feature.settings.data.repository/SettingRepository.changeLanguage|changeLanguage(com.kmp.base.feature.settings.data.model.AppLanguage){}[0]
+    abstract suspend fun changeTheme(com.kmp.base.feature.settings.data.model/AppTheme) // com.kmp.base.feature.settings.data.repository/SettingRepository.changeTheme|changeTheme(com.kmp.base.feature.settings.data.model.AppTheme){}[0]
+    abstract suspend fun getLanguage(): com.kmp.base.feature.settings.data.model/AppLanguage? // com.kmp.base.feature.settings.data.repository/SettingRepository.getLanguage|getLanguage(){}[0]
+    abstract suspend fun getTheme(): com.kmp.base.feature.settings.data.model/AppTheme? // com.kmp.base.feature.settings.data.repository/SettingRepository.getTheme|getTheme(){}[0]
+}
+
+sealed interface com.kmp.base.feature.settings.api/SettingsRoute { // com.kmp.base.feature.settings.api/SettingsRoute|null[0]
+    final object Main : com.kmp.base.feature.settings.api/SettingsRoute, kotlinx.serialization.internal/SerializerFactory { // com.kmp.base.feature.settings.api/SettingsRoute.Main|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.settings.api/SettingsRoute.Main.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.settings.api/SettingsRoute.Main.hashCode|hashCode(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.kmp.base.feature.settings.api/SettingsRoute.Main> // com.kmp.base.feature.settings.api/SettingsRoute.Main.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.kmp.base.feature.settings.api/SettingsRoute.Main.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.settings.api/SettingsRoute.Main.toString|toString(){}[0]
+    }
+}
+
+final val com.kmp.base.feature.settings.api/com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop // com.kmp.base.feature.settings.api/com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop|#static{}com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop[0]
+
+final fun com.kmp.base.feature.settings.api/com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop_getter(): kotlin/Int // com.kmp.base.feature.settings.api/com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop_getter|com_kmp_base_feature_settings_api_SettingsRoute_Main$stableprop_getter(){}[0]

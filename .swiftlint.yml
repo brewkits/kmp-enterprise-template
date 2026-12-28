@@ -1,0 +1,48 @@
+included:
+  - iosApp
+
+excluded:
+  - iosApp/Pods
+  - iosApp/build
+
+disabled_rules:
+  - trailing_whitespace
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - closure_spacing
+
+custom_rules:
+  subscribe_missing_stored:
+    name: "Subscribe Without Stored"
+    regex: '\.subscribe\s*\('
+    match_kinds:
+      - identifier
+    message: >
+      Every .subscribe() call must be followed by .stored(in: viewModel) to auto-cancel
+      the subscription when the ViewModel is deallocated. Missing .stored(in:) leaks the
+      Kotlin coroutine and prevents proper cleanup. Pattern: flow.subscribe(...).stored(in: viewModel).
+    severity: warning
+
+  viewmodel_clear_missing:
+    name: "ViewModel Not Cleared in deinit"
+    regex: 'class\s+\w+\s*:\s*UIViewController(?!.*KMPBaseViewController)'
+    match_kinds:
+      - keyword
+    message: >
+      UIViewController subclasses that hold a KMP ViewModel must extend KMPBaseViewController
+      (which calls viewModel.clear() in deinit automatically) instead of UIViewController directly.
+      Direct UIViewController subclasses risk memory leaks from uncancelled coroutines.
+    severity: warning
+
+  weak_self_in_kmp_closure:
+    name: "Missing [weak self] in KMP State Closure"
+    regex: '\.(subscribe|collect|onEach)\s*\{\s*(?!\[weak self\])'
+    message: >
+      KMP subscription closures (.subscribe, .collect, .onEach) that capture self must use
+      [weak self] to prevent retain cycles. A retain cycle prevents deinit from firing, which
+      means KMPBaseViewController.deinit { viewModel.clear() } is NEVER called — leaking the
+      entire Kotlin coroutine scope and ViewModel indefinitely.
+      Pattern: flow.subscribe { [weak self] state in self?.render(state) }.stored(in: viewModel)
+    severity: warning

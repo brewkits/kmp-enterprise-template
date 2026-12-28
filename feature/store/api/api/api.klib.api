@@ -1,0 +1,11 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.store:api>
+abstract interface com.kmp.base.feature.store.api/StoreFeatureApi { // com.kmp.base.feature.store.api/StoreFeatureApi|null[0]
+    abstract fun StoreScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.store.api/StoreFeatureApi.StoreScreen|StoreScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}

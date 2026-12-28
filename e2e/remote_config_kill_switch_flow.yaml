@@ -1,0 +1,41 @@
+appId: com.kmp.base
+---
+# Remote config: the demo server's kill switch pauses transfers. The app fetches the new value
+# at once, greys out Send with a notice, and gets it back when the switch is cleared.
+- runFlow: common/sign_in.yaml
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element:
+      id: "config_pause_transfers"
+    direction: DOWN
+    centerElement: true
+# Let the list stop before tapping: a tap during the fling lands elsewhere.
+- waitForAnimationToEnd
+- tapOn:
+    id: "config_pause_transfers"
+- back
+- extendedWaitUntil:
+    visible: "Transfers are paused for maintenance.*"
+    timeout: 10000
+- assertVisible:
+    id: "wallet_send"
+    enabled: false
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element:
+      id: "config_pause_transfers"
+    direction: DOWN
+    centerElement: true
+# Let the list stop before tapping: a tap during the fling lands elsewhere.
+- waitForAnimationToEnd
+- tapOn:
+    id: "config_pause_transfers"
+- back
+- extendedWaitUntil:
+    notVisible: "Transfers are paused for maintenance.*"
+    timeout: 10000
+- assertVisible:
+    id: "wallet_send"
+    enabled: true

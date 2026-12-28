@@ -1,0 +1,20 @@
+appId: com.kmp.base
+---
+# Home Navigation — bottom tab switching. Each tab is checked by content only it shows.
+- runFlow: common/sign_in.yaml
+- tapOn: "Market"
+- extendedWaitUntil:
+    visible: "Market Terminal"
+    timeout: 5000
+- tapOn: "Portfolio"
+- extendedWaitUntil:
+    notVisible: "Market Terminal"
+    timeout: 5000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Wallet"
+- extendedWaitUntil:
+    visible:
+      id: "wallet_total_balance"
+    timeout: 5000

@@ -1,0 +1,60 @@
+# lefthook.yml — Pre-commit quality gates (fast-fail local, before CI runs)
+#
+# Install:
+#   brew install lefthook  # macOS
+#   lefthook install       # from repo root — wires hooks into .git/hooks/
+#
+# Skip a hook once (emergency only):
+#   LEFTHOOK=0 git commit -m "..."
+#
+# Skip a specific check:
+#   LEFTHOOK_EXCLUDE=spotless git commit -m "..."
+
+pre-commit:
+  parallel: true
+  commands:
+    spotless:
+      name: "Kotlin formatting (Spotless)"
+      run: ./gradlew spotlessCheck --daemon --quiet
+      fail_text: |
+        ❌ Spotless formatting failed.
+        Run: ./gradlew spotlessApply
+        Then re-stage your files and commit again.
+
+    detekt:
+      name: "Static analysis (Detekt)"
+      run: ./gradlew detekt --daemon --quiet
+      fail_text: |
+        ❌ Detekt found violations.
+        Check the output above for file:line references.
+        Common fix: move blocking calls from execute { } to launchEffect { }.
+
+    apicheck:
+      name: "API Contract Check (BCV)"
+      run: ./gradlew apiCheck --daemon --quiet
+      fail_text: |
+        ❌ API Contract changed without explicit dump.
+        Run: ./gradlew apiDump
+        Then review the changes in .api files and commit them if intentional.
+
+commit-msg:
+  commands:
+    conventional:
+      name: "Conventional commit format"
+      # Pattern: type(optional-scope): description
+      # Types: feat|fix|chore|docs|test|perf|refactor|ci|style|revert
+      run: |
+        MSG=$(cat {1})
+        PATTERN="^(feat|fix|chore|docs|test|perf|refactor|ci|style|revert)(\(.+\))?: .{1,100}$"
+        if ! echo "$MSG" | grep -qE "$PATTERN"; then
+          echo "❌ Commit message format invalid."
+          echo ""
+          echo "Expected: type(scope): description"
+          echo "Examples:"
+          echo "  feat(login): add biometric authentication"
+          echo "  fix(network): handle 429 rate limit response"
+          echo "  chore: bump Ktor to 3.1.0"
+          echo ""
+          echo "Your message: $MSG"
+          exit 1
+        fi

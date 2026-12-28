@@ -1,0 +1,62 @@
+appId: com.kmp.base
+---
+# Signs in, allows offline transfers, goes offline and confirms $25.00 to Ava: it waits to be sent.
+- runFlow: sign_in.yaml
+# Payees are fetched online once, so a transfer can be prepared offline.
+- tapOn:
+    id: "wallet_send"
+- extendedWaitUntil:
+    visible:
+      id: "payee_p-ava"
+    timeout: 5000
+- back
+# Keeping offline transfers is off by default; the demo server's remote config turns it on. It
+# must arrive before the device goes offline.
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element:
+      id: "config_offline_transfers"
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: "config_offline_transfers"
+- back
+- waitForAnimationToEnd
+- tapOn:
+    id: "showcase_bubble"
+# The switch is further down the panel's list.
+- scrollUntilVisible:
+    element:
+      id: "chaos_offline"
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn:
+    id: "chaos_offline"
+- back
+- tapOn:
+    id: "wallet_send"
+- extendedWaitUntil:
+    visible:
+      id: "payee_p-ava"
+    timeout: 5000
+- tapOn:
+    id: "payee_p-ava"
+- tapOn:
+    id: "send_amount"
+- inputText: "25"
+- hideKeyboard
+- tapOn:
+    id: "send_submit"
+# Review step: confirm what will be sent (no step-up prompt on an emulator without a lock).
+- extendedWaitUntil:
+    visible:
+      id: "send_confirm"
+    timeout: 5000
+- tapOn:
+    id: "send_confirm"
+- extendedWaitUntil:
+    visible: "Waiting to send"
+    timeout: 10000
+- assertVisible: "No connection: \\$25\\.00 to Ava Lindqvist is saved.*"

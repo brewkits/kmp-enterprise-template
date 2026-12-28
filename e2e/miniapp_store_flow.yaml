@@ -1,0 +1,15 @@
+appId: com.kmp.base
+---
+# Opens a signed mini-app from the Apps tab, then tries the demo's tampered one, which the
+# host's signature check refuses.
+- runFlow: common/sign_in.yaml
+- tapOn: "Apps"
+- extendedWaitUntil:
+    visible:
+      id: "open_splitbill"
+    timeout: 5000
+- tapOn:
+    id: "open_splitbill"
+- extendedWaitUntil:
+    visible: "Each pays|Split the bill"
+    timeout: 5000

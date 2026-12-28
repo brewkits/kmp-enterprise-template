@@ -1,0 +1,112 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.user:api>
+abstract interface com.kmp.base.feature.user.api/UserFeatureApi { // com.kmp.base.feature.user.api/UserFeatureApi|null[0]
+    abstract fun observeCurrentUser(): kotlinx.coroutines.flow/Flow<com.kmp.base.feature.user.api/UserFeatureApi.UserInfo?> // com.kmp.base.feature.user.api/UserFeatureApi.observeCurrentUser|observeCurrentUser(){}[0]
+    abstract suspend fun clearUserData() // com.kmp.base.feature.user.api/UserFeatureApi.clearUserData|clearUserData(){}[0]
+
+    final class ProfileRoute { // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute|null[0]
+        constructor <init>(kotlin/String) // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.<init>|<init>(kotlin.String){}[0]
+
+        final val userId // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.userId|{}userId[0]
+            final fun <get-userId>(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.userId.<get-userId>|<get-userId>(){}[0]
+
+        final fun component1(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute> { // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer|null[0]
+            final val descriptor // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute) // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.kmp.base.feature.user.api.UserFeatureApi.ProfileRoute){}[0]
+        }
+
+        final object Companion { // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute> // com.kmp.base.feature.user.api/UserFeatureApi.ProfileRoute.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class UserInfo { // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String?) // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?){}[0]
+
+        final val avatarUrl // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.avatarUrl|{}avatarUrl[0]
+            final fun <get-avatarUrl>(): kotlin/String? // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.avatarUrl.<get-avatarUrl>|<get-avatarUrl>(){}[0]
+        final val id // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.id|{}id[0]
+            final fun <get-id>(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.id.<get-id>|<get-id>(){}[0]
+        final val name // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.name.<get-name>|<get-name>(){}[0]
+
+        final fun component1(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.component3|component3(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ...): com.kmp.base.feature.user.api/UserFeatureApi.UserInfo // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.copy|copy(kotlin.String;kotlin.String;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.kmp.base.feature.user.api/UserFeatureApi.UserInfo.toString|toString(){}[0]
+    }
+}
+
+abstract interface com.kmp.base.feature.user.api/UserRepository { // com.kmp.base.feature.user.api/UserRepository|null[0]
+    abstract fun getUserFlow(): kotlinx.coroutines.flow/Flow<com.kmp.base.feature.user.api/User?> // com.kmp.base.feature.user.api/UserRepository.getUserFlow|getUserFlow(){}[0]
+    abstract suspend fun clearUserData() // com.kmp.base.feature.user.api/UserRepository.clearUserData|clearUserData(){}[0]
+    abstract suspend fun getProfile(kotlin/String): kotlinx.coroutines.flow/Flow<com.kmp.base.core.common.model/DataResult<com.kmp.base.feature.user.api/User>> // com.kmp.base.feature.user.api/UserRepository.getProfile|getProfile(kotlin.String){}[0]
+}
+
+final class com.kmp.base.feature.user.api/User { // com.kmp.base.feature.user.api/User|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String?, kotlin/String?) // com.kmp.base.feature.user.api/User.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
+
+    final val avatar // com.kmp.base.feature.user.api/User.avatar|{}avatar[0]
+        final fun <get-avatar>(): kotlin/String? // com.kmp.base.feature.user.api/User.avatar.<get-avatar>|<get-avatar>(){}[0]
+    final val email // com.kmp.base.feature.user.api/User.email|{}email[0]
+        final fun <get-email>(): kotlin/String // com.kmp.base.feature.user.api/User.email.<get-email>|<get-email>(){}[0]
+    final val id // com.kmp.base.feature.user.api/User.id|{}id[0]
+        final fun <get-id>(): kotlin/String // com.kmp.base.feature.user.api/User.id.<get-id>|<get-id>(){}[0]
+    final val name // com.kmp.base.feature.user.api/User.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.kmp.base.feature.user.api/User.name.<get-name>|<get-name>(){}[0]
+    final val phone // com.kmp.base.feature.user.api/User.phone|{}phone[0]
+        final fun <get-phone>(): kotlin/String? // com.kmp.base.feature.user.api/User.phone.<get-phone>|<get-phone>(){}[0]
+
+    final fun component1(): kotlin/String // com.kmp.base.feature.user.api/User.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.kmp.base.feature.user.api/User.component2|component2(){}[0]
+    final fun component3(): kotlin/String // com.kmp.base.feature.user.api/User.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.kmp.base.feature.user.api/User.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // com.kmp.base.feature.user.api/User.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): com.kmp.base.feature.user.api/User // com.kmp.base.feature.user.api/User.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.user.api/User.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.user.api/User.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.user.api/User.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.kmp.base.feature.user.api/User> { // com.kmp.base.feature.user.api/User.$serializer|null[0]
+        final val descriptor // com.kmp.base.feature.user.api/User.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.kmp.base.feature.user.api/User.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.kmp.base.feature.user.api/User.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.kmp.base.feature.user.api/User // com.kmp.base.feature.user.api/User.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.kmp.base.feature.user.api/User) // com.kmp.base.feature.user.api/User.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.kmp.base.feature.user.api.User){}[0]
+    }
+
+    final object Companion { // com.kmp.base.feature.user.api/User.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.kmp.base.feature.user.api/User> // com.kmp.base.feature.user.api/User.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/clearUserAuthData() // com.kmp.base.feature.user.api.local/clearUserAuthData|clearUserAuthData@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/getUserAccessToken(): kotlin/String? // com.kmp.base.feature.user.api.local/getUserAccessToken|getUserAccessToken@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/getUserId(): kotlin/String? // com.kmp.base.feature.user.api.local/getUserId|getUserId@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/getUserRefreshToken(): kotlin/String? // com.kmp.base.feature.user.api.local/getUserRefreshToken|getUserRefreshToken@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/removeUserAccessToken() // com.kmp.base.feature.user.api.local/removeUserAccessToken|removeUserAccessToken@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/removeUserId() // com.kmp.base.feature.user.api.local/removeUserId|removeUserId@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/removeUserRefreshToken() // com.kmp.base.feature.user.api.local/removeUserRefreshToken|removeUserRefreshToken@com.kmp.base.core.storage.SecureStorage(){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/setUserAccessToken(kotlin/String) // com.kmp.base.feature.user.api.local/setUserAccessToken|setUserAccessToken@com.kmp.base.core.storage.SecureStorage(kotlin.String){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/setUserId(kotlin/String) // com.kmp.base.feature.user.api.local/setUserId|setUserId@com.kmp.base.core.storage.SecureStorage(kotlin.String){}[0]
+final suspend fun (com.kmp.base.core.storage/SecureStorage).com.kmp.base.feature.user.api.local/setUserRefreshToken(kotlin/String) // com.kmp.base.feature.user.api.local/setUserRefreshToken|setUserRefreshToken@com.kmp.base.core.storage.SecureStorage(kotlin.String){}[0]

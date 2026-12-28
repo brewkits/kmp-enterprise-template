@@ -1,0 +1,4 @@
+public abstract interface class com/kmp/base/feature/store/api/StoreFeatureApi {
+	public abstract fun StoreScreen (Landroidx/compose/runtime/Composer;I)V
+}
+

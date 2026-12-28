@@ -1,0 +1,27 @@
+appId: com.kmp.base
+---
+# Signing out drops transfers that were not sent, so the app says so first.
+- runFlow: common/transfer_waiting_offline.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Log out"
+- extendedWaitUntil:
+    visible:
+      id: "logout_anyway"
+    timeout: 10000
+- tapOn: "Cancel"
+- tapOn: "Wallet"
+- extendedWaitUntil:
+    visible: "Waiting to send"
+    timeout: 5000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Log out"
+- tapOn:
+    id: "logout_anyway"
+- extendedWaitUntil:
+    visible:
+      id: "login_button"
+    timeout: 15000

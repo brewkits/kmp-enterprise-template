@@ -1,0 +1,36 @@
+TEAM_ID=
+
+// Apple signing team. Put yours in Local.xcconfig (gitignored): DEVELOPMENT_TEAM=XXXXXXXXXX
+DEVELOPMENT_TEAM=
+// Entitlements of the app only, not of the widget. Empty needs no capability on the App ID:
+//   APP_ENTITLEMENTS=iosApp/Push.entitlements       push notifications
+//   APP_ENTITLEMENTS=iosApp/AppLinks.entitlements   https links (see the end of this file)
+// For both, copy the push key into AppLinks.entitlements and use that file.
+APP_ENTITLEMENTS=
+// The app's id. Permanent once published; override it in Local.xcconfig too. The widget follows it.
+APP_BUNDLE_ID=com.kmp.base.KmpBase
+#include? "Local.xcconfig"
+
+PRODUCT_NAME=KmpBase
+PRODUCT_BUNDLE_IDENTIFIER=$(APP_BUNDLE_ID)$(TEAM_ID)
+
+CURRENT_PROJECT_VERSION=1
+// Keep equal to app.version in gradle.properties; CI checks it.
+MARKETING_VERSION=1.0.0
+
+// Which backend this build targets: dev | staging | demo | prod.
+// Surfaced into Info.plist as `AppEnv` and read by AppBuildConfig.appEnv.
+// Mirrors the Android `-Papp.env=` / `APP_ENV` switch so both platforms select the same way.
+// Defaults to the offline demo backend so a build that forgets to set it cannot point at production.
+APP_ENV=demo
+
+// Numeric App Store id (App Store Connect → App Information → Apple ID). Production builds
+// refuse to start without it, because the forced-update dialog has to open the store page.
+// The release lane passes it from the APPLE_APP_ID secret.
+APP_STORE_ID=
+
+// Universal Links. Set both in Local.xcconfig once you own the domain and your App ID has the
+// Associated Domains capability (doc/guides/APP_LINKS.md):
+//   LINK_HOST=links.example.com        (the same host as app.linkHost in gradle.properties)
+//   APP_ENTITLEMENTS=iosApp/AppLinks.entitlements
+LINK_HOST=

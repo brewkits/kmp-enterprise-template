@@ -1,0 +1,27 @@
+appId: com.kmp.base
+---
+# A minimum version above this build blocks the app: the dialog has no way out but the store.
+- runFlow: common/sign_in.yaml
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element:
+      id: "config_force_update"
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn:
+    id: "config_force_update"
+- extendedWaitUntil:
+    visible: "Please update the app to continue"
+    timeout: 15000
+- back
+- assertVisible: "Please update the app to continue"
+# The demo server forgets the setting when the app restarts, and so must the block.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "wallet_total_balance"
+    timeout: 30000
+- assertNotVisible: "Please update the app to continue"

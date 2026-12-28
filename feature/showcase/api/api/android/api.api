@@ -1,0 +1,38 @@
+public final class com/kmp/base/feature/showcase/api/SecurityFact {
+	public static final field $stable I
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/kmp/base/feature/showcase/api/SecurityStatus;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/kmp/base/feature/showcase/api/SecurityStatus;)Lcom/kmp/base/feature/showcase/api/SecurityFact;
+	public static synthetic fun copy$default (Lcom/kmp/base/feature/showcase/api/SecurityFact;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/kmp/base/feature/showcase/api/SecurityStatus;ILjava/lang/Object;)Lcom/kmp/base/feature/showcase/api/SecurityFact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStatus ()Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public final fun getTitle ()Ljava/lang/String;
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/kmp/base/feature/showcase/api/SecurityFactsSource {
+	public abstract fun read (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/kmp/base/feature/showcase/api/SecurityStatus : java/lang/Enum {
+	public static final field ACTIVE Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public static final field OFF_IN_THIS_BUILD Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public static final field UNKNOWN Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public static final field WEAK Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+	public static fun values ()[Lcom/kmp/base/feature/showcase/api/SecurityStatus;
+}
+
+public abstract interface class com/kmp/base/feature/showcase/api/ShowcaseFeatureApi {
+	public abstract fun ShowcaseOverlay (Landroidx/compose/runtime/Composer;I)V
+	public abstract fun XRayScope (Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;I)V
+	public abstract fun selectedBrandId (Landroidx/compose/runtime/Composer;I)Ljava/lang/String;
+}
+

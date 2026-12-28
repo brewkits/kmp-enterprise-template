@@ -1,0 +1,41 @@
+plugins {
+    id("kmp.multiplatform.library")
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
+}
+
+kotlin {
+    android {
+        namespace = "com.kmp.base.feature.synergydemo.impl"
+    }
+
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":feature:synergy-demo:api"))
+            implementation(project(":core:common"))
+            implementation(project(":core:ui"))
+            implementation(project(":core:navigation"))
+            implementation(project(":core:network"))
+            implementation(project(":core:error"))
+
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
+
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+        }
+    }
+}
+

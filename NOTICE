@@ -1,0 +1,9 @@
+KMP Base
+Copyright 2026 The KMP Base authors
+
+This product includes software developed by others:
+
+- SQLCipher, Copyright (c) ZETETIC LLC, BSD-style license
+  (core/database/src/nativeInterop/sqlcipher/LICENSE.md)
+- SQLite, public domain
+- Parts of the AndroidX SQLite driver, Copyright The Android Open Source Project, Apache-2.0

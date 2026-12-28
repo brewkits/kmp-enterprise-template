@@ -1,0 +1,24 @@
+appId: com.kmp.base
+---
+# Starts from a clean install state and signs in with the demo backend; lands on the Wallet tab.
+- runFlow: clean_launch.yaml
+- tapOn:
+    id: "email_field"
+- eraseText: 50
+- inputText: "demo@example.com"
+- tapOn:
+    id: "password_field"
+- eraseText: 50
+- inputText: "Demo@123456"
+- hideKeyboard
+- tapOn:
+    id: "login_button"
+# A fresh install asks once about analytics; every flow declines.
+- extendedWaitUntil:
+    visible: "No thanks"
+    timeout: 20000
+- tapOn: "No thanks"
+- extendedWaitUntil:
+    visible:
+      id: "wallet_total_balance"
+    timeout: 20000

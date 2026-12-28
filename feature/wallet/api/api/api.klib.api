@@ -1,0 +1,24 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.wallet:api>
+abstract interface com.kmp.base.feature.wallet.api/WalletFeatureApi { // com.kmp.base.feature.wallet.api/WalletFeatureApi|null[0]
+    abstract fun ActivityScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.wallet.api/WalletFeatureApi.ActivityScreen|ActivityScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+    abstract fun WalletScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.wallet.api/WalletFeatureApi.WalletScreen|WalletScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}
+
+final object com.kmp.base.feature.wallet.api/WalletActivityRoute : kotlinx.serialization.internal/SerializerFactory { // com.kmp.base.feature.wallet.api/WalletActivityRoute|null[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.kmp.base.feature.wallet.api/WalletActivityRoute.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.kmp.base.feature.wallet.api/WalletActivityRoute.hashCode|hashCode(){}[0]
+    final fun serializer(): kotlinx.serialization/KSerializer<com.kmp.base.feature.wallet.api/WalletActivityRoute> // com.kmp.base.feature.wallet.api/WalletActivityRoute.serializer|serializer(){}[0]
+    final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.kmp.base.feature.wallet.api/WalletActivityRoute.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    final fun toString(): kotlin/String // com.kmp.base.feature.wallet.api/WalletActivityRoute.toString|toString(){}[0]
+}
+
+final val com.kmp.base.feature.wallet.api/com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop // com.kmp.base.feature.wallet.api/com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop|#static{}com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop[0]
+
+final fun com.kmp.base.feature.wallet.api/com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop_getter(): kotlin/Int // com.kmp.base.feature.wallet.api/com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop_getter|com_kmp_base_feature_wallet_api_WalletActivityRoute$stableprop_getter(){}[0]

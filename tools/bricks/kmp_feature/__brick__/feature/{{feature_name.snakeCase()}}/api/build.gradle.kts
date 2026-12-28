@@ -1,0 +1,20 @@
+plugins {
+    id("kmp.multiplatform.api")
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+}
+
+android {
+    namespace = "com.kmp.base.feature.{{feature_name.snakeCase()}}.api"
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            implementation(project(":core:common"))
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(libs.compose.material3)
+        }
+    }
+}

@@ -1,0 +1,12 @@
+custom_rules:
+  missing_stored_in_cancellable:
+    name: "Missing .stored(in:)"
+    regex: "(?<!//)\\.subscribe\\([^)]*\\)(?!\\s*\\.stored\\(in:)"
+    message: "Always chain .stored(in: viewModel) after .subscribe() to prevent KMP memory leaks."
+    severity: error
+
+  ban_unsafe_kmp_subscribe:
+    name: "Unsafe KMP Subscribe"
+    regex: "(?<!//)\\.subscribe\\(\\s*onEach"
+    message: "Use self.kmp.subscribe(flow) { this, item in ... } instead of .subscribe(onEach:): it captures self weakly."
+    severity: error

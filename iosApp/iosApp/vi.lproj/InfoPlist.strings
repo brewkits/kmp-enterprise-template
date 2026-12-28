@@ -1,0 +1,2 @@
+/* Localised Info.plist values. Keys must match Info.plist. */
+"NSFaceIDUsageDescription" = "Face ID dùng để mở khoá ứng dụng sau khi ứng dụng chạy ở chế độ nền.";

@@ -1,0 +1,16 @@
+# Baseline Profile: code AOT-compiled at install, so cold start and first frames do not wait
+# for the JIT. Regenerate it from real runs with the :benchmark module's
+# BaselineProfileGenerator; these hand-written wildcard rules are the fallback.
+# Format: flags (H hot, S startup, P post-startup) + class descriptor; `**` matches anything.
+# Compose and other AndroidX libraries ship their own profiles, so they are not listed here.
+
+# App shell, start-up and the first screens
+HSPLcom/kmp/base/MainActivity;->**(**)**
+HSPLcom/kmp/base/MyApplication;->**(**)**
+HSPLcom/kmp/base/app/**;->**(**)**
+HSPLcom/kmp/base/ui/home/**;->**(**)**
+HSPLcom/kmp/base/feature/login/presentation/**;->**(**)**
+
+# Shared runtime used on every screen
+HSPLcom/kmp/base/core/common/mvi/**;->**(**)**
+HSPLcom/kmp/base/core/ui/component/**;->**(**)**

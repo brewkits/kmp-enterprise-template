@@ -1,0 +1,13 @@
+# Bundled SQLCipher (CommonCrypto provider) for the iOS Room driver. The static library is built
+# from src/nativeInterop/sqlcipher by the buildSqlcipher<Target> Gradle tasks and embedded in the klib.
+package = com.kmp.base.core.database.sqlcipher
+headers = kmp_sqlcipher.h
+headerFilter = kmp_sqlcipher.h sqlite3.h
+staticLibraries = libkmpsqlcipher.a
+linkerOpts = -framework Security
+noStringConversion = kmpsc_sqlite3_prepare_v2 kmpsc_sqlite3_prepare_v3
+
+---
+
+// SQLITE_TRANSIENT is a pointer-cast macro, which cinterop cannot expose as a constant.
+static inline sqlite3_destructor_type kmpsc_transient(void) { return SQLITE_TRANSIENT; }

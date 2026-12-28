@@ -1,0 +1,14 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <kmp_base.feature.synergy-demo:api>
+abstract interface com.kmp.base.feature.synergydemo.api/SynergyDemoFeatureApi { // com.kmp.base.feature.synergydemo.api/SynergyDemoFeatureApi|null[0]
+    abstract val route // com.kmp.base.feature.synergydemo.api/SynergyDemoFeatureApi.route|{}route[0]
+        abstract fun <get-route>(): com.kmp.base.core.navigation/NavRoute // com.kmp.base.feature.synergydemo.api/SynergyDemoFeatureApi.route.<get-route>|<get-route>(){}[0]
+
+    abstract fun SynergyScreen(androidx.compose.runtime/Composer?, kotlin/Int) // com.kmp.base.feature.synergydemo.api/SynergyDemoFeatureApi.SynergyScreen|SynergyScreen(androidx.compose.runtime.Composer?;kotlin.Int){}[0]
+}

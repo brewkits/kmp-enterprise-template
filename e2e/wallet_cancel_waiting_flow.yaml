@@ -1,0 +1,26 @@
+appId: com.kmp.base
+---
+# A transfer that never left the device can be cancelled, and is then never sent.
+- runFlow: common/transfer_waiting_offline.yaml
+- scrollUntilVisible:
+    element:
+      id: "queued_cancel"
+- tapOn:
+    id: "queued_cancel"
+- extendedWaitUntil:
+    notVisible: "Waiting to send"
+    timeout: 10000
+# Back online: nothing goes out.
+- tapOn:
+    id: "showcase_bubble"
+- scrollUntilVisible:
+    element:
+      id: "chaos_offline"
+    direction: DOWN
+- waitForAnimationToEnd
+- tapOn:
+    id: "chaos_offline"
+- back
+- waitForAnimationToEnd
+- assertNotVisible: "Back online: sent.*"
+- assertNotVisible: "Waiting to send"

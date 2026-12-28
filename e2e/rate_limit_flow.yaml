@@ -1,0 +1,33 @@
+appId: com.kmp.base
+---
+# Rate Limit Protection — login brute-force guard.
+# The demo backend refuses the password "WrongPass"; the 6th attempt must be stopped on the device.
+- runFlow: common/clean_launch.yaml
+- tapOn:
+    id: "email_field"
+# The demo build pre-fills this field.
+- eraseText: 50
+- inputText: "attacker@evil.com"
+- repeat:
+    times: 5
+    commands:
+      - tapOn:
+          id: "password_field"
+      - inputText: "WrongPass"
+      - hideKeyboard
+      - tapOn:
+          id: "login_button"
+      # The server's refusal, in a dialog.
+      - extendedWaitUntil:
+          visible: "OK"
+          timeout: 10000
+      - tapOn: "OK"
+- tapOn:
+    id: "password_field"
+- inputText: "WrongPass"
+- hideKeyboard
+- tapOn:
+    id: "login_button"
+- extendedWaitUntil:
+    visible: "Too many login attempts.*"
+    timeout: 5000

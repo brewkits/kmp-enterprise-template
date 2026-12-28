@@ -57,10 +57,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     /**
      * Dispatcher used by [launchEffect] and by the debounced state-persistence job.
      *
-     * Defaults to [kotlinx.coroutines.Dispatchers.Default]. The KDoc here used to claim
-     * `Dispatchers.IO`, and [saveState] claimed it kept CPU work off "backgroundDispatcher
-     * (Dispatchers.IO)" while launching on that very dispatcher — three statements describing
-     * a separation that did not exist. It is one dispatcher, and it is `Default`.
+     * Defaults to [kotlinx.coroutines.Dispatchers.Default].
      *
      * Override in tests with `UnconfinedTestDispatcher` or `StandardTestDispatcher` to keep
      * all coroutines on the test thread.
@@ -80,8 +77,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
         /**
          * How long an intent may hold the queue before the watchdog logs an error.
-         * Named rather than inlined so the value and the message can never disagree — the
-         * KDoc on [isWatchdogCancelEnabled] used to say 100ms while the code slept 500ms.
+         * Named rather than inlined so the value and the logged message can never disagree.
          */
         private const val WATCHDOG_TIMEOUT_MS = 500L
     }
@@ -152,8 +148,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     fun <T> distinctState(selector: STATE.() -> T): Flow<T> = _state.map { selector(it) }.distinctUntilChanged()
 
     // A Channel, not a SharedFlow with replay = 0: a SharedFlow drops every emission made while
-    // nobody collects, so a LoginSuccess or ShowError raised during a configuration change or
-    // while the screen was stopped (collectAsEffect pauses below STARTED) was silently lost.
+    // nobody collects, so a LoginSuccess or ShowError raised during a configuration change or while
+    // the screen is stopped (collectAsEffect pauses below STARTED) would be silently lost.
     // A Channel keeps them until the screen collects again. Side effects are one-shot and each
     // screen has exactly one collector, which is the case a Channel is made for.
     private val _sideEffect = Channel<SIDE_EFFECT>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -162,11 +158,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     private val _uiRelay = Relay<UiAction>()
     val uiRelay: Flow<UiAction> = _uiRelay.events
 
-    // UNLIMITED so that [execute] can enqueue with a non-suspending trySend that never fails
-    // for capacity reasons. With the previous BUFFERED (64) channel, execute() had to wrap the
-    // send in a coroutine to be able to suspend — and that indirection is what allowed intents
-    // to reach the queue out of call order. Unbounded growth is not a practical risk here:
-    // intents are user actions, and a queue that stops draining is already reported by the
+    // UNLIMITED so that [execute] can enqueue with a non-suspending trySend that never fails for
+    // capacity reasons, which keeps intents in call order. Unbounded growth is not a practical
+    // risk: intents are user actions, and a queue that stops draining is already reported by the
     // watchdog as a blocking call inside execute { }.
     private val _intentChannel = Channel<suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit>(Channel.UNLIMITED)
 
@@ -197,10 +191,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
 
                 // MVI WATCHDOG: guards against blocking calls inside execute { }.
                 //
-                // Gated on [isWatchdogCancelEnabled], which until now was declared with fifteen
-                // lines of KDoc describing a production safety switch and then never read — the
-                // watchdog coroutine and its stacktrace capture ran unconditionally, once per
-                // intent, including for intents that only flip a boolean.
+                // Only runs when [isWatchdogCancelEnabled] is set: it costs one coroutine per
+                // intent.
                 //
                 // Note the watchdog only ever *reports*: it does not cancel the intent. On a
                 // thermally-throttled device a legitimate CPU-bound intent can exceed the
@@ -213,8 +205,8 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                             "⛔ MVI WATCHDOG: Intent in $vmName blocked the queue for " +
                                 ">${WATCHDOG_TIMEOUT_MS}ms. MUST move blocking calls " +
                                 "(network, db, flow.collect) to launchEffect { }."
-                            // No stacktrace: it was captured in this watchdog coroutine, so it
-                            // showed delay() and the launcher, never the intent that blocked.
+                            // No stacktrace: captured in this watchdog coroutine it would show
+                            // delay() and the launcher, never the intent that blocked.
                         )
                         trace.setAttribute("watchdog_timeout", "true")
                     }
@@ -352,12 +344,9 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
     ) {
         // Enqueued with trySend rather than `viewModelScope.launch { channel.send(...) }`.
         //
-        // Sequential processing is this class's central guarantee, but wrapping the send in a
-        // coroutine undermined it: each execute() call scheduled an independent coroutine, and
-        // the order in which those coroutines reached `send` is not the order execute() was
-        // called in — off the main thread, or once the 64-slot buffer filled and `send`
-        // suspended, two intents could swap places. trySend enqueues synchronously on the
-        // caller's thread, so queue order is call order.
+        // Sequential processing is this class's central guarantee. Wrapped in a coroutine, each
+        // send would be scheduled independently and two intents could swap places. trySend enqueues
+        // synchronously on the caller's thread, so queue order is call order.
         val intent: suspend ExtendedMviScope<STATE, SIDE_EFFECT>.() -> Unit = {
             val vmName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel"
             try {

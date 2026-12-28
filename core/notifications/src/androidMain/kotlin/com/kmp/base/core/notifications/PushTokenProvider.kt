@@ -9,13 +9,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * Android implementation of [PushTokenProvider] backed by Firebase Cloud Messaging.
  *
  * ## Setup (once per project)
- * 1. Add `google-services.json` to `composeApp/` (download from Firebase Console).
- * 2. The `com.google.gms.google-services` plugin is already applied in `composeApp`.
- * 3. [FcmService] is already registered in `composeApp/src/androidMain/AndroidManifest.xml`.
- *
- * Both methods previously returned `null` / did nothing with the real calls left in comments,
- * because `firebase-messaging` was not a dependency of this module — so push notifications
- * could never work on Android even though every other piece of the pipeline was in place.
+ * 1. Add `google-services.json` to `androidApp/` (download from Firebase Console).
+ * 2. The `com.google.gms.google-services` plugin is already applied in `androidApp`.
+ * 3. [FcmService] is already registered in `androidApp/src/main/AndroidManifest.xml`.
  *
  * Results are bridged from Play Services' `Task` API with [suspendCancellableCoroutine] rather
  * than `kotlinx-coroutines-play-services`, to avoid pulling in another dependency for two calls.

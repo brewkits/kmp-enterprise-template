@@ -203,7 +203,8 @@ private fun TextFormFieldInput(
 
 /**
  * Keeps the field's [name] for screen readers. The placeholder names an empty field, but it goes
- * away with the first letter typed, and then only the value was read. The name sits on a child, as
+ * away with the first letter typed, and then only the value would be read. The name sits on a
+ * child, as
  * Material's own label does: on the field itself it would replace the value.
  */
 @Composable

@@ -18,7 +18,7 @@ import org.koin.compose.koinInject
  *
  * [route] is the current screen. Signing in changes nothing else this can observe, so it has to be
  * the route itself: "is there a screen" stays true from the login screen on, Compose then skips
- * this function, and nobody was asked until the app was restarted.
+ * this function, and nobody is asked until the app is restarted.
  */
 @Composable
 internal fun PushSetup(

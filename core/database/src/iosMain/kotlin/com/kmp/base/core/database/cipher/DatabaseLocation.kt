@@ -28,7 +28,7 @@ internal object DatabaseLocation {
 
     val defaultDirectory: String get() = NSHomeDirectory() + "/Library/Application Support/Database"
 
-    /** Where builds before this change kept the database. */
+    /** Where older installs keep the database. */
     val legacyDirectory: String get() = NSHomeDirectory() + "/Documents"
 
     private val fileManager get() = NSFileManager.defaultManager

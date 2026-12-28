@@ -142,9 +142,8 @@ class LoginViewModel(
             val secretPassword = Secret.fromString(currentPassword)
 
             launchEffect(
-                // A failure outside the DataResult contract (secure storage refusing the token,
-                // a parse error) used to escape to the global handler and leave the button
-                // spinning forever.
+                // A failure outside the DataResult contract (secure storage refusing the token, a
+                // parse error) must also end the loading state, or the button spins forever.
                 onFailure = {
                     secretPassword.wipe()
                     dispatch(UiAction.ShowError(ApiError(messageKey = ERROR_GENERIC)))

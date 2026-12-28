@@ -9,8 +9,8 @@ object HeaderKeys {
 object StorageKeys {
     const val KEY_STATE = "saved_state_json"
 
-    // The keys the session is actually stored under. These used to read "user_access_token" /
-    // "user_refresh_token", which nothing wrote: code that trusted them saw no session.
+    // The keys the session is stored under. Anything that reads the session directly must use
+    // these.
     const val USER_ACCESS_TOKEN = "access_token"
     const val USER_REFRESH_TOKEN = "refresh_token"
     const val USER_ID = "user_id"

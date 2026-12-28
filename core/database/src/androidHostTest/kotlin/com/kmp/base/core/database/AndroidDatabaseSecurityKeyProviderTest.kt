@@ -16,14 +16,13 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Regression tests for the database key provider's memoisation.
+ * Tests for the database key provider's memoisation.
  *
- * The bug these guard against: `getOrCreateKey()` had no cache and no lock, while
- * `CommonAesCrypto` called it on every encrypt/decrypt and `MyApplication` warmed the database
- * up in parallel. Two callers could both observe empty SharedPreferences and each generate a
- * fresh key; the last write won, and data already encrypted with the other key became
- * permanently unreadable — which then tripped `DatabaseManager`'s corruption recovery and
- * deleted the entire database.
+ * What they guard against: `CommonAesCrypto` calls `getOrCreateKey()` on every encrypt/decrypt
+ * while `MyApplication` warms the database up in parallel. Without the cache and the lock, two
+ * callers could both observe empty SharedPreferences and each generate a fresh key. The last write
+ * wins, data already encrypted with the other key becomes permanently unreadable, and
+ * `DatabaseManager`'s corruption recovery then deletes the entire database.
  *
  * The Keystore path itself is not exercised here: Robolectric does not supply the
  * "AndroidKeyStore" JCA provider, so `KeyStore.getInstance("AndroidKeyStore")` throws. The
@@ -105,7 +104,7 @@ class AndroidDatabaseSecurityKeyProviderTest {
         ).forEach {
             kotlin.test.assertTrue(AndroidDatabaseSecurityKeyProvider.isPermanentKeyLoss(it), it::class.simpleName)
         }
-        // …while these are transient and used to wipe the user's data anyway.
+        // …while these are transient, and must never lead to a wipe.
         listOf(
             java.security.KeyStoreException("keystore daemon busy"),
             java.security.ProviderException("keystore operation failed"),

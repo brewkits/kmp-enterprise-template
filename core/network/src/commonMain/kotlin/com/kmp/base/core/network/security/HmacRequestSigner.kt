@@ -208,8 +208,7 @@ class HmacRequestSigner(
 
         /**
          * HMAC-SHA256 (RFC 2104) as lowercase hex, from the platform provider (JCA on Android,
-         * CommonCrypto on iOS) instead of the hand-written SHA-256 this used to carry. Same
-         * output for the same input, so signatures the backend already verifies are unchanged.
+         * CommonCrypto on iOS).
          */
         internal fun hmacSha256Hex(
             key: ByteArray,

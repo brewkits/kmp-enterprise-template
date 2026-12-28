@@ -165,7 +165,8 @@ class SqlCipherDriverTest {
     fun roomDataWrittenByAPreEncryptionBuildSurvivesTheUpgrade() =
         runBlocking {
             val dbPath = "$dir/${DatabaseConstants.DATABASE_NAME}"
-            // Exactly how builds before this change created the database: Room + plain SQLite.
+            // A plaintext database, as an app that did not encrypt it would have created: Room +
+            // plain SQLite.
             val legacy = Room
                 .databaseBuilder<AppDatabase>(name = dbPath)
                 .setDriver(BundledSQLiteDriver())

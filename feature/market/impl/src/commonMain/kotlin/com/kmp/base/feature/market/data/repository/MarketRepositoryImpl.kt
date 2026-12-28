@@ -120,9 +120,8 @@ class MarketRepositoryImpl(
                     // Session closed gracefully — server-side disconnect. Wait before reconnecting,
                     // or a server that accepts and immediately closes is hammered in a tight loop.
                     _connectionState.value = WebSocketConnectionState.Disconnected
-                    // Reset the backoff only after a session that actually held. A server that
-                    // accepts and closes at once used to be retried every second forever,
-                    // because connecting alone reset the attempt counter.
+                    // Reset the backoff only after a session that actually held: a server that
+                    // accepts and closes at once would otherwise be retried every second forever.
                     val held = connectedAt?.elapsedNow()?.let { it >= STABLE_SESSION } ?: false
                     attempt = if (held) 0 else attempt + 1
                     connectedAt = null

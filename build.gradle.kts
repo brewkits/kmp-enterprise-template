@@ -125,11 +125,8 @@ kover {
         }
 
         verify {
-            // A real gate at last. `koverVerify` has been running in CI under the label
-            // "Threshold 80%" since the beginning while no verification rule existed anywhere
-            // in the build — with no rules configured Kover always succeeds, so the step could
-            // never fail. Measured line coverage at the time this rule was introduced was
-            // 52.9% overall and 55.4% across the non-excluded (logic) classes above.
+            // Without a rule Kover always succeeds, so `koverVerify` is only a gate because of this
+            // one.
             //
             // This is a ratchet: raised as tests land, never lowered to let a change in. Override
             // for experiments with `-Pcoverage.min.line=60`.
@@ -147,20 +144,14 @@ kover {
 
 // Detekt — static analysis with custom MVI rules.
 //
-// Applied PER MODULE rather than once at the root. The previous root-only setup passed glob
-// patterns ("core/*/src/commonMain") to ConfigurableFileCollection.setFrom, which does NOT
-// expand wildcards — Gradle treated each as a literal directory name, found nothing, and
-// detekt silently analysed zero files (build/reports/detekt/detekt.xml was an empty
-// <checkstyle/> document). The custom NoBlockingCallInExecute rule therefore never ran.
-//
-// Per-module application also fixes the second half of the problem: `src` here covers every
-// source set (androidMain, iosMain, commonTest, ...), not just commonMain, and it reaches
-// modules the old glob list omitted entirely — mini_apps/, feature/di-aggregator, tools/.
+// Applied per module, not once at the root: ConfigurableFileCollection.setFrom does not expand
+// wildcards, so a root setup with glob patterns ("core/*/src/commonMain") analyses zero files and
+// still succeeds. Here `src` covers every source set (androidMain, iosMain, commonTest, ...) of
+// every module, mini_apps/ and tools/ included.
+
 // ArchitectureGuard — enforces the module dependency rules at configuration time.
 //
-// The project guide stated these rules were "enforced at Gradle sync by ArchitectureGuard
-// in build.gradle.kts". No such thing existed anywhere in the repo. The rules happen to be
-// respected today (verified: zero violations), but nothing would have caught the first one.
+// A violation fails the build. The rules:
 //
 //   * :core:*        must never depend on :feature:* or :mini_apps:*
 //   * an :impl        must never depend on another :impl — only on its :api (this covers

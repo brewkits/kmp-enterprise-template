@@ -15,7 +15,7 @@ import com.kmp.base.core.network.NetworkResult
  * - Raw/Direct responses
  * - Custom backend formats
  *
- * The interface now accepts TypeInfo to support dynamic type deserialization
+ * The interface accepts TypeInfo to support dynamic type deserialization
  * without requiring inline reified methods in the interface.
  *
  * Example usage:

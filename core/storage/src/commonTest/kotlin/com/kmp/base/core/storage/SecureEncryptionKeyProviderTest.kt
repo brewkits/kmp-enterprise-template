@@ -9,12 +9,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Guards the HKDF domain separation added to [SecureEncryptionKeyProvider].
+ * Guards the HKDF domain separation in [SecureEncryptionKeyProvider].
  *
- * Previously this class returned the hardware-backed master secret verbatim for both the
- * SQLCipher database key and field-level AES encryption, while `CommonAesCrypto`'s KDoc
- * claimed HKDF derivation happened "upstream". It did not. One key served two purposes with
- * very different exposure profiles, so a weakness in either implicated the other.
+ * The SQLCipher database key and the field-level AES key must stay different: one key serving two
+ * purposes with very different exposure profiles means a weakness in either implicates the other.
  */
 class SecureEncryptionKeyProviderTest {
     private class FakeMasterKeyProvider(

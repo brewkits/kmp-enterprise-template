@@ -140,10 +140,8 @@ val appModule = module {
         // SSL pins are injected from build-time config (env vars in CI, Info.plist on iOS).
         // Environment constants ship with sslPins empty — real pins only ever exist here.
         //
-        // Selection is driven by AppBuildConfig.appEnv rather than the old
-        // `if (isDebug) DEMO else PRODUCTION`. That rule made AppFlavor.DEV and STAGING
-        // unreachable — every branch keyed on them was dead code — and meant a debug build
-        // could only ever talk to the offline mock engine, never a real backend.
+        // Selected by AppBuildConfig.appEnv, not by isDebug, so a debug build can talk to a real
+        // backend.
         fun pinnedFor(host: String): Map<String, List<String>> {
             val pin1 = AppBuildConfig.sslPin1
             val pin2 = AppBuildConfig.sslPin2
@@ -322,9 +320,9 @@ val appModule = module {
         )
     }
 
-    // The exact endpoints this app calls without a session. commonRestPattern() matched on
-    // suffixes such as "/refresh" and "/login", so any future endpoint ending that way (e.g.
-    // "/v1/orders/refresh") would silently have been sent without the user's token.
+    // The exact endpoints this app calls without a session. commonRestPattern() matches on suffixes
+    // such as "/refresh" and "/login", so a future endpoint ending that way (e.g.
+    // "/v1/orders/refresh") would silently be sent without the user's token.
     single<com.kmp.base.core.network.AuthConfig> {
         com.kmp.base.core.network.AuthConfig(
             publicPaths = setOf(

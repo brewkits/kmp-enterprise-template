@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  */
 internal class AesCryptoTest {
     private val fakeKeyProvider = object : EncryptionKeyProvider {
-        // AES-GCM-256 requires exactly 32 bytes. Old key was 33 chars — fixed.
+        // AES-GCM-256 requires exactly 32 bytes.
         override suspend fun getDatabaseKey(): ByteArray = "test_key_32_bytes_long_123456789".encodeToByteArray()
 
         // AesCrypto uses this one, not the database key. Kept deliberately different so a

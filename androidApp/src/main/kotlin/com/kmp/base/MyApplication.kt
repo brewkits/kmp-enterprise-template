@@ -49,20 +49,16 @@ class MyApplication : Application() {
             .setupChannels(this)
 
         // androidModule goes in additionalModules, loaded after the common ones, as on iOS. Loaded
-        // from this block it came first, so any common default with the same type replaced the
-        // Android binding: the common StaticRemoteConfigProvider silently won over Firebase's.
+        // from this block it would come first, and any common default with the same type would
+        // replace the Android binding: StaticRemoteConfigProvider would win over the Firebase one.
         initKoin(additionalModules = listOf(androidModule)) {
             androidContext(this@MyApplication)
         }
 
         // Initialize Background Work Manager.
         //
-        // This was commented out as "unresolved reference on Android target". The cause was the
-        // call shape, not the library: it used `KmpWorkManager.init { registerWorker(...) }`,
-        // neither of which exists. The real API is `initialize(context, workerFactory)` plus a
-        // factory that maps worker class names to instances. Until now nothing ever constructed
-        // AppSyncWorker, so SyncWorker, OutboxDao and OutboxRetryScheduler — including the
-        // dedicated v3→v4 database migration — had never executed once.
+        // The factory maps worker class names to instances; without it AppSyncWorker is never
+        // constructed and the outbox is never drained in the background.
         KmpWorkManager.initialize(
             context = this,
             workerFactory = AppWorkerFactory()

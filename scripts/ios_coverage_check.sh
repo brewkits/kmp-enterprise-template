@@ -85,10 +85,8 @@ if [[ $EXIT_CODE -ne 0 ]]; then
 fi
 
 # ── Extract coverage data ──────────────────────────────────────────────────────
-# These two paths used to `exit 0`, which meant that when no tests ran — the normal state of
-# this repo for a long time, because the project had no iosAppTests target at all — the script
-# reported success. A coverage gate that cannot fail is worse than no gate, because it is
-# quoted as evidence. Both now fail.
+# No result bundle or no coverage data means no tests ran, and that must fail: a coverage gate that
+# cannot fail is worse than none.
 if [[ ! -d "$RESULT_BUNDLE" ]]; then
     echo "❌ No xcresult bundle found at $RESULT_BUNDLE"
     echo "   Tests did not run. Check that the iosAppTests target is in the scheme's Testables."

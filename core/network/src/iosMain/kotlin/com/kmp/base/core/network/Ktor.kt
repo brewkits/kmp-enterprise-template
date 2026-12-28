@@ -130,9 +130,8 @@ private fun handleDevChallenge(
         completionHandler(PERFORM_DEFAULT_HANDLING, null)
         return
     }
-    // This previously accepted the server trust of ANY host in DEV builds, despite being
-    // documented as an "SSL bypass for localhost". A DEV build that reached a real network
-    // therefore had no TLS verification against any server at all.
+    // Only a local development host may skip the check. For any other host a DEV build verifies TLS
+    // like the others, or it would reach real networks with no verification at all.
     if (!isLocalDevelopmentHost(challenge.protectionSpace.host)) {
         completionHandler(PERFORM_DEFAULT_HANDLING, null)
         return
@@ -169,13 +168,12 @@ private fun chainSpkis(trust: platform.Security.SecTrustRef): List<ByteArray> =
  * STAGING/PRODUCTION handling: validate the chain through the system, then require the leaf
  * public key's SHA-256 to match a configured pin.
  *
- * Fails closed — a host with no configured pin is rejected and logged. The previous version
- * accepted such a host silently, so a typo in a pin map key disabled pinning with no visible
- * difference in behaviour.
+ * Fails closed: a host with no configured pin is rejected and logged. Accepting it would let a typo
+ * in a pin map key disable pinning with no visible difference in behaviour.
  */
 // Guard clauses, deliberately. Each early return is a distinct reason to reject the
-// connection, and every one must be reachable without being nested inside the success path —
-// the previous deeply-nested version is precisely how the fail-open branch went unnoticed.
+// connection, and every one must be reachable without being nested inside the success path, where a
+// fail-open branch is easy to miss.
 @Suppress("ReturnCount")
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private fun handlePinnedChallenge(

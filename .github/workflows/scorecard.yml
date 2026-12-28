@@ -16,6 +16,8 @@ permissions: read-all
 jobs:
   analysis:
     name: Scorecard analysis
+    # Publishes to a public API, so public repositories only.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

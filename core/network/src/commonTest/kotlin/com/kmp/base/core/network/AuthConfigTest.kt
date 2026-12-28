@@ -114,7 +114,7 @@ internal class AuthConfigTest {
         assertTrue(config.isPublicPath("/api/v2/auth/register"))
 
         // Paths that merely CONTAIN a public segment mid-path must NOT be public —
-        // contains() matching was a security vulnerability (auth bypass).
+        // contains() matching would be an auth bypass.
         assertFalse(config.isPublicPath("/api/refresh/token")) // "/refresh" is not a suffix
         assertFalse(config.isPublicPath("/v1/token/refresh/new")) // "/refresh" is not a suffix
     }

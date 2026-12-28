@@ -22,9 +22,8 @@ interface UserDao {
     /**
      * Atomically replaces the stored user record.
      *
-     * FIX: `clearAll()` followed by `insertUser()` was not atomic — if insertUser()
-     * failed after clearAll(), the app was left with no user in the DB.
-     * @Transaction wraps both operations in a single SQLite transaction.
+     * @Transaction: were `clearAll()` followed by `insertUser()` not atomic, a failed insert would
+     * leave the app with no user in the DB.
      */
     @Transaction
     suspend fun replaceUser(user: UserEntity) {

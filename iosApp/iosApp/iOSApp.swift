@@ -26,9 +26,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     FirebaseSupport.start()
 
     // BGTaskScheduler requires every launch handler to be registered before the app finishes
-    // launching; registering later throws. BackgroundSyncManager was fully implemented but
-    // register() was never called from anywhere, so background sync could not run on iOS —
-    // the mirror image of the Android side, where the worker was never constructed.
+    // launching; registering later throws.
     BackgroundSyncManager.shared.register()
     return true
   }

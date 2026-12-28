@@ -104,8 +104,7 @@ class AndroidBiometricAuthManager(
         cryptoObject: BiometricPrompt.CryptoObject? = null
     ): PromptOutcome =
         // BiometricPrompt must be created and shown on the main thread ("Must be called from main
-        // thread of fragment host"). Callers are suspend functions on any dispatcher: the app lock
-        // happened to call from Main, a transfer confirmation from a background effect did not.
+        // thread of fragment host"). Callers are suspend functions that may run on any dispatcher.
         withContext(Dispatchers.Main) { prompt(activity, title, subtitle, cryptoObject) }
 
     private suspend fun prompt(

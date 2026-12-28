@@ -53,8 +53,8 @@ class SessionManagerImpl(
     private val onClearData: suspend () -> Unit,
     private val onLoginSuccessCallback: (String?) -> Unit = {},
     /**
-     * Reads the persisted user id. [userId] used to be set only by [onLoginSuccess], so after
-     * process death a signed-in session reported `userId == null`.
+     * Reads the persisted user id, so [userId] is known for a restored session too (after process
+     * death), not only after [onLoginSuccess].
      */
     private val readUserId: () -> String? = { null },
 ) : SessionManager {

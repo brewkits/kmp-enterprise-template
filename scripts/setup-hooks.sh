@@ -3,10 +3,6 @@
 # Conventional Commits on commit-msg).
 #
 #   ./scripts/setup-hooks.sh
-#
-# Older clones may carry a hand-written .git/hooks/pre-commit that delegates to a
-# scripts/hooks/pre-commit that no longer exists; it silently fell back to running lint only,
-# so formatting and detekt were never checked before a commit. `lefthook install` replaces it.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"

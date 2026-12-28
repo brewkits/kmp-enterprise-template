@@ -73,10 +73,10 @@ class SettingRepositoryImpl(
     override suspend fun getLanguage(): AppLanguage? =
         try {
             val langCode = localStorage.getLanguage()
-            // FIX: AppLanguage.valueOf() throws IllegalArgumentException if the stored name
-            // no longer exists (e.g. an enum member was renamed between releases). The stored
-            // value from a previous install would crash the app on every launch.
-            // fromName() returns null for unknown names so the caller can fall back safely.
+            // fromName(), not AppLanguage.valueOf(), which throws when the stored name no longer
+            // exists (e.g. an enum member was renamed between releases) and would crash the app on
+            // every launch. fromName() returns null for unknown names so the caller can fall back
+            // safely.
             langCode?.let { AppLanguage.fromName(it) }
         } catch (_: Exception) {
             null

@@ -34,12 +34,9 @@ public class IosDatabaseSecurityKeyProvider : DatabaseSecurityKeyProvider {
     /**
      * Builds a CoreFoundation dictionary for the Security framework.
      *
-     * This has to go through [CFDictionaryCreateMutable] rather than a Kotlin map. The previous
-     * implementation built a `mutableMapOf<Any?, Any?>` and wrote `map as CFDictionaryRef`:
-     * `CFDictionaryRef` is `CPointer<__CFDictionary>`, so that cast can never succeed and threw
-     * ClassCastException on the very first Keychain call — the compiler had been reporting
-     * "This cast can never succeed" at each of those four sites. Every Keychain read and write
-     * on iOS was therefore dead on arrival.
+     * This has to go through [CFDictionaryCreateMutable] rather than a Kotlin map:
+     * `CFDictionaryRef` is `CPointer<__CFDictionary>`, so casting a Kotlin map to it can never
+     * succeed and throws ClassCastException on the first Keychain call.
      *
      * Values created here with [CFBridgingRetain] are owned by the caller; [releaseAll] gives
      * them back. The dictionary itself is created with the standard CF callbacks so it retains
@@ -114,11 +111,11 @@ public class IosDatabaseSecurityKeyProvider : DatabaseSecurityKeyProvider {
 
             // ── 2. Generate a new 256-bit key ─────────────────────────────────────────────
             //
-            // There is deliberately NO fallback here. The previous implementation dropped to
-            // kotlin.random.Random.Default when SecRandomCopyBytes failed — a non-cryptographic
-            // PRNG — and used its output as the database encryption key, silently and with no
-            // indication anything was wrong. Failing to obtain secure entropy must abort, never
-            // downgrade: an unreadable database is recoverable, a predictably-keyed one is not.
+            // There is deliberately NO fallback here, such as kotlin.random.Random.Default when
+            // SecRandomCopyBytes fails: that is a non-cryptographic PRNG, and its output would
+            // become the database encryption key with no sign that anything is wrong. Failing to
+            // obtain secure entropy must abort, never downgrade: an unreadable database is
+            // recoverable, a predictably-keyed one is not.
             val newKey = ByteArray(KEY_SIZE_BYTES)
             val randomStatus = newKey.usePinned { pin ->
                 SecRandomCopyBytes(kSecRandomDefault, KEY_SIZE_BYTES.toULong(), pin.addressOf(0))
@@ -157,11 +154,11 @@ public class IosDatabaseSecurityKeyProvider : DatabaseSecurityKeyProvider {
                 // Remove any stale/partial entry so SecItemAdd cannot fail with errSecDuplicateItem.
                 SecItemDelete(deleteQuery)
 
-                // The OSStatus MUST be checked. Ignoring it meant a failed Keychain write still
-                // returned the key to the caller: the database would be created and encrypted
-                // with a key that was never persisted, so the next launch would generate a
-                // different one, fail to decrypt, and hit DatabaseManager's deleteDatabase()
-                // recovery path — wiping all local data. Fail loudly instead.
+                // The OSStatus MUST be checked. Ignored, a failed Keychain write still returns the
+                // key to the caller: the database is created and encrypted with a key that is not
+                // persisted, so the next launch generates a different one, fails to decrypt, and
+                // hits DatabaseManager's deleteDatabase() recovery path, wiping all local data.
+                // Fail loudly instead.
                 val addStatus = SecItemAdd(saveQuery, null)
                 if (addStatus != errSecSuccess) {
                     throw DatabaseKeyCorruptedException(

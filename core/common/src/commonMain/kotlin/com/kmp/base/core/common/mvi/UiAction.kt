@@ -15,7 +15,7 @@ sealed class UiAction {
         val error: ApiError
     ) : UiAction()
 
-    // Navigator now supports Any (Type-Safe routes)
+    // Any: Navigator takes type-safe route objects.
     data class Navigate(
         val route: Any
     ) : UiAction()

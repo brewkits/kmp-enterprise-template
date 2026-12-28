@@ -237,9 +237,9 @@ class AppViewModel(
     private var updateCheckJob: kotlinx.coroutines.Job? = null
 
     /**
-     * Init and the first ON_START both ask for a check at launch. Running both raced two
-     * fetches and could call startUpdate() twice; a check already in flight now absorbs the
-     * second request.
+     * Init and the first ON_START both ask for a check at launch. Running both would race two
+     * fetches and could call startUpdate() twice, so a check already in flight absorbs the second
+     * request.
      */
     private fun launchUpdateCheck() {
         if (updateCheckJob?.isActive == true) return

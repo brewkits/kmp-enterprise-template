@@ -26,10 +26,9 @@ data class ApiError(
     val messageKey: String? = null,
     val messageArgs: List<String>? = null,
     // Level 3 backend fields
-    // FIX: was `ErrorSeverity.LOW` as default, which the normalizer used as a sentinel
-    // meaning "not provided by backend". This caused intentional LOW-severity errors
-    // from the backend to be overridden by the strategy. Null unambiguously means
-    // "backend did not specify" — non-null means "backend explicitly set this value".
+    // Null means "the backend did not specify", non-null means "the backend set this value". A
+    // default such as LOW could not be told apart from a severity the backend chose, and the
+    // strategy would override it.
     val severity: ErrorSeverity? = null,
     val action: ErrorAction = ErrorAction.NONE,
     @SerialName("action_data")

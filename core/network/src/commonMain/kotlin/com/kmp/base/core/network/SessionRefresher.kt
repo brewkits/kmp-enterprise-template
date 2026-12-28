@@ -66,8 +66,8 @@ internal class SessionRefresher(
             throw TokenRefreshTransientException(status.value)
         }
         // 401 and 403: the token expired or was revoked. Any other client error (400, 404, 422, ...):
-        // the refresh request itself is wrong, and retrying cannot fix it. A 404 from a
-        // misconfigured refresh path used to be reported as transient: "retry", forever.
+        // the refresh request itself is wrong, and retrying cannot fix it. Treating a 404 from a
+        // misconfigured refresh path as transient would mean "retry", forever.
         return if (status.value in CLIENT_ERRORS) {
             AppLogger.e("NetworkClient", "Refresh refused with $status — ending the session")
             endRejectedSession(refreshToken)

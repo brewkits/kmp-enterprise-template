@@ -53,9 +53,8 @@ public class MiniAppSignatureVerifierImpl(
          * <len>:<permission>        (one line each, sorted)
          * ```
          * `<len>` is the UTF-8 byte length of the value, so no value can be confused with the
-         * next one whatever characters it contains. Version 1 joined the fields with ":" and the
-         * permissions with ",", so a name containing ":" or a permission containing "," could
-         * shift the boundaries, and it did not cover the icon.
+         * next one whatever characters it contains. (Joining the fields with a separator, as
+         * payload version 1 does, lets a value containing that separator shift the boundaries.)
          *
          * The permissions are part of it, so a tampered manifest cannot grant itself more than
          * was signed. Contract: doc/backend/MINIAPP_SIGNING.md.

@@ -13,6 +13,8 @@ permissions: {}
 jobs:
   sbom:
     name: Attach SBOM
+    # Needs the dependency graph, and records the signature in Sigstore's public log.
+    if: ${{ !github.event.repository.private || vars.CODE_SECURITY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

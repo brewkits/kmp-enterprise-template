@@ -35,10 +35,8 @@ class ConfigurableErrorNormalizer(
             sourceError.messageKey
         }
 
-        // FIX: previously used LOW as a sentinel meaning "not provided by backend",
-        // which caused intentional LOW-severity errors from Level 3 backends to be
-        // overridden. Now null unambiguously means "not provided" — only consult
-        // the strategy when the backend did not specify a severity.
+        // Null means the backend did not specify a severity; only then is the strategy consulted. A
+        // LOW the backend chose on purpose is kept.
         val mappedSeverity: ErrorSeverity = if (sourceError.severity == null) {
             strategy.mapSeverity(httpStatusCode, apiError, throwable) ?: ErrorSeverity.LOW
         } else {

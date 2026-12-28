@@ -29,10 +29,10 @@ import kotlinx.coroutines.flow.map
 class UserRepositoryImpl(
     private val remoteDataSource: UserRemoteDataSource,
     /**
-     * Suspends until the database is open. Taking a [UserDao] directly forced Koin to resolve
-     * AppDatabase with runBlocking whenever this repository was constructed, which happens on
-     * the main thread (view models, logout), freezing the UI for the whole database start-up,
-     * including the one-time encryption migration on iOS.
+     * Suspends until the database is open. Taking a [UserDao] directly would force Koin to resolve
+     * AppDatabase with runBlocking whenever this repository is constructed, which happens on the
+     * main thread (view models, logout), freezing the UI for the whole database start-up, including
+     * the one-time encryption migration on iOS.
      */
     private val userDao: suspend () -> UserDao,
     private val localStorage: LocalStorage,
@@ -79,11 +79,10 @@ class UserRepositoryImpl(
                     val user = remoteResult.data
                     if (user != null) {
                         catching { encryptAndSaveUser(user) }.onFailure {
-                            // FIX: AES-GCM encryption can throw if the Android KeyStore is
-                            // temporarily unavailable (TEE reset, Strongbox error on older
-                            // devices). Failing silently here is safer than crashing: the
-                            // user still sees their profile from the network response, and
-                            // it will be cached on the next successful launch.
+                            // AES-GCM encryption can throw if the Android KeyStore is temporarily
+                            // unavailable (TEE reset, StrongBox error on older devices). Not
+                            // crashing is right here: the user still sees their profile from the
+                            // network response, and it is cached on the next successful launch.
                             AppLogger.e("UserRepositoryImpl", "Could not encrypt and save the profile; not cached", it)
                         }
                         emit(DataResult.Success(user))
@@ -113,9 +112,9 @@ class UserRepositoryImpl(
             }.flowOn(ioDispatcher)
 
     /**
-     * A cached row that no longer decrypts (field key rotated or lost, e.g. after a Keystore
-     * reset) used to throw out of the flow and break the profile screen for good. Treat it as
-     * a cache miss and drop the row; the next remote fetch repopulates it.
+     * A cached row that no longer decrypts (field key rotated or lost, e.g. after a Keystore reset)
+     * is a cache miss: drop the row, and the next remote fetch repopulates it. Throwing out of the
+     * flow would break the profile screen for good.
      */
     private suspend fun decryptOrDiscard(entity: UserEntity): User? =
         catching { decryptUser(entity) }.getOrElse {
@@ -141,8 +140,8 @@ class UserRepositoryImpl(
             avatar = user.avatar,
             phone = user.phone?.let { crypto.encrypt(it) }
         )
-        // FIX: clearAll() + insertUser() was not atomic — if insert failed after clear,
-        // the app had no user record. replaceUser() wraps both ops in @Transaction.
+        // replaceUser() is one transaction: a failed insert cannot leave the app without a user
+        // record.
         userDao().replaceUser(encryptedEntity)
     }
 

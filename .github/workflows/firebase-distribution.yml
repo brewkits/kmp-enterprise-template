@@ -1,7 +1,9 @@
 name: Firebase App Distribution
 
-# Triggers on every merge to main — distributes a fresh debug APK to the internal-qa group
-# so QA and stakeholders always have the latest build without involving developers.
+# Off until configured. When on, every merge to main sends a fresh debug APK to the internal-qa
+# group. To turn it on:
+#   1. add the secrets FIREBASE_SERVICE_ACCOUNT_BASE64, GOOGLE_SERVICES_BASE64, FIREBASE_APP_ID
+#   2. set the repository variable FIREBASE_DISTRIBUTION_ENABLED to true
 on:
   push:
     branches: [ main ]
@@ -18,6 +20,7 @@ concurrency:
 jobs:
   distribute:
     name: Build & Distribute to Firebase
+    if: vars.FIREBASE_DISTRIBUTION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

@@ -21,8 +21,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
  * }
  * ```
  *
- * Source sets: `androidHostTest` (JVM tests, was `androidUnitTest`) and `androidDeviceTest`
- * (on-device tests, was `androidInstrumentedTest`).
+ * Source sets: `androidHostTest` (JVM tests) and `androidDeviceTest` (on-device tests).
  */
 class MultiplatformLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {

@@ -98,11 +98,11 @@ class HmacPlugin private constructor(
         ) {
             // ── Request: sign right before each send ──────────────────────────
             //
-            // Signing used to happen in HttpRequestPipeline.State, before ContentNegotiation
-            // had serialised the body: the body was still an object, not TextContent, so the
-            // body hash was always empty and a man-in-the-middle could rewrite any POST body
-            // without breaking the signature. HttpSend runs with the final OutgoingContent, and
-            // again for every retry, so each attempt also gets a fresh timestamp and nonce.
+            // Not in HttpRequestPipeline.State, which runs before ContentNegotiation has serialised
+            // the body: the body is still an object there, not TextContent, so the body hash would
+            // always be empty and a man-in-the-middle could rewrite any POST body without breaking
+            // the signature. HttpSend runs with the final OutgoingContent, and again for every
+            // retry, so each attempt also gets a fresh timestamp and nonce.
             scope.plugin(HttpSend).intercept { request ->
                 SIGNED_HEADERS.forEach { request.headers.remove(it) }
                 // A signing failure propagates: sending the request unsigned would only defer

@@ -44,10 +44,9 @@ class CommonAesCrypto(
     /**
      * The decoded key and its cipher are built once and reused.
      *
-     * Both were previously reconstructed on every single encrypt and decrypt: each call went
-     * back to [EncryptionKeyProvider] (a Keystore/Keychain round-trip plus HKDF), decoded the
-     * raw key, and allocated a new cipher. For a type used on hot paths like token storage,
-     * that cost was paid per operation for no benefit — the key does not change at runtime.
+     * Building them means going back to [EncryptionKeyProvider] (a Keystore/Keychain round-trip
+     * plus HKDF), decoding the raw key and allocating a cipher. The key does not change at runtime,
+     * so that cost is not paid per operation on hot paths like token storage.
      */
     private val cipherMutex = Mutex()
     private var cachedCipher: dev.whyoleg.cryptography.operations.AuthenticatedCipher? = null

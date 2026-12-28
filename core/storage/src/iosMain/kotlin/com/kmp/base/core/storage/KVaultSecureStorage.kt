@@ -58,8 +58,8 @@ internal class KVaultSecureStorage(
 
 /**
  * Throws when the value was not stored. KVault reports a refused Keychain write by returning
- * false, not by throwing; ignoring it let login "succeed" with no persisted token, and the user
- * was signed out on the next launch with nothing to say why.
+ * false, not by throwing; ignoring it would let login "succeed" with no persisted token, and sign
+ * the user out on the next launch with nothing to say why.
  */
 private fun KVault.save(
     key: String,
@@ -79,10 +79,9 @@ private fun <T> KVault.guarded(
  * written become permanently undecryptable. Only that situation justifies discarding
  * anything, and only the affected entry.
  *
- * This used to match `e.message.contains("KeyPermanentlyInvalidated")` and then call
- * clear() — wiping EVERY secret, including both auth tokens, on any exception
- * whose message merely happened to contain that text. [isKeyInvalidationError] matches on
- * exception type through the cause chain.
+ * [isKeyInvalidationError] matches on exception type through the cause chain, never on the message
+ * text, and only the affected entry is removed. Calling clear() here would wipe EVERY secret,
+ * including both auth tokens.
  */
 private fun KVault.discardIfInvalidated(
     e: Throwable,

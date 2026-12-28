@@ -89,8 +89,8 @@ internal class UserRepositoryImplTest {
 
     @Test
     fun `constructing the repository does not touch the database`() {
-        // Construction happens on the main thread (view models, logout). It used to force
-        // AppDatabase to be resolved with runBlocking, freezing the UI during database start-up.
+        // Construction happens on the main thread (view models, logout). Resolving AppDatabase
+        // there would freeze the UI during database start-up.
         var opened = 0
         repository {
             opened++

@@ -34,9 +34,8 @@ data class ErrorOutcome(
  * )
  * ```
  */
-// FIX: was `data class` — data classes with lambda fields have broken equals/hashCode/copy
-// because lambda equality is reference-based. Two rules with identical logic but
-// different lambda instances would never compare equal. Use a plain class instead.
+// Not a `data class`: lambda equality is reference-based, so equals/hashCode/copy would be broken.
+// Two rules with identical logic but different lambda instances would never compare equal.
 class ErrorMappingRule(
     /**
      * Condition to match error code.

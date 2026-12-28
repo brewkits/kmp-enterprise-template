@@ -24,9 +24,8 @@ abstract class BaseRepository(
                     if (data != null) {
                         emit(DataResult.Success(data))
                     } else {
-                        // FIX: Unit as T causes ClassCastException when T is not Unit.
-                        // Server returning null data (e.g. 204 No Content) is valid — emit
-                        // a null-safe success instead of an unsafe cast.
+                        // A success with no data (e.g. 204 No Content) is valid. `Unit as T` would
+                        // throw a ClassCastException when T is not Unit, so null is emitted.
                         @Suppress("UNCHECKED_CAST")
                         emit(DataResult.Success(null as T))
                     }

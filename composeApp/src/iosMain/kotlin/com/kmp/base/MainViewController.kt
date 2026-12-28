@@ -34,7 +34,7 @@ fun MainViewController() = ComposeUIViewController { App() }
  */
 fun handleDeepLink(uri: String) {
     // Through the inbox, not get<AppViewModel>(): AppViewModel is a Koin viewModel {} definition,
-    // so get() here built a new, unobserved instance and every iOS deep link was lost.
+    // so get() here would build a new, unobserved instance and the link would be lost.
     object : KoinComponent {
         fun resolve(): DeepLinkInbox = get()
     }.resolve().post(uri)

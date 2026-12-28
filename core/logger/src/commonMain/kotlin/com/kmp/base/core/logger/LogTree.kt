@@ -147,10 +147,9 @@ class PiiRedactingTree(
      *
      * Redacts the messages (this one and every cause) but keeps the original stack frames.
      *
-     * This used to wrap the whole redacted `stackTraceToString()` in a new RuntimeException
-     * created here, so every redacted non-fatal carried this function's stack: Crashlytics,
-     * which groups by stack frames, folded every such error into one issue. Frames are class
-     * and method names, not user data, so they are copied as they are.
+     * The frames must be the original ones. Crashlytics groups by stack frames, so an exception
+     * created here would fold every redacted error into one issue. Frames are class and method
+     * names, not user data, so they are copied as they are.
      */
     private fun Throwable.redacted(depth: Int = 0): Throwable {
         val original = message

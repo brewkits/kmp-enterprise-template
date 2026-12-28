@@ -79,8 +79,8 @@ class MiniAppManager(
         } catch (
             @Suppress("TooGenericExceptionCaught") e: Throwable
         ) {
-            // Cleanup and rethrow, cancellation included. Without this its Koin leaked and the
-            // app was left half-created.
+            // Cleanup and rethrow, cancellation included: otherwise its Koin leaks and the app is
+            // left half-created.
             app.scope = null
             own.close()
             throw e

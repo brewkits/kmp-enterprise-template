@@ -209,8 +209,6 @@ private fun HomeFeatureContent(
 
 /**
  * Demo and dev builds only: the way into the stress lab. Production builds have no top bar.
- * (A "KMP Compose / Native UI" switch lived here; its native side was a placeholder card, so
- * it was removed rather than shown off.)
  */
 @Composable
 private fun ShowcaseTopBar(navigator: com.kmp.base.core.navigation.Navigator = koinInject()) {

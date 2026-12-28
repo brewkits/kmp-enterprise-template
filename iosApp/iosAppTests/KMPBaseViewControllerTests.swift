@@ -12,8 +12,7 @@ final class FakeViewModel: SubscriptionTracker {
 
     func clear() {
         clearCallCount += 1
-        // NativeCancellable.cancel() takes no arguments. This file had `cancel(cause: nil)`,
-        // which never compiled — the test target did not exist, so nothing ever built it.
+        // NativeCancellable.cancel() takes no arguments.
         trackedSubscriptions.forEach { $0.cancel() }
         trackedSubscriptions.removeAll()
     }

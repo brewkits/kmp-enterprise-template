@@ -137,8 +137,7 @@ class IosRoomDatabaseFactory(
             )
         } else {
             // File already exists (app restart) — re-apply the protection class.
-            // FIX: passing error = null silently swallowed failures. Use memScoped to
-            // capture the NSError and log it so protection failures are observable.
+            // The NSError is captured and logged, so a protection failure is observable.
             setFileProtection(NSURL.fileURLWithPath(filePath), filePath)
         }
 

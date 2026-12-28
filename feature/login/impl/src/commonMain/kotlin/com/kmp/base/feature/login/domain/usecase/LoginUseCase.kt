@@ -23,7 +23,7 @@ class LoginUseCase(
         email: String,
         secretPassword: Secret
     ): Flow<DataResult<LoginResponse>> {
-        // Validation logic previously mapped in ViewModel, returning domain-specific API errors
+        // Validated here, so every caller gets the same domain-specific errors.
         if (email.isBlank() || !ValidateUtil.isValidEmail(email)) {
             return flow { emit(DataResult.Error(ApiError(messageKey = "validation.email.invalid"))) }
         }

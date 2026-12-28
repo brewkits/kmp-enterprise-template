@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-28
+
+### Fixed
+- The first CI run of a new copy no longer fails: Firebase App Distribution is skipped until it is
+  configured, and the workflows that need GitHub's public-repository security features are skipped
+  in a private one ([guide](doc/guides/CICD_DEPLOYMENT_GUIDE.md)).
+- The test job fetches Robolectric's Android SDK jars before the tests, with retries, checksums and
+  a cache, so one refused download no longer fails it.
+
+### Changed
+- Code comments state the rule and its reason instead of the history behind it.
+
 ## [1.0.0] - 2026-12-28
 
 First public release of the Kotlin Multiplatform template for Android and iOS.
@@ -51,4 +63,5 @@ First public release of the Kotlin Multiplatform template for Android and iOS.
 - Release lanes for Google Play and TestFlight (fastlane).
 - `init_project.sh` to rename the template and `make_feature.sh` to add a feature.
 
+[1.0.1]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.1
 [1.0.0]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.0

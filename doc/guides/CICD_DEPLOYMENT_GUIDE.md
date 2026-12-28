@@ -36,6 +36,14 @@ and [`deploy.yml`](../../.github/workflows/deploy.yml). Before enabling either w
 its triggers, permissions, environment protections, secrets and actual deployment target in the
 workflow and provider consoles. Do not copy secret values into this guide or repository.
 
+Workflows that need something a new copy of this template does not have are skipped, not failed,
+until a repository variable (Settings > Secrets and variables > Actions > Variables) turns them on:
+
+| Variable | Turns on | Needs |
+|---|---|---|
+| `FIREBASE_DISTRIBUTION_ENABLED=true` | Firebase App Distribution on every push to `main` | Secrets `FIREBASE_SERVICE_ACCOUNT_BASE64`, `GOOGLE_SERVICES_BASE64`, `FIREBASE_APP_ID` |
+| `CODE_SECURITY_ENABLED=true` | CodeQL, dependency graph and release SBOM in a **private** repository (always on in a public one) | GitHub Code Security and the dependency graph enabled |
+
 Use short-lived or narrowly scoped credentials where supported. Keep signing keys and service
 account credentials in the CI secret store, restrict who can change protected workflows, and
 rotate any credential that may have been exposed.

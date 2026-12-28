@@ -111,8 +111,8 @@ fun App(
     val sessionManager: SessionManager = koinInject()
     // Only decides where a fresh NavHost starts, and the NavHost exists only once initialising
     // has finished. AppViewModel reads the session off the main thread before the splash ends;
-    // reading SessionManager.isLoggedIn here did a synchronous Keystore/Keychain read on the UI
-    // thread during the first frame.
+    // reading SessionManager.isLoggedIn here would be a synchronous Keystore/Keychain read on the
+    // UI thread during the first frame.
     val startsSignedIn by viewModel.startsSignedIn.collectAsState()
     val startDestination: NavRoute =
         remember(isInitializing) { if (startsSignedIn) NavRoute.Home() else NavRoute.Login }
@@ -410,7 +410,7 @@ private fun LockOverlay(
                     Text(stringResource(Res.string.lock_unlock))
                 }
                 // The unlock key needs the enrolled biometric. After too many failed attempts
-                // the sensor locks out; without this the only way past the lock screen was to
+                // the sensor locks out; without this the only way past the lock screen would be to
                 // clear the app's data.
                 TextButton(onClick = onSignOut) {
                     Text(stringResource(Res.string.lock_sign_out))

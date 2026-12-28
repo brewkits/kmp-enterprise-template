@@ -76,8 +76,8 @@ class GlobalActionPerformer(
      * Prevents open-redirect attacks from server-supplied URIs.
      */
     private fun openSafeWeb(uri: String) {
-        // https only, with a host and no credentials (see DeepLinkRouter.isSafeWebUrl): http
-        // was allowed, so a server-sent link could be rewritten in transit.
+        // https only, with a host and no credentials (see DeepLinkRouter.isSafeWebUrl): over http a
+        // server-sent link could be rewritten in transit.
         if (com.kmp.base.core.navigation.DeepLinkRouter
                 .isSafeWebUrl(uri)
         ) {

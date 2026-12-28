@@ -7,8 +7,7 @@ kotlin {
     android {
         namespace = "com.kmp.base.core.common"
         lint {
-            // FIX: Disable this detector to prevent crash with Kotlin 2.1.x metadata.
-            // The current Lint version cannot read Metadata 2.1.0 (max 2.0.0 supported).
+            // This detector can crash when Lint is older than the Kotlin metadata it has to read.
             disable += "FlowOperatorInvokedInComposition"
         }
     }

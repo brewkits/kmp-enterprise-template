@@ -288,7 +288,7 @@ internal class SanitizedLoggerTest {
         val result = logger.sanitizeMessage(large)
 
         assertContains(result, "[LOG TOO LARGE")
-        assertFalse("hunter2" in result, "the first 1000 chars used to be emitted unsanitised: $result")
+        assertFalse("hunter2" in result, "the kept head must be sanitised too: $result")
     }
 
     @Test

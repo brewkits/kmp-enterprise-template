@@ -208,10 +208,8 @@ object BuiltInStrategies {
      */
     fun strict(stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY): RuleBasedStrategy =
         RuleBasedStrategy.create {
-            // FIX: 401 and 403 were merged into one rule sharing a single message key.
-            // 401 = session expired (re-login may fix it).
-            // 403 = access denied (re-login will NOT fix it — user lacks permission).
-            // Callers need different copy for each case, so they must be separate rules.
+            // 401 and 403 are separate rules with separate message keys, because callers need
+            // different copy for each:
             rule {
                 whenExactly(HttpCode.UNAUTHORIZED)
                 severity(ErrorSeverity.CRITICAL)
@@ -383,8 +381,7 @@ object BuiltInStrategies {
      * @param stringKeyMapper Optional mapper to customize string resource keys.
      *                        Defaults to [StringKeyMapper.IDENTITY] (no mapping).
      */
-    // FIX: paymentUrl added — previously OPEN_WEB action had no actionData, so the
-    // UI would attempt to open an empty URL. Callers must now pass the payment URL.
+    // OPEN_WEB needs the payment URL as its actionData, so callers must pass it.
     fun ecommerce(
         paymentUrl: String = "",
         stringKeyMapper: StringKeyMapper = StringKeyMapper.IDENTITY

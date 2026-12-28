@@ -108,11 +108,8 @@ data class Environment(
         /**
          * Local/development backend.
          *
-         * [AppFlavor.DEV] and [AppFlavor.STAGING] existed in the enum but had no corresponding
-         * Environment, and AppModule only ever built `DEMO` or `PRODUCTION`. Both flavors were
-         * therefore unreachable at runtime, every branch keyed on them was dead code, and there
-         * was no way to run a debug build against a real backend — debug always meant the
-         * offline MockNetworkEngine. These two constants are what make the flavors real.
+         * Selected with `-Papp.env=dev`; lets a debug build run against a real backend instead of
+         * the offline MockNetworkEngine.
          */
         val DEV = Environment(
             flavor = AppFlavor.DEV,

@@ -52,17 +52,14 @@ interface OutboxTaskHandler {
  * Processes queued tasks from the local outbox table and dispatches them
  * to the appropriate repository handler.
  *
- * ## Fix: SyncResult replaces Boolean return
+ * ## Why SyncResult and not a Boolean
  *
- * The original `doWork(): Boolean` was "All-or-Nothing": if task 10/10 failed,
- * the caller would retry ALL 10 tasks, meaning tasks 1-9 would execute again.
- * Without server-side idempotency keys (or after key expiry), this causes:
- *  - Duplicate messages sent
- *  - Duplicate financial transactions
- *  - Double writes to remote DB
+ * With a Boolean, one failed task in ten makes the caller retry all ten. Without server-side
+ * idempotency keys (or after key expiry) the nine that were sent would run again: duplicate
+ * messages, duplicate transactions, double writes.
  *
- * Now [doWork] returns [SyncResult] with explicit [SyncResult.succeededIds] and
- * [SyncResult.failedIds]. The caller (WorkManager/AppWorker) MUST immediately delete
+ * [doWork] returns [SyncResult] with explicit [SyncResult.succeededIds] and [SyncResult.failedIds].
+ * The caller (WorkManager/AppWorker) MUST immediately delete
  * succeeded tasks from the outbox DB before scheduling a retry for failed ones.
  *
  * ## OutboxTaskHandler contract
@@ -102,9 +99,8 @@ class SyncWorker(
     /**
      * High-level entry point. Drains the outbox: deletes what was sent and schedules a
      * backed-off retry for what failed.
-     * Shared by both platforms (Android's AppSyncWorker and iOS's BackgroundSyncManager), so
-     * retry handling cannot diverge between them again: iOS used to skip it, leaving retryCount
-     * at 0 and re-sending failed tasks on every run with no backoff.
+     * Shared by both platforms (Android's AppSyncWorker and iOS's BackgroundSyncManager), so retry
+     * counting and backoff cannot diverge between them.
      */
     suspend fun performFullSync(dataSource: OutboxDataSource): SyncResult = drainLock.withLock { drain(dataSource) }
 
@@ -149,10 +145,10 @@ class SyncWorker(
 
         for (task in pendingTasks) {
             if (task.retryCount >= MAX_RETRIES) {
-                // Parked: neither sent nor deleted. It used to be reported as a success, so the
-                // caller deleted the user's unsent change. It stays in the outbox (with its
-                // lastError) for diagnosis or a manual retry; data sources exclude it from the
-                // due list.
+                // Parked: neither sent nor deleted, and never reported as a success, because the
+                // caller deletes what succeeded and this is the user's unsent change. It stays in
+                // the outbox (with its lastError) for diagnosis or a manual retry; data sources
+                // exclude it from the due list.
                 AppLogger.e(
                     TAG,
                     "Task id=${task.id} type=${task.type} exhausted $MAX_RETRIES retries — parked, not sent."

@@ -204,7 +204,7 @@ class NetworkClient(
         //
         // Must be installed AFTER HttpRequestRetry: HttpSend interceptors registered earlier
         // wrap later ones, so a retry only re-enters interceptors installed after it. Installed
-        // before, every retry was sent with the first attempt's nonce and timestamp, which a
+        // before, every retry would be sent with the first attempt's nonce and timestamp, which a
         // server enforcing nonce uniqueness rejects.
         if (environment.xApiKey.isNotBlank()) {
             install(HmacPlugin) {
@@ -213,10 +213,8 @@ class NetworkClient(
             }
         }
 
-        // TimeoutConfig has existed in this module since the beginning but was never installed,
-        // so every request ran on the engine's own defaults (OkHttp: 10s connect/read/write;
-        // Darwin: 60s) — neither matching the documented 15s policy nor consistent across
-        // platforms. Installing it makes TimeoutConfig.DEFAULT actually mean something.
+        // One timeout policy on both platforms. Without it each engine uses its own defaults
+        // (OkHttp: 10s connect/read/write; Darwin: 60s).
         installTimeouts(timeoutConfig)
 
         install(ContentNegotiation) {

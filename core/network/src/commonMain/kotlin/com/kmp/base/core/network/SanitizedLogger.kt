@@ -122,8 +122,7 @@ class SanitizedLogger(
     // Combined list of all sensitive keys
     private val sensitiveKeys = defaultSensitiveKeys + additionalSensitiveKeys
 
-    // FIX: containsSensitiveData() was calling it.lowercase() on every key for every log
-    // message — O(N*M) allocations at runtime. Precompute once at construction time.
+    // Lower-cased once at construction: containsSensitiveData() runs for every log message.
     private val lowerSensitiveKeys: Set<String> = sensitiveKeys.mapTo(HashSet()) { it.lowercase() }
     private val lowerSensitiveHeaderKeys: Set<String> = sensitiveHeaderKeys.mapTo(HashSet()) { it.lowercase() }
 
@@ -244,8 +243,8 @@ class SanitizedLogger(
      */
     internal fun sanitizeMessage(message: String): String =
         when {
-            // Step 1: size limit. The kept head must be sanitised too: it used to be emitted
-            // verbatim, and the start of a request is exactly where credentials sit.
+            // Step 1: size limit. The kept head must be sanitised too: the start of a request is
+            // exactly where credentials sit.
             message.length > maxLogSize -> {
                 "[LOG TOO LARGE - ${message.length} chars - Truncated]\n" +
                     sanitizeMessage(message.take(minOf(KEPT_HEAD, maxLogSize))) + "\n...[TRUNCATED]"
@@ -325,7 +324,7 @@ class SanitizedLogger(
 
     /**
      * Replaces the whole object or array held by a sensitive key, e.g. `"card": {"number": ...}`.
-     * [jsonMemberRegex] only matches scalar values, so such a value used to be logged intact.
+     * [jsonMemberRegex] only matches scalar values, so without this such a value is logged intact.
      */
     @Suppress("LoopWithTooManyJumpStatements")
     private fun redactNestedSensitiveValues(message: String): String {

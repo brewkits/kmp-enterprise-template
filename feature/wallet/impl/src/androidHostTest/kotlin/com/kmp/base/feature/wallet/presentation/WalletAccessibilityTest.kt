@@ -85,7 +85,6 @@ class WalletAccessibilityTest(
 
     @Test
     fun theHistoryPassesAccessibilityChecks() {
-        // It used to fail: the back button had no content description.
         val viewModel = ActivityViewModel(remote)
         compose.setScreen(fontScale) { ActivityScreen(viewModel) }
         waitFor("Orchard Foods Market")

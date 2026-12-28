@@ -9,8 +9,8 @@ import platform.UIKit.UIApplication
  * update is driven by Remote Config (MIN_APP_VERSION) and [startUpdate] opens the store page.
  *
  * @param storeUrl this app's App Store page (`https://apps.apple.com/app/id…`), or empty when
- *   no App Store id is configured. It used to be a hard-coded placeholder id, so every forced
- *   update sent users to someone else's app.
+ * no App Store id is configured. Never a placeholder id: a forced update would send users to
+ * someone else's app.
  */
 class IosInAppUpdateManager(
     private val storeUrl: String,

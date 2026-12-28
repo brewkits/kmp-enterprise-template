@@ -113,8 +113,8 @@ actual fun createHttpClient(
                     val pinnerBuilder = CertificatePinner.Builder()
                     environment.sslPins.forEach { (pattern, pins) ->
                         pins.forEach { pin ->
-                            // Fail closed, as iOS does. Silently skipping a placeholder pin
-                            // turned pinning OFF for a build that was configured to have it.
+                            // Fail closed, as iOS does. Silently skipping a placeholder pin would
+                            // turn pinning OFF for a build that is configured to have it.
                             require(!pin.contains("PLACEHOLDER", ignoreCase = true) && pin.isNotBlank()) {
                                 "SSL pin for '$pattern' is a placeholder or empty; set SSL_PIN_1/SSL_PIN_2."
                             }

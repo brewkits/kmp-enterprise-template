@@ -173,11 +173,7 @@ android {
         disable.add("RememberInComposition")
         disable.add("FrequentlyChangingValue")
 
-        // Lint used to run with abortOnError = false and checkReleaseBuilds = false, which
-        // means it could never fail anything — a third gate that reported but did not enforce.
-        // A baseline scan at the time of this change found 0 errors and 41 warnings, all of
-        // them dependency-version advisories, so turning enforcement on costs nothing today
-        // and catches the next real error instead of burying it in a report nobody reads.
+        // Lint is a gate: an error fails the build, release builds included.
         abortOnError = true
         // Lint the library modules too: they have no lint run of their own in CI.
         checkDependencies = true

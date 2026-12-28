@@ -138,8 +138,8 @@ data class AuthConfig(
         // "/auth/login/" and "/auth/login?redirect=/" both match "/auth/login".
         val normalizedPath = path.substringBefore("?").trimEnd('/')
 
-        // FIX: replaced contains() with endsWith() to prevent substring auth-bypass.
-        // e.g. publicPath "/refresh" must NOT match "/api/refresh/token".
+        // endsWith(), not contains(), which would be an auth bypass: publicPath "/refresh" must NOT
+        // match "/api/refresh/token".
         return publicPaths.any { publicPath ->
             val suffix = publicPath.trimEnd('/')
             // "" or "/" would be a suffix of every path and make the whole API public.

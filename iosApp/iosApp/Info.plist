@@ -11,11 +11,10 @@
 	<!--
 	  App Transport Security.
 
-	  This previously set NSAllowsArbitraryLoads=true, which switches ATS off for every host in
-	  every build, release included: plaintext HTTP and obsolete TLS were permitted app-wide,
-	  and App Review requires a justification for it. It is replaced by NSAllowsLocalNetworking,
-	  which relaxes ATS only for local/loopback addresses so a developer can still point the app
-	  at a machine on their LAN. Public hosts get full ATS enforcement.
+	  NSAllowsLocalNetworking relaxes ATS only for local/loopback addresses, so a developer can point
+	  the app at a machine on their LAN. Public hosts get full ATS enforcement in every build. Do not
+	  use NSAllowsArbitraryLoads: it permits plaintext HTTP and obsolete TLS app-wide, and App Review
+	  requires a justification for it.
 	-->
 	<key>NSAppTransportSecurity</key>
 	<dict>

@@ -73,11 +73,8 @@ public suspend fun BackgroundTaskScheduler.scheduleDataSync() {
 /**
  * Extension to schedule the periodic outbox synchronization.
  *
- * This used to call [enqueueOneTime] with the id `periodic_data_sync`, alongside a comment
- * guessing that "periodicity is handled by the scheduler based on the ID prefix". It is not:
- * the task ran exactly once and never repeated. kmpworkmanager 3.5.0 provides
- * [enqueuePeriodic] with a real [dev.brewkits.kmpworkmanager.background.domain.TaskTrigger.Periodic]
- * trigger, which is what actually produces recurring work.
+ * Uses [enqueuePeriodic]: the scheduler does not infer periodicity from the id, so a task added
+ * with [enqueueOneTime] runs exactly once.
  */
 public suspend fun BackgroundTaskScheduler.schedulePeriodicDataSync(intervalMinutes: Long = 15L) {
     enqueuePeriodic(

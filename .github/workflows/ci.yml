@@ -8,13 +8,12 @@ on:
   # Lets deploy.yml gate store uploads on the full pipeline.
   workflow_call:
 
-# Supersede in-flight runs for the same ref. Without this, rapid pushes queued full
-# duplicate builds against runners that were already obsolete.
+# Supersede in-flight runs for the same ref, so rapid pushes do not queue duplicate builds.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Least privilege. The job previously ran with the repository default token permissions.
+# Least privilege: the jobs only read the repository.
 permissions:
   contents: read
 
@@ -28,7 +27,10 @@ jobs:
   # SBOM export lists it. The release workflow attaches that SBOM to every release.
   dependency-graph:
     name: Dependency graph
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A private repository has no dependency graph until it is switched on in its settings.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (!github.event.repository.private || vars.CODE_SECURITY_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -52,9 +54,8 @@ jobs:
           dependency-graph-include-configurations: '.*[Rr]eleaseRuntimeClasspath'
 
   # ── Gate 1: static analysis ────────────────────────────────────────────────────────────
-  # Four of these five checks were configured in the build but never run by CI:
-  # detekt analysed zero files (broken glob), lint had abortOnError=false, and neither
-  # apiCheck nor dependencyGuard was invoked at all despite both having committed baselines.
+  # Formatting, detekt, Android Lint, the public API of the :api modules and the release classpath,
+  # each enforced against a committed baseline or a zero-findings rule.
   static:
     name: Static analysis
     runs-on: ubuntu-latest
@@ -92,10 +93,10 @@ jobs:
       - name: Binary compatibility (public API of :api modules)
         run: ./gradlew apiCheck
 
-      # A wildcard -assumenosideeffects rule once crashed every minified build at launch.
       - name: App version is the same on both platforms
         run: ./.github/ci/check-app-version.sh
 
+      # A wildcard -assumenosideeffects rule makes every minified build crash at launch.
       - name: ProGuard rules sanity
         run: ./.github/ci/check-proguard-rules.sh
 
@@ -145,15 +146,22 @@ jobs:
           GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
         run: ./.github/ci/provide-google-services.sh
 
+      - name: Cache the Android SDK jars Robolectric runs on
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('.github/ci/fetch-robolectric-sdks.sh') }}
+
+      - name: Fetch the Android SDK jars Robolectric runs on
+        run: ./.github/ci/fetch-robolectric-sdks.sh
+
       - name: Unit tests
         run: ./gradlew testAndroidHostTest
 
       - name: Coverage report
         run: ./gradlew koverXmlReport
 
-      # A real gate as of this change. koverVerify ran here before under the label
-      # "Threshold 80%", but no verification rule existed anywhere in the build, so Kover
-      # had nothing to check and the step always passed.
+      # The threshold is the verification rule in the root build.gradle.kts.
       - name: Verify coverage threshold
         run: ./gradlew koverVerify
 
@@ -196,10 +204,10 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :androidApp:assembleDebug
 
-      # The release path — R8 shrinking, resource shrinking, consumer ProGuard rules — was
-      # never exercised in CI, so a minification regression would only have surfaced at
-      # release time. No keystore is needed: the signing config is attached only when one is
-      # present, so this produces a fully minified unsigned APK.
+      # Exercises the release path (R8 shrinking, resource shrinking, consumer ProGuard rules), so a
+      # minification regression shows here and not at release time. No keystore is needed: the
+      # signing config is attached only when one is present, so this produces a fully minified
+      # unsigned APK.
       - name: Assemble release APK (R8)
         run: ./gradlew :androidApp:assembleRelease -Papp.env=demo
 
@@ -332,9 +340,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
-      # The Kotlin/Native cache key must include the version catalog: a Kotlin upgrade only
-      # touches libs.versions.toml, which the previous hashFiles('**/*.gradle*') pattern did
-      # not match, so the konan cache was never invalidated on a compiler bump.
+      # The Kotlin/Native cache key must include the version catalog: a Kotlin upgrade only touches
+      # libs.versions.toml, and the konan cache has to be invalidated with it.
       - name: Cache Kotlin/Native
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -342,14 +349,14 @@ jobs:
           key: ${{ runner.os }}-konan-${{ hashFiles('gradle/libs.versions.toml', '**/*.gradle.kts') }}
           restore-keys: ${{ runner.os }}-konan-
 
-      # Linking, not just compiling. The previous job stopped at compileKotlin..., which does
-      # not catch symbol/export errors that only appear when the framework is linked.
+      # Linking, not just compiling: symbol and export errors only appear when the framework is
+      # linked.
       - name: Link iOS framework
         run: ./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64
 
       - name: Run iOS unit tests (Kotlin)
         # Modules with code or tests under iosMain/iosTest are listed explicitly: running only
-        # composeApp left the SQLCipher driver and network tests unexecuted.
+        # composeApp leaves the SQLCipher driver and network tests unexecuted.
         run: >-
           ./gradlew --max-workers=1
           :composeApp:iosSimulatorArm64Test :core:database:iosSimulatorArm64Test
@@ -357,9 +364,7 @@ jobs:
           :core:storage:iosSimulatorArm64Test :feature:wallet:impl:iosSimulatorArm64Test
           :feature:store:impl:iosSimulatorArm64Test :mini_apps:splitbill:impl:iosSimulatorArm64Test
 
-      # Runs the iosAppTests bundle. Before this existed, the two Swift test files in
-      # iosApp/iosAppTests/ had no target and were never compiled — one of them did not even
-      # build (it called NativeCancellable.cancel(cause:), which takes no arguments).
+      # Runs the iosAppTests bundle.
       #
       # The simulator UDID is resolved at runtime rather than hard-coded as
       # "name=iPhone 16,OS=latest": name-based specifiers resolve inconsistently across Xcode
@@ -369,7 +374,7 @@ jobs:
         run: |
           set -euo pipefail
           # Kept on indented lines: a continuation line starting in column 0 ends the YAML block
-          # scalar, which made this whole workflow file unparseable.
+          # scalar and makes the whole workflow file unparseable.
           UDID=$(xcrun simctl list devices available --json | python3 -c '
           import json, sys
           devices = json.load(sys.stdin)["devices"]

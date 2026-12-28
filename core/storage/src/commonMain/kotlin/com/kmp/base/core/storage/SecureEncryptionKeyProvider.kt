@@ -21,19 +21,17 @@ import kotlinx.coroutines.sync.withLock
  * `DatabaseManager` treats that as corruption and deletes the database — i.e. wipes user data.
  * Moving the DB to a derived key needs an explicit `PRAGMA rekey` migration first.
  *
- * [getFieldEncryptionKey] is HKDF-derived. Values encrypted before that change used the master
- * key directly, so `CommonAesCrypto.decrypt` falls back to [getDatabaseKey] for legacy values.
+ * [getFieldEncryptionKey] is HKDF-derived. A value encrypted with the master key directly is still
+ * readable: `CommonAesCrypto.decrypt` falls back to [getDatabaseKey] for legacy values.
  *
  * ## Why derivation rather than the raw key
  *
- * This class used to return the master key verbatim for *both* the SQLCipher database and
- * field-level [AesCrypto] encryption — while [CommonAesCrypto]'s documentation claimed
- * "HKDF derivation is handled upstream by SecureEncryptionKeyProvider". No derivation existed.
+ * The master key must not serve both the SQLCipher database and field-level [AesCrypto] encryption.
  *
  * Using one key for two purposes means the two uses are not cryptographically independent:
  * whole-database encryption and per-value encryption have different exposure profiles and
- * different failure modes, and a problem in either would have implicated the other. HKDF with
- * a distinct `info` label per purpose (RFC 5869 §3.2) gives proper domain separation, so the
+ * different failure modes, and a problem in either would implicate the other. HKDF with a distinct
+ * `info` label per purpose (RFC 5869 §3.2) gives proper domain separation, so the
  * derived keys are independent even though they share a root.
  *
  * ## Key rotation note

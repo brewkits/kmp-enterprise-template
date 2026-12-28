@@ -45,8 +45,9 @@ class SyncWorkerRetryTest {
     @Test
     fun `a failed task is scheduled for retry instead of being re-sent on every run`() =
         runTest {
-            // iOS drains the outbox through performFullSync, which never scheduled retries:
-            // retryCount stayed 0 and the task was re-sent, without backoff, forever.
+            // iOS drains the outbox through performFullSync, so scheduling the retry has to happen
+            // there. Otherwise retryCount stays 0 and the task is re-sent, without backoff,
+            // forever.
             val outbox = FakeOutbox(listOf(OutboxTask(1, "update_profile", "{}")))
 
             worker(ok = false).performFullSync(outbox)

@@ -202,9 +202,9 @@ internal fun isDatabaseCorruptionError(e: Throwable): Boolean {
 // Every string added here grants permission to DELETE ALL LOCAL DATA, so the list must
 // stay narrow and describe genuine, unrecoverable corruption only.
 //
-// "out of memory" / "SQLiteOutOfMemoryException" were previously included and have been
-// removed: memory pressure is transient and says nothing about the integrity of the file
-// on disk. A single OOM while opening the database would have wiped it permanently.
+// "out of memory" / "SQLiteOutOfMemoryException" must not be added: memory pressure is transient
+// and says nothing about the integrity of the file on disk, so a single OOM while opening the
+// database would wipe it permanently.
 // "unable to open" and "UnsatisfiedLinkError" are excluded for the same reason: a full disk, a
 // permission problem or a missing native library leave the file itself intact.
 private fun String.matchesCorruption() =

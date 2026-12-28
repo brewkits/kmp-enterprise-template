@@ -43,7 +43,7 @@ jobs:
           distribution: 'zulu'
 
       - name: Submit Gradle dependencies
-        uses: gradle/actions/dependency-submission@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # Only what ships in the app: release runtime classpaths. Without this the graph also
           # held Gradle's own build classpath (AGP, lint, detekt and their netty, bouncycastle,

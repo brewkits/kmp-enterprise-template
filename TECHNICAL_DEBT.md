@@ -23,6 +23,12 @@ them when resolved.
 - **App lock falls back to a non-hardware-bound prompt** on devices with no strong (class 3)
   biometric enrolled, where no biometric-bound key can exist.
 
+## Events
+
+- **`Relay` can lose an event** when its only collector is cancelled just as it receives one. It
+  carries global navigation and `GlobalMviEvents`, which may have several collectors, so
+  `EventQueue` cannot replace it as it is.
+
 ## Product placeholders
 
 - iOS analytics events are only logged: there is no analytics SDK or backend for them.

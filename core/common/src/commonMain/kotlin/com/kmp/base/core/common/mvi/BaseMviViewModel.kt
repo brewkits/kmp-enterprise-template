@@ -6,10 +6,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +16,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
-import com.kmp.base.core.common.util.Relay
+import com.kmp.base.core.common.util.EventQueue
 import com.kmp.base.core.common.util.native.NativeCancellable
 import androidx.lifecycle.SavedStateHandle
 import com.kmp.base.core.common.exception.AppCoroutineExceptionHandler
@@ -147,16 +145,14 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
      */
     fun <T> distinctState(selector: STATE.() -> T): Flow<T> = _state.map { selector(it) }.distinctUntilChanged()
 
-    // A Channel, not a SharedFlow with replay = 0: a SharedFlow drops every emission made while
-    // nobody collects, so a LoginSuccess or ShowError raised during a configuration change or while
-    // the screen is stopped (collectAsEffect pauses below STARTED) would be silently lost.
-    // A Channel keeps them until the screen collects again. Side effects are one-shot and each
-    // screen has exactly one collector, which is the case a Channel is made for.
-    private val _sideEffect = Channel<SIDE_EFFECT>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    override val sideEffect: Flow<SIDE_EFFECT> = _sideEffect.receiveAsFlow()
+    // Queues, not a SharedFlow with replay = 0, which drops every emission made while nobody
+    // collects: a LoginSuccess or ShowError raised during a configuration change would be lost.
+    // Each screen has exactly one collector of each.
+    private val _sideEffect = EventQueue<SIDE_EFFECT>()
+    override val sideEffect: Flow<SIDE_EFFECT> = _sideEffect.events
 
-    private val _uiRelay = Relay<UiAction>()
-    val uiRelay: Flow<UiAction> = _uiRelay.events
+    private val _uiActions = EventQueue<UiAction>()
+    val uiRelay: Flow<UiAction> = _uiActions.events
 
     // UNLIMITED so that [execute] can enqueue with a non-suspending trySend that never fails for
     // capacity reasons, which keeps intents in call order. Unbounded growth is not a practical
@@ -263,12 +259,12 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
                     viewModelName = this@BaseMviViewModel::class.simpleName ?: "UnknownViewModel",
                     effect = effect
                 )
-                // Never suspends (DROP_OLDEST); after onCleared() the closed channel just ignores it.
-                _sideEffect.trySend(effect)
+                // Never suspends; after onCleared() the closed queue just ignores it.
+                _sideEffect.send(effect)
             }
 
             override fun dispatch(action: UiAction) {
-                _uiRelay.dispatch(action)
+                _uiActions.send(action)
             }
 
             override fun launchEffect(block: suspend () -> Unit) {
@@ -386,6 +382,7 @@ abstract class BaseMviViewModel<STATE : Any, SIDE_EFFECT : Any>(
         GlobalMviObserver.onViewModelCleared(this::class.simpleName ?: "UnknownViewModel")
         _intentChannel.close()
         _sideEffect.close()
+        _uiActions.close()
         // Cancel all tracked subscriptions from iOS (NativeCancellable handles)
         // Note: no lock needed here — onCleared() and trackSubscription() both run on the
         // ViewModel's coroutine scope, which is already cancelled at this point.

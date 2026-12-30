@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-30
+
+### Fixed
+- One-shot side effects, UI actions and global errors are no longer lost when the collector is
+  cancelled just as it receives one (a screen going away). They now go through `EventQueue`
+  instead of a `Channel` ([kotlinx.coroutines#2886](https://github.com/Kotlin/kotlinx.coroutines/issues/2886)).
+  Thanks to u/0x1F601 on Reddit for pointing it out.
+- UI actions such as `ShowError` raised while a screen is being recreated wait for it instead of
+  being dropped.
+
 ## [1.0.1] - 2026-12-28
 
 ### Fixed
@@ -63,5 +73,6 @@ First public release of the Kotlin Multiplatform template for Android and iOS.
 - Release lanes for Google Play and TestFlight (fastlane).
 - `init_project.sh` to rename the template and `make_feature.sh` to add a feature.
 
+[1.0.2]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.2
 [1.0.1]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.1
 [1.0.0]: https://github.com/brewkits/kmp-enterprise-template/releases/tag/v1.0.0

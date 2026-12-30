@@ -53,9 +53,6 @@ dependencies {
     kover(project(":feature:settings:api"))
     kover(project(":feature:settings:impl"))
 
-    // Previously absent from the aggregation, so the "80% coverage" gate measured a
-    // hand-picked subset that excluded — among others — :feature:user, the module guide
-    // holds up as the reference api/impl implementation.
     kover(project(":feature:user:api"))
     kover(project(":feature:user:impl"))
     kover(project(":feature:auth-otp:api"))

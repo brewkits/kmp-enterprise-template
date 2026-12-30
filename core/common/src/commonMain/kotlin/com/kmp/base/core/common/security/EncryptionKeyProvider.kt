@@ -16,10 +16,9 @@ interface EncryptionKeyProvider {
      * Returns the 32-byte key used for field-level encryption via `AesCrypto`.
      *
      * This is deliberately a *different* key from [getDatabaseKey], derived from the same
-     * hardware-backed master secret through HKDF with a distinct `info` label. Previously both
-     * callers received the identical raw master key, so a weakness or leak in either use —
-     * whole-file database encryption and per-value encryption have very different exposure —
-     * compromised the other. Domain separation is what makes the two uses independent.
+     * hardware-backed master secret through HKDF with a distinct `info` label.
+     * Whole-file database encryption and per-value encryption have very different exposure, and
+     * with one shared key a weakness or leak in either would compromise the other.
      */
     suspend fun getFieldEncryptionKey(): ByteArray
 }

@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Collects a one-shot effect stream for as long as the caller stays in composition.
  *
- * Deliberately not tied to the STARTED lifecycle state: effect streams have no replay, so
- * anything emitted while collection is paused would be lost.
+ * Deliberately not tied to the STARTED lifecycle state, so an effect raised while the app is in
+ * the background is handled at once and not on return.
  */
 @Composable
 fun <T> Flow<T>.collectAsEffect(onEffect: suspend (T) -> Unit) {

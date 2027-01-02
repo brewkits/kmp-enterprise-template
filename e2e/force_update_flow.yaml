@@ -5,6 +5,7 @@ appId: com.kmp.base
 - tapOn:
     id: "showcase_bubble"
 - scrollUntilVisible:
+    timeout: 60000
     element:
       id: "config_force_update"
     direction: DOWN

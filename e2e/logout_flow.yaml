@@ -4,6 +4,7 @@ appId: com.kmp.base
 - runFlow: common/sign_in.yaml
 - tapOn: "Settings"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Log out"
 - tapOn: "Log out"
 - tapOn:

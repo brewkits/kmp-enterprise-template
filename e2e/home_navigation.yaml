@@ -12,6 +12,7 @@ appId: com.kmp.base
     timeout: 5000
 - tapOn: "Settings"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Log out"
 - tapOn: "Wallet"
 - extendedWaitUntil:

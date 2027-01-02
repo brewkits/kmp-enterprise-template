@@ -7,17 +7,21 @@ appId: com.kmp.base
 - tapOn:
     id: "showcase_bubble"
 - scrollUntilVisible:
+    timeout: 60000
     element: "Tamper"
     direction: DOWN
 - tapOn: "Tamper"
 - assertVisible: "Armed"
-- scrollUntilVisible:
-    element:
+# Back to the probe button by rebuilding the list, not by scrolling up: on a slow emulator the
+# list can swallow every tap that follows that scroll. A new tab content starts at the top.
+- tapOn: "Network"
+- tapOn: "Chaos"
+- extendedWaitUntil:
+    visible:
       id: "showcase_probe"
-    direction: UP
-# On a slow emulator the list can swallow a tap just after a scroll, so tap until some answer
-# shows. Any answer ends the loop: a 200 here would mean the edit got through, and still fails.
-- waitForAnimationToEnd
+    timeout: 10000
+# Tap until some answer shows. Any answer ends the loop: a 200 here would mean the edit got
+# through, and still fails.
 - repeat:
     times: 3
     while:

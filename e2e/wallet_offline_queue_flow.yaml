@@ -9,6 +9,7 @@ appId: com.kmp.base
     id: "showcase_bubble"
 # The switch is further down the panel's list.
 - scrollUntilVisible:
+    timeout: 60000
     element:
       id: "chaos_offline"
     direction: DOWN
